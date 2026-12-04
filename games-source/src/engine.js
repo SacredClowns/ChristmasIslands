@@ -22,7 +22,7 @@ const cv=$('#c'),g=cv.getContext('2d'),bl=document.createElement('canvas'),bg=bl
 let DPR=1,back=null;
 function resize(){E.W=Math.max(200,innerWidth);E.H=Math.max(200,innerHeight);DPR=Math.min(2,devicePixelRatio||1);while(E.W*E.H*DPR*DPR>3.4e6&&DPR>1)DPR-=.25;
   cv.width=E.W*DPR|0;cv.height=E.H*DPR|0;E.k=Math.min(E.W,E.H)/1000;E.hw=E.W/E.k/2;E.hh=E.H/E.k/2;
-  bl.width=Math.max(8,cv.width>>2);bl.height=Math.max(8,cv.height>>2);bl2.width=Math.max(4,cv.width>>4);bl2.height=Math.max(4,cv.height>>4);back=null}
+  bl.width=Math.max(8,cv.width>>2);bl.height=Math.max(8,cv.height>>2);bl2.width=Math.max(4,cv.width>>4);bl2.height=Math.max(4,cv.height>>4);back=null;if(E.G&&E.G.resize)E.G.resize()}
 const world=(c=g)=>{const m=c===g,z=m?E.zoom:1;c.setTransform(DPR*E.k*z,0,0,DPR*E.k*z,cv.width/2+(m?E.ox:0),cv.height/2+(m?E.oy:0))};
 
 /* ---------- light ---------- */
@@ -168,7 +168,7 @@ function chartClock(){let nx=-1,to='Harbor Day';for(let i=0;i<12;i++){const s=st
 setInterval(()=>{if(E.mode==='chart')chartClock()},1000);
 
 /* ---------- island flow ---------- */
-function reset(){E.run++;TM.length=0;PT.length=0;POP.length=0;E.rv=null;E.ending=false;show('#banner',false)}
+function reset(){if(E.G&&E.G.dispose){try{E.G.dispose()}catch(e){}}E.run++;TM.length=0;PT.length=0;POP.length=0;E.rv=null;E.ending=false;show('#banner',false)}
 function arrive(i){reset();const is=E.isle=ISLES[i];E.mode='intro';E.seed=(Math.random()*2147483647)|0;E.rnd=RNG(E.seed);back=null;E.preview=stateOf(i)!=='open';document.documentElement.style.setProperty('--c',is.c);
   E.act=0;E.prog=0;E.actT=0;E.G=is.make(E);E.G.act(0);const held=ST.get()[i];
   $('#cd-no').textContent='Island '+ROM[i]+' · December '+(CFG.first+i);$('#cd-name').textContent=is.n;$('#cd-lede').textContent=is.lede;$('#cd-verb').textContent='You will '+is.verb.toLowerCase();
@@ -201,11 +201,11 @@ function loop(ts){requestAnimationFrame(loop);const now=ts/1000;E.dt=cl(now-last
   P.vx=P.mx/dt;P.vy=P.my/dt;P.mx=P.my=0;P.sp=Math.hypot(P.vx,P.vy);
   for(let i=TM.length-1;i>=0;i--){const m=TM[i];m.t-=dt;if(m.t<=0){TM.splice(i,1);if(m.run===E.run)m.f()}}
   E.zoom=lerp(E.zoom,1,dt*1.5);E.shk*=Math.pow(.015,dt);E.ox=(Math.random()-.5)*E.shk*DPR*2;E.oy=(Math.random()-.5)*E.shk*DPR*2;
-  drawBack();skyLife(dt);if(E.isle&&E.mode==='play')glow(g,0,-E.hh*.25,E.hh*1.7,E.isle.c,.03+.03*E.act);
+  if(E.G&&E.G.gl){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);world();mood(dt)}else{drawBack();skyLife(dt);if(E.isle&&E.mode==='play')glow(g,0,-E.hh*.25,E.hh*1.7,E.isle.c,.03+.03*E.act)}
   if(E.G&&E.mode!=='reveal'){if(E.mode==='play'){E.actT+=dt;try{E.G.update(dt)}catch(e){if(!loop.err){loop.err=1;console.error('update',E.isle.n,'act',E.act,e)}}
       if(!E.ending){if(E.actT>80)E.gain(dt*.05);if(E.prog>=1)endAct()}}
     g.save();try{E.G.draw(g)}catch(e){if(!loop.err2){loop.err2=1;console.error('draw',E.isle.n,'act',E.act,e)}}g.restore();world();g.globalAlpha=1;g.globalCompositeOperation='source-over'}
-  else{E.snow(70,.4,.5);if(E.rv){const c0=E.rv.is.c,u=E.t-E.rv.t0;g.globalCompositeOperation='lighter';for(let i=0;i<12;i++){g.save();g.rotate(i/12*TAU+E.t*.1);g.globalAlpha=.07+.03*Math.sin(E.t+i);g.drawImage(spr(i%2?c0:'#fff3c8'),0,-70,E.hh*2,140);g.restore()}g.globalAlpha=1;g.globalCompositeOperation='source-over';if(E.rv.fresh&&u<4&&Math.random()<.6)E.puff((Math.random()*2-1)*E.hw,-E.hh-10,1,Math.random()<.5?'#f3dc9a':c0,{sp:60,life:3,sz:7,grav:160,dir:Math.PI/2,spread:.6})}}
+  else{if(E.G&&E.G.gl){try{E.G.draw(g)}catch(e){}world()}else E.snow(70,.4,.5);if(E.rv){const c0=E.rv.is.c,u=E.t-E.rv.t0;g.globalCompositeOperation='lighter';for(let i=0;i<12;i++){g.save();g.rotate(i/12*TAU+E.t*.1);g.globalAlpha=.07+.03*Math.sin(E.t+i);g.drawImage(spr(i%2?c0:'#fff3c8'),0,-70,E.hh*2,140);g.restore()}g.globalAlpha=1;g.globalCompositeOperation='source-over';if(E.rv.fresh&&u<4&&Math.random()<.6)E.puff((Math.random()*2-1)*E.hw,-E.hh-10,1,Math.random()<.5?'#f3dc9a':c0,{sp:60,life:3,sz:7,grav:160,dir:Math.PI/2,spread:.6})}}
   tutor();juice(dt);fx(dt);bloom();
   if(shown!==E.score){shown+=Math.ceil((E.score-shown)*.2);$('#h-score').textContent=shown.toLocaleString('en-US')}
   if(E.mode==='play')$('#h-bar').style.width=(E.prog*100).toFixed(1)+'%';
