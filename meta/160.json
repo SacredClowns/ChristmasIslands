@@ -1,0 +1,35 @@
+{
+ "name": "Ferry Ticket № 160",
+ "description": "Lifetime passage aboard the Midnight Ferry to Christmas Islands. One of 333. The ticket is the first of twelve Christmas collectibles: holders mint a piece on each of the eleven islands that open December 14 to 24, then three New Year's Eve experiences, and every island added after. christmasislands.co",
+ "image": "https://christmasislands.co/ticket/img/160.svg",
+ "animation_url": "https://christmasislands.co/ticket/?id=160",
+ "external_url": "https://christmasislands.co/ticket/?id=160",
+ "attributes": [
+  {
+   "trait_type": "Edition",
+   "value": "Engraved"
+  },
+  {
+   "trait_type": "Wax Seal",
+   "value": "Crimson"
+  },
+  {
+   "trait_type": "Tide",
+   "value": "Rising Tide"
+  },
+  {
+   "trait_type": "Guiding Star",
+   "value": "Star IV"
+  },
+  {
+   "trait_type": "Passage",
+   "value": "Lifetime"
+  },
+  {
+   "display_type": "number",
+   "trait_type": "Ticket",
+   "value": 160,
+   "max_value": 333
+  }
+ ]
+}

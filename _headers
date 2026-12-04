@@ -1,0 +1,9 @@
+/app.js
+  Cache-Control: public, max-age=300
+/config.json
+  Cache-Control: no-store
+/meta/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=600
+/ticket/img/*
+  Access-Control-Allow-Origin: *
