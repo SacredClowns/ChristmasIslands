@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Builds dist/index.html (all twelve islands, one file) and dist/islands/N/index.html (same file, pinned to island N)."""
+import pathlib, glob, sys
+root = pathlib.Path(__file__).parent
+src = root / "src"
+shell = (src / "shell.html").read_text()
+isles = "\n".join(pathlib.Path(p).read_text() for p in sorted(glob.glob(str(src / "isle*.js"))))
+def make(cfg_prefix=""):
+    out = shell.replace("/*@@CONFIG@@*/", cfg_prefix + (src / "config.js").read_text())
+    out = out.replace("/*@@ENGINE@@*/", (src / "engine.js").read_text())
+    out = out.replace("/*@@ISLES@@*/", isles)
+    return out.replace("/*@@BOOT@@*/", (src / "boot.js").read_text())
+dist = root / "dist"
+dist.mkdir(exist_ok=True)
+(dist / "index.html").write_text(make())
+if "--vps" in sys.argv:
+    names = ["The Isle of First Snow","Bell Tower Isle","Lantern Reach","Ribbon Strand","Glassblower's Cove","The Evergreen","The Long Table","Aurora Point","The Frozen Lake","Ember Isle","Chimney Row","The Star Mooring"]
+    for n in range(1, 13):
+        d = dist / "islands" / str(n); d.mkdir(parents=True, exist_ok=True)
+        page = make(f"window.CI_ISLAND={n};window.CI_CHART='../../#islands';\n")
+        page = page.replace("<title>Christmas Islands · The Twelve Island Games</title>", f"<title>Christmas Islands · {names[n-1]}</title>")
+        (d / "index.html").write_text(page)
+    (dist / "islands" / "index.html").write_text(make())
+print("built", (dist / "index.html").stat().st_size, "bytes")
