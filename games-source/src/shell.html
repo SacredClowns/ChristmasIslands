@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Christmas Islands · The Twelve Island Games</title>
+<meta name="description" content="Twelve playable islands. Each one is its own game in four acts, and what you play becomes the collectible.">
+<meta name="theme-color" content="#070a1a">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* Christmas Islands house tokens (from the live site). One visual world, night only.
+   Layout: a full-bleed game canvas with a thin HUD; chart, island card and reveal are glass overlays. */
+:root{color-scheme:dark;--night:#070a1a;--gold:#d4af5a;--gold2:#f3dc9a;--gold3:#8a6a2a;--ivory:#efe6cf;--frost:#7fd0ff;--glass:rgba(10,14,34,.66);
+  --disp:'Cinzel Decorative','Cinzel',Georgia,serif;--caps:'Cinzel',Georgia,serif;--body:'Cormorant Garamond',Georgia,serif;--fell:'IM Fell English',Georgia,serif;--c:#f3dc9a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--night);color:var(--ivory);font-family:var(--body);overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.grain{position:fixed;inset:-50%;pointer-events:none;opacity:.055;z-index:3;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
+.vig{position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at 50% 52%,transparent 48%,rgba(2,3,10,.7) 100%)}
+@keyframes shimmer{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+.eyebrow{font-family:var(--fell);font-style:italic;font-size:17px;color:var(--gold2)}
+.chip{border:1px solid rgba(212,175,90,.4);background:rgba(6,9,24,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--gold2);border-radius:999px;padding:9px 15px;font-family:var(--caps);font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.chip:hover{background:rgba(212,175,90,.16)}
+.btn-gold{border:0;border-radius:999px;padding:16px 32px;cursor:pointer;font-family:var(--caps);font-weight:600;letter-spacing:.22em;font-size:13px;text-transform:uppercase;color:#2a1a06;background:linear-gradient(100deg,#b8933f,#f3dc9a 35%,#fff3cc 50%,#e2c271 65%,#b8933f);background-size:220% 100%;animation:shimmer 4s ease-in-out infinite;box-shadow:0 10px 40px rgba(212,175,90,.35),inset 0 1px 0 rgba(255,255,255,.6);transition:transform .25s}
+.btn-gold:hover{transform:translateY(-2px)}
+.btn-gold:disabled{filter:grayscale(.7) brightness(.7);cursor:not-allowed;animation:none;transform:none}
+.btn-ghost{border:1px solid rgba(212,175,90,.5);border-radius:999px;padding:15px 26px;background:rgba(6,9,24,.45);color:var(--gold2);cursor:pointer;font-family:var(--caps);letter-spacing:.2em;font-size:12px;text-transform:uppercase}
+.btn-ghost:hover{background:rgba(212,175,90,.12)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ov{position:fixed;inset:0;z-index:6;opacity:0;visibility:hidden;transition:opacity .7s ease,visibility .7s}
+.ov.on{opacity:1;visibility:visible}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Game"></canvas>
+<div class="vig"></div><div class="grain"></div><div class="bars top"></div><div class="bars bot"></div>
+
+<style>
+/* chart */
+#chart{overflow-y:auto;background:linear-gradient(rgba(4,6,18,.5),rgba(4,6,18,.82));padding:max(22px,env(safe-area-inset-top)) max(4vw,16px) max(40px,env(safe-area-inset-bottom))}
+.ch-in{max-width:1240px;margin:0 auto}
+.ch-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.brand{font-family:var(--disp);font-weight:700;font-size:15px;letter-spacing:.14em;color:var(--gold2)}
+#chart h1{font-family:var(--disp);font-weight:900;font-size:clamp(34px,5.4vw,68px);line-height:1;margin:16px 0 10px;text-wrap:balance;background:linear-gradient(100deg,#8a6a2a 0%,#f3dc9a 30%,#fff8e4 45%,#d4af5a 60%,#8a6a2a 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 7s ease-in-out infinite}
+#chart .lede{font-size:clamp(18px,1.7vw,21px);line-height:1.45;max-width:62ch;color:rgba(245,236,214,.9)}
+.ch-stat{display:flex;gap:26px;margin:18px 0 22px;font-family:var(--caps);flex-wrap:wrap}
+.ch-stat div{display:flex;flex-direction:column}
+.ch-stat small{font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:rgba(243,220,154,.7)}
+.ch-stat b{font-size:22px;color:#fff4d6;font-variant-numeric:tabular-nums}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.isl{animation:rise .7s both;animation-delay:calc(var(--i,0)*45ms);display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:stretch;text-align:left;padding:12px;border-radius:18px;border:1px solid rgba(212,175,90,.2);background:rgba(8,11,30,.72);cursor:pointer;transition:transform .35s,border-color .35s,box-shadow .35s;min-width:0}
+.isl:hover{transform:translateY(-3px);border-color:var(--c);box-shadow:0 16px 44px color-mix(in srgb,var(--c) 24%,transparent)}
+.isl canvas{width:96px;height:128px;border-radius:10px;display:block;border:1px solid rgba(243,220,154,.35)}
+.isl .tx{display:flex;flex-direction:column;min-width:0}
+.isl .no{font-family:var(--disp);font-weight:900;font-size:22px;color:var(--c);text-shadow:0 0 18px var(--c);line-height:1}
+.isl h3{font-family:var(--caps);font-weight:600;font-size:17px;color:#fff3cc;margin:6px 0 3px;letter-spacing:.02em}
+.isl .verb{font-style:italic;font-size:16px;color:rgba(239,230,207,.82);line-height:1.25;flex:1}
+.isl .when{font-family:var(--caps);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--c);margin-top:8px}
+.isl .kept{font-family:var(--caps);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#2a1a06;background:var(--gold2);border-radius:999px;padding:3px 9px;align-self:flex-start;margin-top:6px}
+.ch-foot{margin-top:22px;font-size:15px;color:rgba(239,230,207,.6);max-width:80ch;line-height:1.5}
+</style>
+<section id="chart" class="ov on" aria-label="The chart of twelve islands">
+  <div class="ch-in">
+    <div class="ch-top"><div class="brand">Christmas Islands</div><button class="chip" id="snd-chart">Sound on</button></div>
+    <h1>The Twelve Islands</h1>
+    <p class="lede">Twelve islands, twelve games. Each island teaches one action and plays out in four acts. When the last act ends, what you played becomes the piece you keep.</p>
+    <div class="ch-stat"><div><small>Pieces kept</small><b id="st-kept">0 / 12</b></div><div><small>Voyage score</small><b id="st-score">0</b></div><div><small>Tonight</small><b id="st-night">Harbor Day</b></div><div><small>Next island opens in</small><b id="st-next">--</b></div></div>
+    <div id="grid"></div>
+    <p class="ch-foot" id="ch-foot"></p>
+  </div>
+</section>
+
+<style>
+/* hud */
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .6s}
+#hud.on{opacity:1}
+#hud button{pointer-events:auto}
+.h-top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(14px,env(safe-area-inset-top)) 18px 0}
+.h-act{display:flex;flex-direction:column;gap:2px;font-family:var(--caps);text-shadow:0 2px 14px #000;min-width:0}
+.h-act span{font-size:10.5px;letter-spacing:.3em;text-transform:uppercase;color:rgba(243,220,154,.8)}
+.h-act b{font-family:var(--disp);font-size:clamp(16px,2.2vw,24px);color:var(--gold2);font-weight:700}
+.h-r{display:flex;gap:10px;align-items:flex-start}
+.h-score{text-align:right;font-family:var(--caps);text-shadow:0 2px 14px #000}
+.h-score b{display:block;font-size:clamp(22px,3vw,36px);color:#fff4d6;letter-spacing:.05em;font-variant-numeric:tabular-nums;line-height:1}
+.h-score span{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--frost)}
+.h-prog{position:absolute;left:18px;right:18px;top:calc(max(14px,env(safe-area-inset-top)) + 58px);height:3px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden}
+.h-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold3),var(--gold2),#fff);box-shadow:0 0 12px var(--gold2)}
+#h-hint{position:absolute;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 46px);transform:translateX(-50%);width:min(680px,92vw);text-align:center;font-family:var(--fell);font-style:italic;font-size:clamp(15px,1.7vw,18px);color:var(--ivory);text-shadow:0 2px 12px #000,0 0 30px #000}
+.h-foot{position:absolute;left:14px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px}
+#banner{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.92);z-index:5;text-align:center;opacity:0;pointer-events:none;transition:all .7s cubic-bezier(.2,.8,.2,1);width:92vw}
+#banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#banner span{font-family:var(--caps);letter-spacing:.34em;text-transform:uppercase;font-size:13px;color:var(--ivory);text-shadow:0 2px 10px #000}
+#banner b{display:block;font-family:var(--disp);font-size:clamp(30px,5.6vw,66px);color:var(--gold2);text-shadow:0 0 40px rgba(243,220,154,.6),0 4px 20px #000;text-wrap:balance}
+</style>
+<div id="hud">
+  <div class="h-top">
+    <div class="h-act"><span id="h-isle">Island I</span><b id="h-act">Act I</b></div>
+    <div class="h-r"><div class="h-score"><b id="h-score">0</b><span id="h-combo">&nbsp;</span></div><button class="chip" id="snd-hud" aria-label="Toggle sound">♪</button></div>
+  </div>
+  <div class="h-prog"><i id="h-bar"></i></div>
+  <div id="h-hint"></div>
+  <div class="h-foot"><button class="chip" id="h-chart">‹ The chart</button><button class="chip" id="h-skip">Skip act ›</button></div>
+</div>
+<div id="banner"><span id="bn-k"></span><b id="bn-t"></b></div>
+
+<style>
+/* island card */
+#card{display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 50% 55%,rgba(4,6,16,.3),rgba(4,6,16,.84) 75%);overflow-y:auto}
+.card-in{width:min(620px,100%);padding:clamp(22px,4vw,36px);border-radius:22px;background:var(--glass);border:1px solid rgba(212,175,90,.3);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 30px 90px rgba(0,0,0,.6);margin:auto}
+#cd-no{font-family:var(--caps);font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--c)}
+#card h2{font-family:var(--disp);font-weight:900;font-size:clamp(30px,5vw,50px);line-height:1.02;color:#fff7e0;text-shadow:0 0 40px var(--c);margin:10px 0 10px;text-wrap:balance}
+#cd-lede{font-size:19px;line-height:1.45;color:rgba(245,236,214,.92);font-style:italic}
+#cd-verb{display:inline-block;margin:14px 0 4px;font-family:var(--caps);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#2a1a06;background:var(--c);border-radius:999px;padding:5px 12px}
+#cd-acts{list-style:none;display:grid;gap:7px;margin:12px 0 18px}
+#cd-acts li{display:grid;grid-template-columns:44px 1fr;gap:10px;font-size:17px;line-height:1.3;color:#efe6cf}
+#cd-acts li b{font-family:var(--disp);color:var(--c);font-size:15px;padding-top:2px}
+#cd-acts li em{font-style:normal;font-family:var(--caps);font-size:13px;color:#fff3cc;letter-spacing:.04em}
+#cd-keep{font-size:16px;color:rgba(239,230,207,.75);border-top:1px solid rgba(212,175,90,.25);padding-top:12px;margin-bottom:18px}
+#cd-keep b{color:var(--gold2);font-weight:600}
+#cd-when{margin-top:14px;font-family:var(--caps);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:rgba(239,230,207,.6)}
+</style>
+<section id="card" class="ov" aria-label="Island">
+  <div class="card-in">
+    <div id="cd-no"></div>
+    <h2 id="cd-name"></h2>
+    <p id="cd-lede"></p>
+    <span id="cd-verb"></span>
+    <ol id="cd-acts"></ol>
+    <p id="cd-keep"></p>
+    <div class="row"><button class="btn-gold" id="cd-go">Go ashore</button><button class="btn-ghost" id="cd-piece" hidden>See your piece</button><button class="chip" id="cd-back">‹ The chart</button></div>
+    <div id="cd-when"></div>
+  </div>
+</section>
+
+<style>
+/* reveal */
+#rev{display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 50% 50%,rgba(4,6,16,.55),rgba(4,6,16,.93) 75%);overflow-y:auto}
+.rev-in{width:min(960px,100%);display:grid;grid-template-columns:minmax(0,380px) 1fr;gap:clamp(18px,4vw,44px);align-items:center;margin:auto}
+.pc-st{perspective:1200px}
+#pc{position:relative;width:100%;aspect-ratio:3/4;border-radius:6px;box-shadow:0 50px 110px rgba(0,0,0,.8),0 0 70px color-mix(in srgb,var(--c) 30%,transparent);transform:rotateY(-78deg) scale(.78);opacity:0;transition:transform 1.5s cubic-bezier(.2,.9,.2,1) .2s,opacity .7s ease .2s}
+#rev.on #pc{transform:rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg));opacity:1}
+#pc.live{transition:transform .14s linear}
+#piece{width:100%;height:100%;display:block;border-radius:6px}
+.holo,.glare{position:absolute;inset:0;border-radius:6px;pointer-events:none}
+.holo{mix-blend-mode:color-dodge;opacity:.11;background:linear-gradient(115deg,transparent 22%,#ff7ae0 37%,#7affd2 46%,#fff1a8 54%,#7fd0ff 63%,transparent 78%);background-size:260% 260%;background-position:var(--hx,50%) var(--hy,50%)}
+.glare{background:radial-gradient(circle at var(--gx,30%) var(--gy,20%),rgba(255,255,255,.26),transparent 46%)}
+.bars{position:fixed;left:0;right:0;height:10vh;background:#000;z-index:4;pointer-events:none;transition:transform 1.1s cubic-bezier(.7,0,.2,1)}
+.bars.top{top:0;transform:translateY(-100%)}.bars.bot{bottom:0;transform:translateY(100%)}
+body.cine .bars{transform:none}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+#rv-k{font-family:var(--fell);font-style:italic;font-size:17px;color:var(--gold2)}
+#rev h2{font-family:var(--disp);font-weight:700;font-size:clamp(26px,3.6vw,42px);line-height:1.06;color:var(--gold2);margin:8px 0 14px;text-wrap:balance}
+.stat{display:flex;gap:24px;margin:4px 0 16px;font-family:var(--caps);flex-wrap:wrap}
+.stat div{display:flex;flex-direction:column}
+.stat small{font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:rgba(243,220,154,.7)}
+.stat b{font-size:22px;color:#fff4d6;font-variant-numeric:tabular-nums}
+#rv-text{color:rgba(239,230,207,.88);line-height:1.5;font-size:17px;margin-bottom:18px;max-width:52ch}
+#rv-note{margin-top:12px;font-size:14px;color:rgba(239,230,207,.55);max-width:52ch}
+#toast{position:fixed;z-index:9;left:50%;top:max(70px,env(safe-area-inset-top));transform:translateX(-50%);padding:10px 18px;border:1px solid var(--gold3);border-radius:999px;background:rgba(5,7,20,.9);font-family:var(--fell);font-style:italic;font-size:15px;color:var(--ivory);opacity:0;transition:opacity .5s;pointer-events:none;max-width:92vw;text-align:center}
+#toast.on{opacity:1}
+@media (max-width:760px){.rev-in{grid-template-columns:1fr;gap:14px;text-align:center}.pc-st{width:min(230px,56vw);margin:0 auto}.stat{justify-content:center;gap:16px}.stat b{font-size:18px}#rev .row{justify-content:center}#rv-text{font-size:15px;margin-inline:auto}
+  .isl{grid-template-columns:78px 1fr}.isl canvas{width:78px;height:104px}.h-foot .chip,.chip{padding:8px 12px;font-size:10px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<section id="rev" class="ov" aria-label="Your piece">
+  <div class="rev-in">
+    <div class="pc-st"><div id="pc"><canvas id="piece" width="720" height="960"></canvas><i class="holo"></i><i class="glare"></i></div></div>
+    <div>
+      <p id="rv-k"></p>
+      <h2 id="rv-name"></h2>
+      <div class="stat"><div><small>Score</small><b id="rv-score">0</b></div><div><small>Finish</small><b id="rv-rank">Frost</b></div><div><small>Best run</small><b id="rv-combo">0</b></div></div>
+      <p id="rv-text"></p>
+      <div class="row"><button class="btn-gold" id="rv-mint">Mint with your Ferry Ticket</button><button class="btn-ghost" id="rv-again">Play again</button></div>
+      <div class="row" style="margin-top:10px"><button class="chip" id="rv-next">Next island ›</button><button class="chip" id="rv-chart">‹ The chart</button></div>
+      <p id="rv-note"></p>
+    </div>
+  </div>
+</section>
+<div id="toast" role="status"></div>
+
+<script>
+/*@@CONFIG@@*/
+/*@@ENGINE@@*/
+/*@@ISLES@@*/
+/*@@BOOT@@*/
+</script>
+</body>
+</html>
