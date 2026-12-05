@@ -1,0 +1,8 @@
+{
+  "name": "christmas-islands-gl",
+  "private": true,
+  "description": "Shared 3D stage for the island games. Bundles three.js with stage.js into ../src/gl.bundle.js.",
+  "scripts": { "bundle": "esbuild stage.js --bundle --minify --format=iife --target=es2019 --outfile=../src/gl.bundle.js" },
+  "dependencies": { "three": "0.160.0" },
+  "devDependencies": { "esbuild": "0.21.5" }
+}

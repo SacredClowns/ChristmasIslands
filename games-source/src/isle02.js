@@ -11,10 +11,55 @@ function chart(act,r){const o=[];let b=2;const st=()=>(b=cl(b+pick(r,[-2,-1,-1,1
   return o}
 const demoH=r=>{const o=[];let b=2;for(let i=0;i<64;i++){b=cl(b+pick(r,[-2,-1,-1,1,1,2]),0,4);o.push([b,Math.round((r()-.5)*40)/100,r()<.08?1:0])}return o};
 
+function make3(E,I){const S=K3(E,{sky:I.pal.sky,moon:[.22,.2,-.95],moonc:'#fff0c8',bloom:.85,port:2.1}),T=S.T,sc=S.scene,r=RNG(E.seed),sd=E.seed%911,bt=60/104,LEAD=1.5,V=new T.Vector3();
+  const H=(x,z)=>{const q=Math.hypot(x,z*1.2);return 12*Math.exp(-Math.pow(q/46,2))+5*(nz2(x*.07+sd,z*.07+sd)-.5)*Math.exp(-Math.pow(q/62,2))-1.6};
+  S.land(H,{rock:'#3c3a7c',line:6});
+  const stone=S.mat('#4d4a8e'),snowM=S.mat('#e8effc'),wood=S.mat('#3a2636'),gold=c=>new T.MeshStandardMaterial({color:c,roughness:.35,metalness:.25,emissive:c,emissiveIntensity:.12});
+  const bellG=new T.LatheGeometry([[.02,1],[.22,1],[.36,.86],[.46,.5],[.56,.18],[.8,-.02],[1,-.18],[1,-.24],[.86,-.2]].map(p=>new T.Vector2(p[0],p[1])),14);
+  /* the tower and its great bell */
+  const tw=new T.Group();tw.position.set(0,H(0,-16)-1,-16);sc.add(tw);S.add(new T.CylinderGeometry(5.4,7.2,34,8),stone,0,17,0,tw);S.add(new T.CylinderGeometry(7,7,1.4,8),stone,0,34.6,0,tw);
+  for(let k=0;k<4;k++){const a=k/4*TAU+Math.PI/4;S.add(new T.BoxGeometry(1.4,9,1.4),stone,Math.cos(a)*5.6,39.6,Math.sin(a)*5.6,tw)}
+  S.add(new T.CylinderGeometry(7,7,1.2,8),stone,0,44.6,0,tw);S.add(new T.ConeGeometry(8,12,8),snowM,0,51,0,tw);
+  const gm=gold('#ffcf7a'),great=S.add(bellG,gm,0,38.4,0,tw);great.scale.set(3.6,4.2,3.6);const gh=S.halo('#ffcf7a',50,0);gh.position.y=39;tw.add(gh);
+  [[-.45,9],[.15,17],[.5,25]].forEach(w=>{const rad=7.25-1.8*w[1]/34,m=S.add(new T.PlaneGeometry(1.1,2.4),S.lit(new T.Color(2.6,1.7,.7)),Math.sin(w[0])*rad,w[1],Math.cos(w[0])*rad,tw);m.rotation.y=w[0]});
+  /* five bells on their gallows */
+  const bells=[],bp=[];for(let i=0;i<5;i++){const x=(i-2)*15.5,z=27-Math.abs(i-2)*3.5,top=20.5-Math.abs(i-2)*.8,sz=4.3-i*.36,pv=new T.Group();pv.position.set(x,top,z);sc.add(pv);
+    S.add(new T.CylinderGeometry(.12,.12,2.4,4),wood,0,-1.2,0,pv);const m=gold(COL[i]),b=S.add(bellG,m,0,-2.4-sz,0,pv);b.scale.setScalar(sz);const h=S.halo(COL[i],sz*10,0);h.position.y=-2.4-sz*.6;pv.add(h);
+    for(const s of[-1,1]){const px=x+s*5.2,py=H(px,z)-1,hg=top+.6-py;S.add(new T.CylinderGeometry(.45,.6,hg,5),wood,px,py+hg/2,z)}
+    S.add(new T.BoxGeometry(11.8,.9,.9),wood,x,top+.3,z);S.add(new T.BoxGeometry(11.8,.35,1.1),snowM,x,top+.9,z);bells.push({pv,m,h,sz,L:2.4+sz*.6,a:0,v:0,gl:0});bp.push(new T.Vector3())}
+  const place=()=>bells.forEach((b,i)=>bp[i].set(b.pv.position.x+Math.sin(b.a)*b.L,b.pv.position.y-Math.cos(b.a)*b.L,b.pv.position.z));place();
+  /* the harbour answers: buoy bells out on the water */
+  const buoys=[];for(let k=0;k<22;k++){const a=r()*TAU,d=78+r()*150,o=S.orb(COL[k%5],.7,Math.cos(a)*d,1.2,Math.sin(a)*d);o.halo.material.opacity=.12;buoys.push({o,d,f:0,q:-1,ph:r()*9})}
+  S.forest(H,26,r,{r0:30,r1:52,min:1.6,skip:(x,z)=>z>12&&Math.abs(x)<44});
+  const cues=[],hits=[];let nextT=0,need=12,tint=0,ca=E.seed%7,seq=[],ph='',si=0,idx=0,round=0,tm=0,gg=0;
+  const ring=(k,s)=>{const b=bells[k];b.v+=2.6*s*(Math.random()<.5?-1:1);b.gl=1;tint=Math.min(1,tint+.5*s);A.bell(A.deg(k)+12,.75*s);S.burst(bp[k],Math.round(16*s),COL[k],16,1.1,14);for(const u of buoys)if(u.q<0)u.q=u.d/170},
+    toll=()=>{gg=1;A.bell(A.root-12,.7);A.thump(.3,70);tint=1},newRound=()=>{const n=3+round;seq=[];for(let i=0;i<n;i++){let k;do k=Math.floor(E.rnd()*5);while(i&&k===seq[i-1]);seq.push(k)}ph='play';si=0;idx=0;tm=1.1;toll()};
+  return{gl:true,resize(){S.size()},dispose(){S.dispose()},
+    act(n){cues.length=0;nextT=E.t+1.2;need=n===0?12:14;if(n===3){round=0;newRound()}},
+    update(dt){const a=E.act,t=E.t;S.fall(2);
+      if(a<3&&t>=nextT){const k=Math.floor(E.rnd()*5);cues.push({b:k,t:t+LEAD});if(a===1){cues.push({b:(k+1+Math.floor(E.rnd()*4))%5,t:t+LEAD+bt});nextT=t+bt*4}else nextT=t+bt*(a===2?2:2)}
+      for(let i=cues.length-1;i>=0;i--)if(cues[i].t<t-.3){const q=S.P2(bp[cues[i].b]);E.miss(q[0],q[1]-70,'late');hits.push([cues[i].b,0,1]);cues.splice(i,1)}
+      if(P.hit){const k=S.near(bp,105);if(k>=0){const q=S.P2(bp[k]);
+        if(a<3){let ci=-1,bd=.3;cues.forEach((c,i)=>{if(c.b===k&&Math.abs(c.t-t)<bd){bd=Math.abs(c.t-t);ci=i}});
+          if(ci>=0){const off=t-cues[ci].t;cues.splice(ci,1);ring(k,1);E.hit(Math.abs(off)<.1?220:130,q[0],q[1]-70,Math.abs(off)<.1?'true':off<0?'early':'late');hits.push([k,Math.round(off*100)/100,0]);E.gain(1/need)}else ring(k,.45)}
+        else if(ph==='answer'){if(k===seq[idx]){ring(k,1);idx++;hits.push([k,0,0]);E.hit(250,q[0],q[1]-70,idx===seq.length?'answered':'');E.gain(1/12);if(idx>=seq.length){round++;ph='rest';tm=1.4}}else{ring(k,.4);E.miss(q[0],q[1]-70,'listen again');ph='play';si=0;idx=0;tm=1}}
+        else ring(k,.35)}}
+      if(a===3){tm-=dt;if(ph==='play'&&tm<=0){if(si<seq.length){ring(seq[si],.8);si++;tm=.62}else{ph='answer';idx=0}}if(ph==='rest'&&tm<=0&&round<3)newRound()}},
+    draw(g){const dt=E.dt,t=E.t,play=E.mode==='play';
+      bells.forEach((b,i)=>{const tg=play&&E.act===2?Math.sin(t*1.2+i*.8)*.42:0;b.v+=((tg-b.a)*14-b.v*2.2)*dt;b.a+=b.v*dt;b.pv.rotation.z=b.a;b.gl=Math.max(0,b.gl-dt*1.6);b.m.emissiveIntensity=.12+b.gl*2.6;b.h.material.opacity=b.gl*.85});place();
+      gg=Math.max(0,gg-dt*.9);gm.emissiveIntensity=.2+gg*3;gh.material.opacity=.15+gg*.8;great.rotation.z=Math.sin(t*5)*gg*.16;tint=Math.max(0,tint-dt*.8);S.sea.uTint.value.setRGB(.9*tint,.6*tint,.22*tint);
+      for(const u of buoys){if(u.q>=0){u.q-=dt;if(u.q<0)u.f=1}u.f=Math.max(0,u.f-dt*1.3);u.o.position.y=1.2+Math.sin(t*1.3+u.ph)*.5;u.o.halo.material.opacity=.12+u.f*.8;u.o.halo.scale.setScalar(7+u.f*16)}
+      S.orbit(Math.sin(t*.08+ca)*.17+(E.par||0)*.04,play?[90,90,94,108][E.act]:132,play?[20,20,21,27][E.act]:32,play&&E.act===3?19:14.5,dt,0,4);S.render(t,dt);if(!play)return;
+      for(const c of cues){const b=bells[c.b],q=S.P2(bp[c.b]),q2=S.P2(V.copy(bp[c.b]).setX(bp[c.b].x+b.sz)),rim=Math.abs(q2[0]-q[0])+10,u=cl((c.t-t)/LEAD,0,1);if(!q[2])continue;
+        g.lineWidth=2;g.strokeStyle='rgba(255,226,160,.55)';g.beginPath();g.arc(q[0],q[1],rim,0,TAU);g.stroke();g.lineWidth=4;g.strokeStyle='rgba(255,255,255,'+(1-u*.65)+')';g.beginPath();g.arc(q[0],q[1],rim+u*120,0,TAU);g.stroke()}
+      if(E.act===3){const n=seq.length,y=E.hh-190;for(let i=0;i<n;i++){const x=(i-(n-1)/2)*30,on=ph==='answer'?i<idx:ph==='play'?i<si:true;glow(g,x,y,on?22:10,on?'#ffd27a':'#8088c0',on?.9:.5);g.fillStyle=on?'#fff3c8':'#59608f';g.beginPath();g.arc(x,y,5,0,TAU);g.fill()}
+        g.font='italic 22px Georgia,serif';g.textAlign='center';g.fillStyle='rgba(255,240,200,.85)';g.fillText(ph==='answer'?'answer the tower':ph==='play'?'listen':'',0,y-26)}},
+    rec(){return{h:hits.length>=10?hits.slice(0,150):demoH(RNG(E.seed))}}}}
 ISLES.push({n:'Bell Tower Isle',c:'#ffd27a',verb:'Ring',lede:'A harbor of a thousand bells. Ring them true and the whole sea answers.',keep:'A carillon of the song you played.',
   acts:[{t:'Single Bells',h:'Tap a bell as its ring closes on the rim. The waltz keeps the count.'},{t:'Pairs',h:'Two bells in quick succession. Stay with the beat.'},{t:'The Wind',h:'The wind swings the bells. Lead them.'},{t:'The Great Bell',h:'Listen to the tower, then answer it bell for bell.'}],
   pal:{sky:['#03040e','#141a48','#3a3470'],sea:['#141c4a','#04060f'],hz:300,moon:[0,-60,58],moonc:'#fff0c8',far:'#0b0f2c',shim:'#ffd9a0',stars:260},mu:{root:62,bpm:104},
-  make(E){const spb=60/104,bells=[0,1,2,3,4].map(i=>({x:-336+i*168,y:-176,s:68-i*5,ang:0,v:0,lit:0}));bells.push({x:0,y:40,s:112,ang:0,v:0,lit:0,great:1,show:0});
+  make(E){return window.CI3&&CI3.ok()?make3(E,this):this.make2(E)},
+  make2(E){const spb=60/104,bells=[0,1,2,3,4].map(i=>({x:-336+i*168,y:-176,s:68-i*5,ang:0,v:0,lit:0}));bells.push({x:0,y:40,s:112,ang:0,v:0,lit:0,great:1,show:0});
     let T0=0,notes=[],total=1,hits=[],ph=null,wind=0;const ctr=b=>{const L=b.s*.9;return[b.x-Math.sin(b.ang)*L,b.y+Math.cos(b.ang)*L]},pitch=k=>k===5?A.root-12:A.deg(k)+12,
       ring=(k,v=.6)=>{const b=bells[k];b.v+=(Math.random()<.5?-1:1)*2.6;b.lit=1;k===5?(A.bell(pitch(5),1),A.bell(pitch(5)+7,.5),A.thump(.5,70)):A.bell(pitch(k),v)},
       at=(x,y)=>{let k=-1,bd=1e9;bells.forEach((b,i)=>{if(b.great&&b.show<.5)return;const[cx,cy]=ctr(b),d=Math.hypot(x-cx,y-cy);if(d<b.s*1.3&&d<bd){bd=d;k=i}});return k};
