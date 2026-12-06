@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds dist/index.html (all twelve islands, one file) and dist/islands/N/index.html (same file, pinned to island N)."""
-import pathlib, glob, sys
+import pathlib, glob, sys, hashlib
 root = pathlib.Path(__file__).parent
 src = root / "src"
 shell = (src / "shell.html").read_text()
@@ -9,7 +9,9 @@ def make(cfg_prefix=""):
     out = shell.replace("/*@@CONFIG@@*/", cfg_prefix + (src / "config.js").read_text())
     out = out.replace("/*@@ENGINE@@*/", (src / "engine.js").read_text())
     out = out.replace("/*@@ISLES@@*/", isles)
-    return out.replace("/*@@BOOT@@*/", (src / "boot.js").read_text())
+    out = out.replace("/*@@BOOT@@*/", (src / "boot.js").read_text())
+    bell = root / "dist" / "islands" / "bell3d.js"  # built by bell3d/build.sh; the version busts caches when it changes
+    return out.replace("@@BELLV@@", hashlib.md5(bell.read_bytes()).hexdigest()[:8] if bell.exists() else "0")
 dist = root / "dist"
 dist.mkdir(exist_ok=True)
 (dist / "index.html").write_text(make())
