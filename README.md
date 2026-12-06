@@ -34,6 +34,7 @@ cp -r dist/islands/. ../islands/
 
 - `src/config.js`: `first: 13` is the December night Island I opens.
 - `src/engine.js`: renderer, input, score, act flow, chart, reveal.
+- `bell3d/`: Island II (Bell Tower Isle) runs as a real-time 3D rhythm game on three.js. Run `sh bell3d/build.sh` before `build.py`; it writes `dist/islands/bell3d.js`, which the island loads only when visited.
 - `src/isle01.js` … `isle12.js`: one file per island. `make()` is the game, `piece()` draws the collectible, `demo()` feeds the chart thumbnail.
 
 ## If the home page is rebuilt from its own source
