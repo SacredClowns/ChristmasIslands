@@ -1,0 +1,66 @@
+<title>The Twelve Rites</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a gilded midnight programme for twelve nights
+   IDEA the season's playbill: twelve numbered doors, each opening on its own midnight
+   PICTURE a calendar of twelve glowing island doors, each lit in its own colour
+   COLOUR night #050714, ivory #efe6cf, gold #d4af5a, each island's glow colour
+   TYPE Cinzel Decorative numerals, Cormorant Garamond text, IM Fell English labels
+   LAYOUT title and live clock across the top; 4x3 grid of doors on a laptop, 2 columns on a phone */
+:root{color-scheme:dark;--night:#050714;--ink:#efe6cf;--mut:rgba(239,230,207,.66);--gold:#d4af5a;--gold2:#f6e3a6;--gold3:#8a6a2a;--live:#8df0bf}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--night);color:var(--ink);font:17px/1.45 'Cormorant Garamond',Georgia,serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body{background:radial-gradient(60% 40% at 30% 0%,rgba(60,200,170,.14),transparent 70%),radial-gradient(50% 35% at 75% 5%,rgba(120,80,220,.16),transparent 70%),var(--night);min-height:100vh}
+.wrap{max-width:1240px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 36px) max(5vw,16px,env(safe-area-inset-right,0px)) 48px max(5vw,16px,env(safe-area-inset-left,0px))}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+.mark{font-family:'Cinzel Decorative',Georgia,serif;font-weight:700;font-size:12px;letter-spacing:.2em;color:var(--gold)}
+h1{margin:6px 0 6px;font-style:italic;font-weight:600;font-size:clamp(38px,6vw,60px);line-height:1.02;color:var(--gold2);text-shadow:0 0 26px rgba(246,227,166,.3)}
+.lede{margin:0;max-width:600px;font-size:19px;color:rgba(239,230,207,.86)}
+.clock{text-align:right}
+.clock small{display:block;font-family:'IM Fell English',Georgia,serif;font-size:14px;color:var(--gold)}
+.clock b{font-weight:500;font-size:32px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.door{position:relative;display:flex;flex-direction:column;gap:6px;padding:18px 18px 16px;border-radius:12px 12px 6px 6px;border:1px solid var(--gold3);background:linear-gradient(170deg,rgba(20,16,40,.95),rgba(6,7,20,.95));color:inherit;text-decoration:none;overflow:hidden;transition:border-color .25s,transform .25s}
+.door:hover,.door:focus-visible{border-color:var(--gold2);transform:translateY(-3px);outline:none}
+.door .arch{height:120px;border-radius:60px 60px 4px 4px;margin-bottom:8px;background:radial-gradient(60% 70% at 50% 85%,var(--g),transparent 72%),linear-gradient(#0a0d22,#0a0d22);box-shadow:inset 0 0 0 1px rgba(212,175,90,.35);display:grid;place-items:center;font-family:'Cinzel Decorative',Georgia,serif;font-weight:700;font-size:40px;color:var(--gold2);text-shadow:0 0 18px var(--g),0 2px 0 #3a2a08}
+.door h2{margin:0;font-style:italic;font-weight:600;font-size:23px;line-height:1.1;color:var(--gold2)}
+.door .rite{font-size:17px;color:var(--ink)}
+.door .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:8px;font-family:'IM Fell English',Georgia,serif;font-size:14px;color:var(--mut)}
+.st{padding:3px 10px;border-radius:999px;border:1px solid var(--gold3);color:var(--gold);white-space:nowrap}
+.st.live{border-color:#5ad29a;color:var(--live)}
+.st.off{border-color:#333a5a;color:var(--mut)}
+.foot{margin-top:28px;display:flex;flex-wrap:wrap;gap:10px 26px;font-size:16px;color:var(--mut)}
+.foot b{color:var(--gold2);font-weight:600}
+@media (max-width:980px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.door{padding:14px}.door .arch{height:90px;font-size:30px}.door h2{font-size:20px}.clock{text-align:left}}
+</style>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="mark">CHRISTMAS ISLANDS · SEASON ONE</div>
+      <h1>The Twelve Rites</h1>
+      <p class="lede">The ferry boards on December 13. Then one island opens each midnight, Eastern time, from December 14 to Christmas Eve. Play its rite, and the piece you make becomes one of its 111. Your Ferry Ticket mints it.</p>
+    </div>
+    <div class="clock"><small id="ck">Island I opens in</small><b id="cv">--</b></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="foot"><span><b>11</b> islands</span><span><b>1,221</b> one-of-ones in all</span><span><b>333</b> Ferry Tickets</span><span>Every page plays now as a preview; mints run as rehearsals until launch.</span></div>
+</div>
+<script>
+{
+const IS=[["The Isle of First Snow","Pour the snow, light the lamps","#cfe6ff"],["The Bell Tower","Ring the tower","#ffd27a"],["Lantern Reach","Fly the lantern","#ffb067"],["Ribbon Strand","Lay the ribbon","#ff8fb4"],["Glassblower's Cove","Blow the ornament","#9af2e8"],["The Evergreen","Grow the tree","#a8ffb8"],["The Long Table","Serve the feast","#ffe09a"],["Aurora Point","Conduct the aurora","#c4b0ff"],["The Frozen Lake","Skate the lake","#dff4ff"],["Ember Isle","Keep the fire","#ff9a5a"],["The Star Mooring","Hang the star","#fff6cc"]];
+const URLS=["1/", "2/", "3/", "4/", "5/", "6/", "7/", "8/", "9/", "10/", "11/"];
+const R=["I","II","III","IV","V","VI","VII","VIII","IX","X","XI"],DAY=864e5,open=i=>Date.UTC(2026,11,14+i,5);
+const fmt=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1e3),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return(d?d+'d ':'')+p(h)+':'+p(m)+':'+p(x)};
+const grid=document.getElementById('grid');
+IS.forEach((s,i)=>{const a=document.createElement('a');a.className='door';a.href=URLS[i];a.style.setProperty('--g',s[2]);
+  a.innerHTML='<div class="arch"></div><h2></h2><div class="rite"></div><div class="meta"><span class="dt"></span><span class="st"></span></div>';
+  a.querySelector('.arch').textContent=R[i];a.querySelector('h2').textContent=s[0];a.querySelector('.rite').textContent=s[1];a.querySelector('.dt').textContent='Dec '+(14+i);grid.append(a)});
+function tick(){const t=Date.now();let live=-1,next=-1;
+  IS.forEach((s,i)=>{const o=open(i),el=grid.children[i].querySelector('.st');if(t<o){el.className='st';el.textContent='Preview';if(next<0)next=i}else if(t<o+DAY){el.className='st live';el.textContent='Open tonight';live=i}else{el.className='st off';el.textContent='Closed'}});
+  const k=document.getElementById('ck'),v=document.getElementById('cv');
+  if(live>=0){k.textContent='Island '+R[live]+' closes in';v.textContent=fmt(open(live)+DAY-t)}else if(next>=0){k.textContent='Island '+R[next]+' opens in';v.textContent=fmt(open(next)-t)}else{k.textContent='Season one';v.textContent='complete'}}
+tick();setInterval(tick,1000);
+}
+</script>
