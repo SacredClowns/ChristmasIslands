@@ -218,7 +218,10 @@ function gl3d(is,n){const make2d=is.make.bind(is),piece2d=is.piece.bind(is),titl
     P.act=k=>{if(P.inner)P.inner.act(k);else P.pend=k};P.update=dt=>{if(P.inner)P.inner.update(dt)};
     P.draw=g=>{if(P.inner)return P.inner.draw(g);g.font="italic 500 34px 'Cormorant Garamond',Georgia,serif";g.textAlign='center';g.fillStyle='rgba(255,243,200,'+(.5+.4*Math.sin(E.t*3))+')';g.fillText('The island is rising out of the sea…',0,0)};
     P.rec=()=>P.inner?P.inner.rec():is.demo(RNG(E.seed));P.music=(k,dt,spb)=>{if(P.inner&&P.inner.music)P.inner.music(k,dt,spb)};return P};
-  is.piece=function(c,w,h,rec,t,meta){const G=E.G&&E.G.inner;if(G&&G.card&&E.isle===is&&G.card(c,w,h,rec,t,meta))return;piece2d(c,w,h,rec,t,meta)};
+  const TK='ci_thumb_'+n,thumb={img:null,src:null};
+  is.piece=function(c,w,h,rec,t,meta){const G=E.G&&E.G.inner;if(G&&G.card&&E.isle===is&&G.card(c,w,h,rec,t,meta)){if(t>2&&!thumb.saved){thumb.saved=1;try{const k=document.createElement('canvas');k.width=240;k.height=320;k.getContext('2d').drawImage(c,0,0,240,320);localStorage.setItem(TK,k.toDataURL('image/jpeg',.72));thumb.src=null}catch(e){}}return}
+    if(rec&&rec.v===3){let u=null;try{u=localStorage.getItem(TK)}catch(e){}if(u){if(thumb.src!==u){thumb.src=u;thumb.img=new Image();thumb.img.src=u}if(thumb.img.complete&&thumb.img.naturalWidth){c.drawImage(thumb.img,0,0,w,h);return}}try{return piece2d(c,w,h,is.demo(RNG((rec.seed||7)>>>0)),t,meta)}catch(e){return}}
+    piece2d(c,w,h,rec,t,meta)};
   is.title=(rec,r)=>rec&&rec.v===3&&window.I3D&&window.I3D[n]&&window.I3D[n].nameOf?window.I3D[n].nameOf(rec,rec.seed):title2d(rec,r);
   return is}
 
