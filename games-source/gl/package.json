@@ -1,0 +1,14 @@
+{
+  "name": "christmas-islands-gl",
+  "private": true,
+  "description": "Shared 3D stage and the heirlooms. all.js pulls in stage.js and ../heirlooms/heirlooms.js so three.js ships once, as ../src/gl.bundle.js.",
+  "scripts": {
+    "bundle": "esbuild all.js --bundle --minify --format=iife --target=es2019 --outfile=../src/gl.bundle.js"
+  },
+  "dependencies": {
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.21.5"
+  }
+}

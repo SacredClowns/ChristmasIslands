@@ -10,7 +10,7 @@ Served by GitHub Pages straight from this folder. No build step is needed to dep
 |---|---|
 | `index.html`, `app.js` | The home page: 3D sea, Harbor Day game, ticket booth, voyage log. `app.js` is a built bundle. |
 | `islands/index.html` | All twelve island games in one file. The home page opens this in a full-screen overlay when you go ashore. |
-| `islands/1/` … `islands/12/` | Each island on its own page, for direct links. Same game file, pinned to one island. |
+| `islands/1/` … `islands/12/` | Each island's own address. A tiny page that hands off to `islands/index.html#isle-N`. |
 | `gallery/` | `island-1…12.jpg` are title cards from the games. `world-*.jpg` are scenes from the home page. |
 | `ticket/`, `meta/` | Ferry Ticket viewer, art and metadata for tickets 1 to 333. |
 | `captain/` | The captain's page. |
@@ -33,6 +33,11 @@ cp -r dist/islands/. ../islands/
 ```
 
 - `src/config.js`: `first: 13` is the December night Island I opens.
+- `src/config.js`: `min: 60` is the shortest an act can run, in seconds. Four acts make every island at least four minutes. Finishing an act's goal early starts an encore (double points) until the minute is up. The HUD has Skip act and Skip island.
+- The page opens on an entrance, then the chart. **The Twelve Heirlooms** on the chart opens the collection. At the end of an island the reveal shows that island's heirloom, live and playable, in the finish you earned.
+- Press **F**, or tap the score three times, for a frame-rate and graphics readout.
+- `test/run.js` and `test/enc.js` are the Playwright play-tests (random input; `enc.js` checks the encore and the minimum time).
+- `gl/stage.js`: the shared 3D stage (sky, moon, sea, snow, bloom). After changing it: `cd gl && npm install && npm run bundle`, then rebuild. All twelve islands are 3D. Each `isleNN.js` holds the 3D game (`make3`) and keeps its 2D game (`make2`) as the fallback when WebGL is missing. `src/isle00.js` is the shared kit they build on (land, pines, cottages, orbs, ribbons, picking, camera).
 - `src/engine.js`: renderer, input, score, act flow, chart, reveal.
 - `src/isle01.js` … `isle12.js`: one file per island. `make()` is the game, `piece()` draws the collectible, `demo()` feeds the chart thumbnail.
 

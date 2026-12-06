@@ -17,6 +17,7 @@
 html,body{height:100%;background:var(--night);color:var(--ivory);font-family:var(--body);overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit}
 button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 .grain{position:fixed;inset:-50%;pointer-events:none;opacity:.055;z-index:3;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1s steps(6) infinite}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
@@ -65,7 +66,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offs
 </style>
 <section id="chart" class="ov on" aria-label="The chart of twelve islands">
   <div class="ch-in">
-    <div class="ch-top"><div class="brand">Christmas Islands</div><button class="chip" id="snd-chart">Sound on</button></div>
+    <div class="ch-top"><a class="brand" href="../" style="text-decoration:none">‹ Christmas Islands</a><span class="ch-btns"><button class="chip gold" id="open-coll">The Twelve Heirlooms</button><button class="chip" id="snd-chart">Sound on</button></span></div>
     <h1>The Twelve Islands</h1>
     <p class="lede">Twelve islands, twelve games. Each island teaches one action and plays out in four acts. When the last act ends, what you played becomes the piece you keep.</p>
     <div class="ch-stat"><div><small>Pieces kept</small><b id="st-kept">0 / 12</b></div><div><small>Voyage score</small><b id="st-score">0</b></div><div><small>Tonight</small><b id="st-night">Harbor Day</b></div><div><small>Next island opens in</small><b id="st-next">--</b></div></div>
@@ -90,7 +91,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offs
 .h-prog{position:absolute;left:18px;right:18px;top:calc(max(14px,env(safe-area-inset-top)) + 58px);height:3px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden}
 .h-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold3),var(--gold2),#fff);box-shadow:0 0 12px var(--gold2)}
 #h-hint{position:absolute;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 46px);transform:translateX(-50%);width:min(680px,92vw);text-align:center;font-family:var(--fell);font-style:italic;font-size:clamp(15px,1.7vw,18px);color:var(--ivory);text-shadow:0 2px 12px #000,0 0 30px #000}
-.h-foot{position:absolute;left:14px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px}
+.h-foot{position:absolute;left:14px;right:14px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;flex-wrap:wrap}
+#h-skipall{margin-left:auto}
+#hud.enc .h-prog{height:5px}#hud.enc .h-prog i{background:linear-gradient(90deg,#fff,var(--gold2),#fff);animation:encp .8s ease-in-out infinite alternate}@keyframes encp{from{opacity:.55}to{opacity:1}}
 #banner{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.92);z-index:5;text-align:center;opacity:0;pointer-events:none;transition:all .7s cubic-bezier(.2,.8,.2,1);width:92vw}
 #banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #banner span{font-family:var(--caps);letter-spacing:.34em;text-transform:uppercase;font-size:13px;color:var(--ivory);text-shadow:0 2px 10px #000}
@@ -103,9 +106,10 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offs
   </div>
   <div class="h-prog"><i id="h-bar"></i></div>
   <div id="h-hint"></div>
-  <div class="h-foot"><button class="chip" id="h-chart">‹ The chart</button><button class="chip" id="h-skip">Skip act ›</button></div>
+  <div class="h-foot"><button class="chip" id="h-chart">‹ The chart</button><button class="chip" id="h-skip">Skip act ›</button><button class="chip" id="h-skipall">Skip island »</button></div>
 </div>
 <div id="banner"><span id="bn-k"></span><b id="bn-t"></b></div>
+<div id="tier"></div>
 
 <style>
 /* island card */
@@ -152,6 +156,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offs
 .bars.top{top:0;transform:translateY(-100%)}.bars.bot{bottom:0;transform:translateY(100%)}
 body.cine .bars{transform:none}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
+#tier{position:fixed;left:50%;top:27%;z-index:5;pointer-events:none;opacity:0;white-space:nowrap;font-family:var(--disp);font-weight:900;font-size:clamp(34px,6vw,80px);text-transform:capitalize;background:linear-gradient(100deg,#8a6a2a,#f3dc9a 30%,#fffbe8 45%,#f3dc9a 60%,#d4af5a);-webkit-background-clip:text;background-clip:text;color:transparent;transform:translate(-50%,-50%)}
+#tier.go{animation:tier 1s cubic-bezier(.2,.9,.2,1) forwards}
+@keyframes tier{0%{opacity:0;transform:translate(-50%,-50%) scale(2.1)}16%{opacity:1;transform:translate(-50%,-50%) scale(.95)}26%{transform:translate(-50%,-50%) scale(1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-66%) scale(1.02)}}
 #rv-k{font-family:var(--fell);font-style:italic;font-size:17px;color:var(--gold2)}
 #rev h2{font-family:var(--disp);font-weight:700;font-size:clamp(26px,3.6vw,42px);line-height:1.06;color:var(--gold2);margin:8px 0 14px;text-wrap:balance}
 .stat{display:flex;gap:24px;margin:4px 0 16px;font-family:var(--caps);flex-wrap:wrap}
@@ -166,6 +173,17 @@ body.cine .bars{transform:none}
   .isl{grid-template-columns:78px 1fr}.isl canvas{width:78px;height:104px}.h-foot .chip,.chip{padding:8px 12px;font-size:10px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>
+.ch-btns{display:flex;gap:8px;flex-wrap:wrap}.chip.gold{border-color:var(--gold2,#f3dc9a);color:#f3dc9a}.chip.on{background:#f3dc9a;color:#1c1204}.chip.held{box-shadow:inset 0 -2px 0 #f3dc9a}
+#coll{overflow:auto;background:radial-gradient(ellipse at 50% 26%,#1a120e,#060403 72%)}.co-in{max-width:760px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px 30px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}.co-in .ch-top{width:100%}.co-in h1{margin:4px 0 0}
+.co-frame{--s:min(58vh,118vw);width:calc(var(--s)*.75);height:var(--s);padding:calc(var(--s)*.04);flex:none;background:linear-gradient(135deg,#5c3e0e,#f6dc8c 16%,#a8761c 31%,#fff3c4 49%,#8a5c14 66%,#e9c460 83%,#3e2a08);box-shadow:0 0 0 2px #241804,inset 0 0 0 2px rgba(255,255,255,.22),inset 0 0 calc(var(--s)*.03) rgba(60,36,4,.7),0 40px 90px rgba(0,0,0,.85)}
+#co-mat{position:relative;width:100%;height:100%;background:#000;box-shadow:inset 0 0 0 3px #1c1204}
+.co-plq{padding:7px 22px 9px;background:linear-gradient(180deg,#dcb85e,#8a6418 55%,#c69c3c);color:#2a1a04;border-radius:2px;box-shadow:0 2px 0 rgba(255,255,255,.35) inset,0 6px 16px rgba(0,0,0,.6)}.co-plq b{display:block;font:italic 600 21px "Cormorant Garamond",Georgia,serif}.co-plq span{display:block;font:600 10px Georgia,serif;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.co-bar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.co-bar .chip{min-width:38px}
+#gate{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at 50% 40%,rgba(10,14,44,.9),rgba(2,3,10,.98) 75%);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;visibility:hidden;transition:opacity .9s ease,visibility .9s}#gate.on{opacity:1;visibility:visible}
+.gt-in{max-width:620px;display:flex;flex-direction:column;align-items:center;gap:16px}.gt-k{font:600 12px Georgia,serif;letter-spacing:.34em;text-transform:uppercase;color:#f3dc9a;opacity:.8;margin:0}
+.gt-in h1{font-size:clamp(46px,9vw,92px);line-height:1;margin:0;background:linear-gradient(180deg,#fff3c8,#f3dc9a 45%,#a8761c);-webkit-background-clip:text;background-clip:text;color:transparent}.gt-l{font:italic 20px/1.5 "Cormorant Garamond",Georgia,serif;color:#e8e2d0;margin:0 0 6px}
+</style>
 <section id="rev" class="ov" aria-label="Your piece">
   <div class="rev-in">
     <div class="pc-st"><div id="pc"><canvas id="piece" width="720" height="960"></canvas><i class="holo"></i><i class="glare"></i></div></div>
@@ -175,9 +193,28 @@ body.cine .bars{transform:none}
       <div class="stat"><div><small>Score</small><b id="rv-score">0</b></div><div><small>Finish</small><b id="rv-rank">Frost</b></div><div><small>Best run</small><b id="rv-combo">0</b></div></div>
       <p id="rv-text"></p>
       <div class="row"><button class="btn-gold" id="rv-mint">Mint with your Ferry Ticket</button><button class="btn-ghost" id="rv-again">Play again</button></div>
-      <div class="row" style="margin-top:10px"><button class="chip" id="rv-next">Next island ›</button><button class="chip" id="rv-chart">‹ The chart</button></div>
+      <div class="row" style="margin-top:10px"><button class="chip gold" id="rv-wind" hidden>Wind the music box ♪</button><button class="chip" id="rv-next">Next island ›</button><button class="chip" id="rv-chart">‹ The chart</button></div>
       <p id="rv-note"></p>
     </div>
+  </div>
+</section>
+<section id="coll" class="ov" aria-label="The twelve heirlooms">
+  <div class="co-in">
+    <div class="ch-top"><button class="chip" id="co-back">‹ The chart</button><button class="chip gold" id="co-wind">Wind the music box ♪</button></div>
+    <h1>The Twelve Heirlooms</h1>
+    <p class="lede">One heirloom from each island. The ones you hold wear the finish you earned. Drag to turn, tap to play.</p>
+    <div class="co-frame"><div id="co-mat"></div></div>
+    <div class="co-plq"><b id="co-nm"></b><span id="co-ln"></span></div>
+    <div class="co-bar" id="co-isl"></div><div class="co-bar" id="co-fin"></div>
+  </div>
+</section>
+<section id="gate" aria-label="Entrance">
+  <div class="gt-in">
+    <p class="gt-k">The Midnight Ferry · December 13 to 24</p>
+    <h1>Christmas Islands</h1>
+    <p class="gt-l">Twelve islands keep the wonder through the longest nights. Go ashore at midnight, play the island, and it gives you the heirloom that held it.</p>
+    <button class="btn-gold" id="gt-go">Step ashore</button>
+    <button class="chip" id="gt-mute">Enter without sound</button>
   </div>
 </section>
 <div id="toast" role="status"></div>

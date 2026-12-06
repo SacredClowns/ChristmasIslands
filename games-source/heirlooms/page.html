@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Twelve Heirlooms · Christmas Islands</title>
+<style>
+:root{--gold:#f3dc9a;--s:min(60vh,122vw)}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:radial-gradient(ellipse at 50% 28%,#1c130e,#070403 72%);color:var(--gold);font-family:"Cormorant Garamond",Georgia,"Times New Roman",serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+.room{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5vh;padding:1.2vh 0}
+.head{font:600 1.25vh Georgia,serif;letter-spacing:.3em;text-transform:uppercase;opacity:.7;text-align:center;padding:0 2vw}@media(max-width:520px){.head{letter-spacing:.16em}}
+.frame{width:calc(var(--s)*.75);height:var(--s);padding:calc(var(--s)*.042);position:relative;flex:none;background:linear-gradient(135deg,#5c3e0e,#f6dc8c 16%,#a8761c 31%,#fff3c4 49%,#8a5c14 66%,#e9c460 83%,#3e2a08);box-shadow:0 0 0 2px #241804,inset 0 0 0 2px rgba(255,255,255,.22),inset 0 0 calc(var(--s)*.03) rgba(60,36,4,.7),0 46px 100px rgba(0,0,0,.85),0 8px 20px rgba(0,0,0,.6)}
+.frame:before{content:"";position:absolute;inset:calc(var(--s)*.011);padding:calc(var(--s)*.011);background:radial-gradient(circle,#fff6d0 0 26%,#b88a2a 30% 58%,rgba(60,36,4,.9) 62%) 0 0/calc(var(--s)*.011) calc(var(--s)*.011);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.frame:after{content:"";position:absolute;inset:calc(var(--s)*.034);border:1px solid rgba(50,30,4,.8);box-shadow:inset 0 0 0 calc(var(--s)*.005) rgba(255,240,190,.3);pointer-events:none}
+.corner{position:absolute;width:calc(var(--s)*.085);height:calc(var(--s)*.085);background:radial-gradient(circle at 50% 50%,#fff3c4 0 14%,#c69c3c 16% 34%,#6b4a12 36% 44%,#f0d27a 46% 62%,#5c3e0e 64% 70%,transparent 72%);pointer-events:none;z-index:2}
+.corner.a{left:calc(var(--s)*-.012);top:calc(var(--s)*-.012)}.corner.b{right:calc(var(--s)*-.012);top:calc(var(--s)*-.012)}.corner.c{left:calc(var(--s)*-.012);bottom:calc(var(--s)*-.012)}.corner.d{right:calc(var(--s)*-.012);bottom:calc(var(--s)*-.012)}
+.mat{width:100%;height:100%;box-shadow:inset 0 0 0 3px #1c1204,inset 0 0 30px rgba(0,0,0,.9);background:#000}
+canvas{width:100%;height:100%;display:block}
+.plaque{max-width:calc(var(--s)*.78);padding:.8vh 2.4vh 1vh;text-align:center;background:linear-gradient(180deg,#dcb85e,#8a6418 55%,#c69c3c);color:#2a1a04;box-shadow:0 2px 0 rgba(255,255,255,.35) inset,0 6px 16px rgba(0,0,0,.6);border-radius:2px}
+.plaque b{display:block;font:italic 600 2.3vh "Cormorant Garamond",Georgia,serif}.plaque span{display:block;font:600 1.05vh Georgia,serif;letter-spacing:.14em;text-transform:uppercase;opacity:.82;line-height:1.5}
+.bar{display:flex;gap:.5vh;flex-wrap:wrap;justify-content:center;max-width:96vw}
+button{font:600 1.25vh Georgia,serif;letter-spacing:.12em;color:var(--gold);background:rgba(243,220,154,.06);border:1px solid rgba(243,220,154,.32);border-radius:99px;padding:.7vh 1.25vh;min-width:3.6vh;cursor:pointer;text-transform:uppercase}
+button.on{background:var(--gold);color:#1c1204}button.wind{padding:.9vh 2.2vh;border-color:var(--gold)}
+.hint{font:italic 1.5vh Georgia,serif;opacity:.6}
+body.still .bar,body.still .hint,body.still .head{display:none}
+</style></head><body><div class="room"><div class="head">Christmas Islands · The Twelve Heirlooms</div>
+<div class="frame"><div class="mat"><canvas id="c"></canvas></div></div>
+<div class="plaque"><b id="nm"></b><span id="ln"></span></div>
+<div class="bar" id="isl"></div><div class="bar"><span id="fin" class="bar"></span><button class="wind" id="wind">Wind the music box ♪</button></div>
+<div class="hint">Drag to turn it · tap it to play it · shake it to see what happens</div></div>
+<script>__JS__</script>
+<script>(function(){var q=new URLSearchParams(location.search),n=Math.max(1,Math.min(12,+(q.get('n')||1)))-1,f=q.get('finish')||'gilded',still=q.has('still');if(still)document.body.classList.add('still');
+var V=Heirlooms.create(document.getElementById('c'),{n:n,finish:f,seed:+(q.get('seed')||7),still:still,pr:+(q.get('pr')||2)}),FN={gilded:'Gilded',silver:'Silver',frost:'Frost'};
+function label(){var L=Heirlooms.LIST[n];document.getElementById('nm').textContent=L[0];document.getElementById('ln').textContent='Heirloom '+Heirlooms.ROM[n]+' · '+L[1]+' · '+FN[f]+' · sample';
+ [].forEach.call(document.querySelectorAll('#isl button'),function(b,i){b.className=i===n?'on':''});[].forEach.call(document.querySelectorAll('#fin button'),function(b){b.className=b.dataset.f===f?'on':''})}
+Heirlooms.ROM.forEach(function(r,i){var b=document.createElement('button');b.textContent=r;b.onclick=function(){n=i;V.show(n,f);label()};document.getElementById('isl').appendChild(b)});
+Object.keys(FN).forEach(function(k){var b=document.createElement('button');b.textContent=FN[k];b.dataset.f=k;b.onclick=function(){f=k;V.show(n,f);label()};document.getElementById('fin').appendChild(b)});
+document.getElementById('wind').onclick=function(){V.wind()};window.V=V;label()})();</script></body></html>
