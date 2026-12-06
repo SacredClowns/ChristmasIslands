@@ -1,0 +1,39 @@
+{
+ "name": "Ferry Ticket № 001",
+ "description": "Lifetime passage aboard the Midnight Ferry to Christmas Islands. One of 333. Stamped with Guiding Star XI: Chimney Row is this ticket's home water. The ticket keeps one piece on each of the twelve islands, December 13 to 24, then the New Year's crossings and every island added after. christmasislands.co",
+ "image": "https://christmasislands.co/ticket/img/1.svg",
+ "animation_url": "https://christmasislands.co/ticket/?id=1",
+ "external_url": "https://christmasislands.co/ticket/?id=1",
+ "attributes": [
+  {
+   "trait_type": "Edition",
+   "value": "Gilded Foil"
+  },
+  {
+   "trait_type": "Wax Seal",
+   "value": "Gold"
+  },
+  {
+   "trait_type": "Tide",
+   "value": "Spring Tide"
+  },
+  {
+   "trait_type": "Guiding Star",
+   "value": "Star XI · Generosity"
+  },
+  {
+   "trait_type": "Home Water",
+   "value": "Chimney Row"
+  },
+  {
+   "trait_type": "Passage",
+   "value": "Lifetime"
+  },
+  {
+   "display_type": "number",
+   "trait_type": "Ticket",
+   "value": 1,
+   "max_value": 333
+  }
+ ]
+}

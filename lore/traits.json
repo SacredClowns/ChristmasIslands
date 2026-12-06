@@ -1,0 +1,1054 @@
+{
+  "version": 1,
+  "collection": "Christmas Islands",
+  "chain": "Robinhood Chain (4663)",
+  "note": "Single source of truth for piece names, traits, rarity tiers and drop weights. Index order inside every values array is part of the on-chain encoding (genes). Never reorder; only append.",
+  "tiers": [
+    {
+      "id": 0,
+      "name": "Common",
+      "color": "#dfe9f2"
+    },
+    {
+      "id": 1,
+      "name": "Uncommon",
+      "color": "#7fd4a8"
+    },
+    {
+      "id": 2,
+      "name": "Rare",
+      "color": "#6fb4ff"
+    },
+    {
+      "id": 3,
+      "name": "Epic",
+      "color": "#b58cff"
+    },
+    {
+      "id": 4,
+      "name": "Legendary",
+      "color": "#e8c46a"
+    },
+    {
+      "id": 5,
+      "name": "Mythic",
+      "color": "#ff7a45"
+    }
+  ],
+  "virtues": [
+    "Wonder",
+    "Joy",
+    "Hope",
+    "Kinship",
+    "Grace",
+    "Endurance",
+    "Welcome",
+    "Awe",
+    "Stillness",
+    "Faith",
+    "Generosity",
+    "Homecoming"
+  ],
+  "finish": {
+    "trait_type": "Finish",
+    "source": "earned: hit accuracy over the whole run (E.hits / (hits + misses)); any skipped act = Frost",
+    "values": [
+      {
+        "name": "Frost",
+        "tier": 0,
+        "min_acc": 0,
+        "target_share": 0.4,
+        "look": "pale frosted glass, white type"
+      },
+      {
+        "name": "Silver",
+        "tier": 1,
+        "min_acc": 0.72,
+        "target_share": 0.32,
+        "look": "brushed silver frame, cool sheen"
+      },
+      {
+        "name": "Gilded",
+        "tier": 2,
+        "min_acc": 0.9,
+        "target_share": 0.2,
+        "look": "gold leaf frame and lettering"
+      },
+      {
+        "name": "Starlit",
+        "tier": 4,
+        "min_acc": 0.97,
+        "target_share": 0.08,
+        "look": "gold leaf plus slow starfield foil drifting under the art; the card hums when tilted"
+      }
+    ]
+  },
+  "omen": {
+    "trait_type": "Omen",
+    "source": "fated on chain: read at the Tide Reading when the island closes. Exact counts per island via a keyed permutation of editions 1..111 with that island's dusk seed.",
+    "unread": "Unread (the tide is still out)",
+    "counts_per_111": true,
+    "values": [
+      {
+        "name": "Calm Water",
+        "tier": 0,
+        "count": 65,
+        "look": "no change"
+      },
+      {
+        "name": "Hoarfrost",
+        "tier": 1,
+        "count": 22,
+        "look": "frost ferns creep in from the card's corners"
+      },
+      {
+        "name": "Saint Elmo's Fire",
+        "tier": 2,
+        "count": 13,
+        "look": "a pale cyan flame walks the frame, only while the card is moving"
+      },
+      {
+        "name": "Comet Wake",
+        "tier": 3,
+        "count": 7,
+        "look": "a comet crosses the art every 12 seconds and leaves a fading wake"
+      },
+      {
+        "name": "Midwinter Sun",
+        "tier": 4,
+        "count": 3,
+        "look": "low gold dawn light rakes across the piece; cracks in the frame mend in gold"
+      },
+      {
+        "name": "The Thirteenth Island",
+        "tier": 5,
+        "count": 1,
+        "look": "far behind the art, on the horizon, an island no chart shows. Exactly twelve exist."
+      }
+    ]
+  },
+  "visitor_curve": {
+    "note": "Every island's Visitor list follows this curve. Fated by Ferry Ticket: a keyed permutation of tickets 1..333 with the island's dawn seed (revealed when the island opens) gives each ticket a rank; rank bands below map to visitor index. Exact counts per island across all 333 tickets.",
+    "bands": [
+      {
+        "index": 0,
+        "tier": 0,
+        "count": 127
+      },
+      {
+        "index": 1,
+        "tier": 0,
+        "count": 80
+      },
+      {
+        "index": 2,
+        "tier": 1,
+        "count": 53
+      },
+      {
+        "index": 3,
+        "tier": 2,
+        "count": 37
+      },
+      {
+        "index": 4,
+        "tier": 3,
+        "count": 23
+      },
+      {
+        "index": 5,
+        "tier": 4,
+        "count": 10
+      },
+      {
+        "index": 6,
+        "tier": 5,
+        "count": 3
+      }
+    ]
+  },
+  "earned_curve": {
+    "note": "Every island's signature metric maps to 4 levels. Thresholds are provisional; calibrate with bot and playtest runs so completed runs land near these shares.",
+    "levels": [
+      {
+        "index": 0,
+        "tier": 0,
+        "target_share": 0.45
+      },
+      {
+        "index": 1,
+        "tier": 1,
+        "target_share": 0.3
+      },
+      {
+        "index": 2,
+        "tier": 2,
+        "target_share": 0.18
+      },
+      {
+        "index": 3,
+        "tier": 4,
+        "target_share": 0.07
+      }
+    ]
+  },
+  "collection_traits": [
+    {
+      "trait_type": "Island",
+      "source": "contract",
+      "example": "Island II · Bell Tower Isle"
+    },
+    {
+      "trait_type": "Virtue",
+      "source": "contract (island)",
+      "example": "Joy"
+    },
+    {
+      "trait_type": "Finish",
+      "source": "client genes byte 0"
+    },
+    {
+      "trait_type": "<island earned>",
+      "source": "client genes byte 1"
+    },
+    {
+      "trait_type": "<island style>",
+      "source": "client genes byte 2"
+    },
+    {
+      "trait_type": "<island visitor>",
+      "source": "on chain: dawn seed + ticket"
+    },
+    {
+      "trait_type": "Omen",
+      "source": "on chain: dusk seed + edition"
+    },
+    {
+      "trait_type": "Guiding Star",
+      "source": "on chain: the Ferry Ticket's Guiding Star (table baked into the lore contract)",
+      "example": "Star XI · Generosity"
+    },
+    {
+      "trait_type": "Home Water",
+      "source": "on chain: Yes when the piece's island is its ticket's Guiding Star. Every ticket has exactly one Home Water island.",
+      "values": [
+        "Yes",
+        "No"
+      ]
+    },
+    {
+      "trait_type": "Wake",
+      "source": "on chain: ticketUsed for every earlier island",
+      "values": [
+        {
+          "name": "First Night",
+          "rule": "Island I"
+        },
+        {
+          "name": "Unbroken",
+          "rule": "this ticket kept every earlier island"
+        },
+        {
+          "name": "Full Crossing",
+          "rule": "Island XII, and this ticket kept all eleven before it"
+        },
+        {
+          "name": "Rejoined",
+          "rule": "this ticket missed at least one earlier island"
+        }
+      ]
+    },
+    {
+      "trait_type": "Islands Kept",
+      "source": "on chain",
+      "display_type": "number",
+      "max_value": 12
+    },
+    {
+      "trait_type": "Rarity",
+      "source": "on chain: highest tier among Finish, earned, Visitor, Omen"
+    },
+    {
+      "trait_type": "Ferry Ticket",
+      "source": "contract",
+      "example": "#047"
+    },
+    {
+      "trait_type": "Edition",
+      "source": "contract",
+      "display_type": "number",
+      "max_value": 111
+    },
+    {
+      "trait_type": "Score",
+      "source": "client",
+      "display_type": "number"
+    }
+  ],
+  "islands": [
+    {
+      "i": 0,
+      "roman": "I",
+      "name": "The Isle of First Snow",
+      "night": "December 13",
+      "virtue": "Wonder",
+      "piece": "Snow Globe",
+      "remembers": "The hush the world makes the first time it snows, before anyone has walked in it.",
+      "lore": "The island arrives bare, a village of dark windows waiting for weather. Sailors say the first snowflake of every year falls here first and only then goes looking for the rest of the world. Pour the snow and the windows light one by one, each a small wish someone made and forgot. When you leave, the island seals itself in glass so the hush can't escape.",
+      "piece_text": "A village sealed in a snow globe. The drifts lie where they were poured; every lit window is a wish someone kept.",
+      "name_grammar": {
+        "pattern": "{a} {b}, {n} Wishes",
+        "a": [
+          "Hushed",
+          "Drifted",
+          "Lamplit",
+          "Glass-Kept",
+          "Deep Midwinter",
+          "Snowbound",
+          "First-Light",
+          "Whisper-Quiet"
+        ],
+        "b": [
+          "Village",
+          "Hollow",
+          "Parish",
+          "Harbour",
+          "Lane",
+          "Steeple"
+        ]
+      },
+      "earned": {
+        "trait_type": "Wishes Kept",
+        "metric": "rec.w (lit windows)",
+        "thresholds": [
+          0,
+          5,
+          9,
+          12
+        ],
+        "values": [
+          "A Handful of Wishes",
+          "A Street of Wishes",
+          "A Village of Wishes",
+          "Every Window Lit"
+        ]
+      },
+      "style": {
+        "trait_type": "Snowfall",
+        "metric": "share of the village covered (cover)",
+        "values": [
+          "Dusting",
+          "Soft Drifts",
+          "Deep Snow",
+          "Whiteout"
+        ],
+        "thresholds": [
+          0,
+          0.45,
+          0.7,
+          0.9
+        ]
+      },
+      "visitor": {
+        "trait_type": "Inside the Globe",
+        "values": [
+          "Only Snow",
+          "A Red Sledge",
+          "Two Skaters on the Pond",
+          "A Fox in the Lane",
+          "The Lamplighter",
+          "The Midnight Ferry in Miniature",
+          "The Wren in the Globe"
+        ]
+      }
+    },
+    {
+      "i": 1,
+      "roman": "II",
+      "name": "Bell Tower Isle",
+      "night": "December 14",
+      "virtue": "Joy",
+      "piece": "Record",
+      "remembers": "Joy said out loud, together, for no reason at all.",
+      "lore": "A tower of a hundred bells, built by a town that wanted to be heard from the sea. The town is long gone; the bells remember every carol it ever sang. Once a year the belfry becomes a stage and the whole harbor is the crowd. Play the set clean enough and the Great Bell at the top answers you, and the sound is pressed into a record that plays nowhere else.",
+      "piece_text": "A record pressed from one night's set in the belfry. Every judged bell is a groove; the label is gold, silver or frost by how true the bells rang.",
+      "name_grammar": {
+        "pattern": "{a} {b}, Live from the Belfry",
+        "a": [
+          "Gilded",
+          "Midnight",
+          "Hundred-Bell",
+          "Harbour",
+          "Tolling",
+          "Bright"
+        ],
+        "b": [
+          "Session",
+          "Encore",
+          "Peal",
+          "Set",
+          "Changes",
+          "Carillon"
+        ]
+      },
+      "earned": {
+        "trait_type": "Encore",
+        "metric": "max combo (E.maxCombo)",
+        "thresholds": [
+          0,
+          30,
+          70,
+          130
+        ],
+        "values": [
+          "Polite Applause",
+          "Crowd on Its Feet",
+          "Tower Shaking",
+          "The Great Bell Answered"
+        ]
+      },
+      "style": {
+        "trait_type": "Headliner",
+        "metric": "carol with the best accuracy",
+        "values": [
+          "Jingle Bells",
+          "Deck the Halls",
+          "Carol of the Bells",
+          "Joy to the World"
+        ]
+      },
+      "visitor": {
+        "trait_type": "In the Crowd",
+        "values": [
+          "The Harbor Choir",
+          "A Gull on the Bell Rope",
+          "The Bellringer's Cat",
+          "A Brass Band from Ember Isle",
+          "The Captain, Off Duty",
+          "The Ghost Who Sang Here Last",
+          "The Wren on the Great Bell"
+        ]
+      }
+    },
+    {
+      "i": 2,
+      "roman": "III",
+      "name": "Lantern Reach",
+      "night": "December 15",
+      "virtue": "Hope",
+      "piece": "Flight",
+      "remembers": "Hope that something sent into the dark will arrive.",
+      "lore": "Paper lanterns climb these cliffs every night of the year, each one carrying a passenger: a letter, a wish, a name. Most of them never reach the beacons at the top. Tonight you steer one. Light the beacons as you rise and the whole coast learns that it is possible.",
+      "piece_text": "One lantern's flight over the cliffs, drawn as a ribbon of light, with every beacon it lit still burning.",
+      "name_grammar": {
+        "pattern": "{a} over {n} Beacons",
+        "a": [
+          "Wish",
+          "Ascent",
+          "Ember",
+          "Vigil",
+          "Passage",
+          "Updraft",
+          "Night Letter"
+        ]
+      },
+      "earned": {
+        "trait_type": "Beacons Lit",
+        "metric": "beacons lit of 9 (rec.b)",
+        "thresholds": [
+          0,
+          6,
+          8,
+          9
+        ],
+        "values": [
+          "Some of the Way",
+          "Most of the Coast",
+          "Nearly Every Beacon",
+          "The Whole Reach Burning"
+        ]
+      },
+      "style": {
+        "trait_type": "Flight Line",
+        "metric": "average altitude of rec.p",
+        "values": [
+          "Hugging the Coast",
+          "Cliff Climber",
+          "High Sky"
+        ],
+        "thresholds": [
+          0,
+          0.4,
+          0.7
+        ]
+      },
+      "visitor": {
+        "trait_type": "Passenger",
+        "values": [
+          "A Letter Home",
+          "A Moth That Followed the Light",
+          "A Child's Wish, Misspelled",
+          "An Old Sailor's Song",
+          "A Pair of Mittens for Someone Cold",
+          "The Last Flame of a Lighthouse",
+          "The Wren, Asleep in the Paper"
+        ]
+      }
+    },
+    {
+      "i": 3,
+      "roman": "IV",
+      "name": "Ribbon Strand",
+      "night": "December 16",
+      "virtue": "Kinship",
+      "piece": "Knot",
+      "remembers": "The thread between two people that a gift is really made of.",
+      "lore": "Every ribbon ever cut from a present washes up here eventually, still holding the shape of the hands that tied it. Tie them together and the island wraps itself, beach and cliff and lighthouse, like something meant for someone.",
+      "piece_text": "A knot and bow tied on the Strand, holding the shape of the hands that tied it.",
+      "name_grammar": {
+        "pattern": "{a} of {n} Spans",
+        "a": [
+          "Bow",
+          "Knot",
+          "Lover's Knot",
+          "Tide Knot",
+          "Wrapping",
+          "Sailor's Bend",
+          "Promise Knot"
+        ]
+      },
+      "earned": {
+        "trait_type": "Knot",
+        "metric": "total ribbon length in spans",
+        "thresholds": [
+          0,
+          30,
+          55,
+          85
+        ],
+        "values": [
+          "Loose Bow",
+          "True Bow",
+          "Lover's Knot",
+          "The Knot That Holds the Island"
+        ]
+      },
+      "style": {
+        "trait_type": "Ribbon",
+        "metric": "dominant ribbon colour",
+        "values": [
+          "Crimson Velvet",
+          "Ivory Silk",
+          "Evergreen Satin",
+          "Gold Thread"
+        ]
+      },
+      "visitor": {
+        "trait_type": "Washed Ashore",
+        "values": [
+          "Sea Glass",
+          "A Bottle with a Note",
+          "A Lost Sleigh Bell",
+          "A Mermaid's Comb",
+          "A Button from the Captain's Coat",
+          "Last Year's Ribbon, Still Tied",
+          "The Wren, Caught in Gold Thread"
+        ]
+      }
+    },
+    {
+      "i": 4,
+      "roman": "V",
+      "name": "Glassblower's Cove",
+      "night": "December 17",
+      "virtue": "Grace",
+      "piece": "Ornament",
+      "remembers": "That fragile things are worth making anyway.",
+      "lore": "The furnace in the cove has not gone out in three hundred years. Every ornament on every tree started as a breath somebody held a little too long. Blow one here and hang it in the window, and it will outlast the house.",
+      "piece_text": "A one-of-one glass ornament, shaped by a single breath, turning on its thread.",
+      "name_grammar": {
+        "pattern": "{a} {shape}, {n} Bands",
+        "a": [
+          "Furnace-Born",
+          "Sea-Glass",
+          "Midnight",
+          "Tidewater",
+          "Ember-Blown",
+          "Moon-Cooled"
+        ]
+      },
+      "earned": {
+        "trait_type": "Breath",
+        "metric": "evenness of the wall (o.r variance, inverted)",
+        "thresholds": [
+          0,
+          0.5,
+          0.75,
+          0.92
+        ],
+        "values": [
+          "Thin-Walled",
+          "Even Breath",
+          "Masterwork",
+          "Flawless Glass"
+        ]
+      },
+      "style": {
+        "trait_type": "Shape",
+        "metric": "profile of rec.r (already computed for the title)",
+        "values": [
+          "Icicle",
+          "Teardrop",
+          "Lantern Globe",
+          "Onion Dome"
+        ]
+      },
+      "visitor": {
+        "trait_type": "Caught in the Glass",
+        "values": [
+          "A Single Bubble",
+          "Flakes of Gold",
+          "A Seed Pearl",
+          "A Snowflake That Never Melted",
+          "A Spark from the Furnace",
+          "A Drop of Aurora",
+          "The Wren, Inside the Glass"
+        ]
+      }
+    },
+    {
+      "i": 5,
+      "roman": "VI",
+      "name": "The Evergreen",
+      "night": "December 18",
+      "virtue": "Endurance",
+      "piece": "Tree",
+      "remembers": "Staying green through the whole of winter.",
+      "lore": "The tallest tree in the world starts as a seed in the snow every year, and every year somebody has to choose how it grows. Lean it into the wind or lift it straight; dress it, light it, crown it. Whatever you choose, it will stand.",
+      "piece_text": "The fir as it was grown, dressed and lit, under the star set on top.",
+      "name_grammar": {
+        "pattern": "{a} Fir, {n} Lights",
+        "a": [
+          "Windward",
+          "Leaning",
+          "Sea-Bent",
+          "Steadfast",
+          "Crowned",
+          "Midwinter",
+          "Hundred-Year"
+        ]
+      },
+      "earned": {
+        "trait_type": "Lights",
+        "metric": "lights hung (rec.br L)",
+        "thresholds": [
+          0,
+          30,
+          60,
+          90
+        ],
+        "values": [
+          "A Few Lights",
+          "Well Lit",
+          "Blazing",
+          "Seen from the Sea"
+        ]
+      },
+      "style": {
+        "trait_type": "Bearing",
+        "metric": "left vs right branch balance and star",
+        "values": [
+          "Windward",
+          "Steadfast",
+          "Crowned"
+        ]
+      },
+      "visitor": {
+        "trait_type": "In the Branches",
+        "values": [
+          "A Sparrow's Nest",
+          "A Squirrel's Hoard",
+          "A Forgotten Kite",
+          "A Snow Owl",
+          "A Lantern Blown in from Lantern Reach",
+          "The First Star of the Evening",
+          "The Wren at the Crown"
+        ]
+      }
+    },
+    {
+      "i": 6,
+      "roman": "VII",
+      "name": "The Long Table",
+      "night": "December 19",
+      "virtue": "Welcome",
+      "piece": "Feast",
+      "remembers": "That there is always room for one more.",
+      "lore": "A table laid for everyone who ever sailed to the islands, which means it never ends. The kitchen is yours until midnight. Serve it well and the candles light all the way down, and at the head of the table there is always one empty chair, kept for whoever is missing this year.",
+      "piece_text": "The table as it was set, candles lit, and whoever came to sit in the empty chair.",
+      "name_grammar": {
+        "pattern": "{a} Feast of {n} Pies and {dish}",
+        "a": [
+          "Midnight",
+          "Harbour",
+          "Twelfth-Night",
+          "Lantern",
+          "Long-Table",
+          "Candlelit"
+        ]
+      },
+      "earned": {
+        "trait_type": "Guests Served",
+        "metric": "seats filled",
+        "thresholds": [
+          0,
+          14,
+          20,
+          24
+        ],
+        "values": [
+          "A Few Friends",
+          "A Full Table",
+          "A Hall of Guests",
+          "Not One Plate Empty"
+        ]
+      },
+      "style": {
+        "trait_type": "Feast",
+        "metric": "most-served dish (DN)",
+        "values": [
+          "Pie",
+          "Roast",
+          "Cocoa",
+          "Pudding"
+        ]
+      },
+      "visitor": {
+        "trait_type": "The Empty Chair",
+        "values": [
+          "Still Waiting",
+          "A Fisherman, Just Off the Boat",
+          "A Child from Chimney Row",
+          "The Lamplighter",
+          "A Stranger Who Brought Bread",
+          "Someone You Have Missed",
+          "The Wren, at the Head of the Table"
+        ]
+      }
+    },
+    {
+      "i": 7,
+      "roman": "VIII",
+      "name": "Aurora Point",
+      "night": "December 20",
+      "virtue": "Awe",
+      "piece": "Aurora",
+      "remembers": "Feeling small under something enormous, and liking it.",
+      "lore": "Where the northern lights come down low enough to touch the water. They have been waiting for a conductor. Trace the guiding star in time and the sky follows your hand, green and violet, measure by measure.",
+      "piece_text": "A living aurora, shaped by one conductor's hand, still moving to the music.",
+      "name_grammar": {
+        "pattern": "{a} in {sky}, {n} Measures",
+        "a": [
+          "Nocturne",
+          "Hymn",
+          "Overture",
+          "Vespers",
+          "Reverie",
+          "Canticle"
+        ]
+      },
+      "earned": {
+        "trait_type": "Movement",
+        "metric": "measures conducted (rec.p length)",
+        "thresholds": [
+          0,
+          30,
+          50,
+          66
+        ],
+        "values": [
+          "Prelude",
+          "Nocturne",
+          "Symphony",
+          "The Sky Applauds"
+        ]
+      },
+      "style": {
+        "trait_type": "Sky",
+        "metric": "green vs violet energy (rec.a vs rec.b)",
+        "values": [
+          "Green",
+          "Violet",
+          "Green and Violet"
+        ]
+      },
+      "visitor": {
+        "trait_type": "Under the Lights",
+        "values": [
+          "A Lone Reindeer",
+          "Seals on the Ice",
+          "A Sleigh Track Across the Snow",
+          "Whales Breaching",
+          "The Captain, Watching",
+          "A Falling Star",
+          "The Wren, Flying into the Lights"
+        ]
+      }
+    },
+    {
+      "i": 8,
+      "roman": "IX",
+      "name": "The Frozen Lake",
+      "night": "December 21",
+      "virtue": "Stillness",
+      "piece": "Etching",
+      "remembers": "The longest night, and how quiet it is.",
+      "lore": "On the solstice the lake freezes black and rings like glass under every step. Whatever you cut into it stays, lit from underneath, until spring. Skaters come from every island to leave one figure here and never tell anyone what it meant.",
+      "piece_text": "The lines one skater's blades cut into the black ice, lit from underneath.",
+      "name_grammar": {
+        "pattern": "{a} {b}, {n} Strides",
+        "a": [
+          "Black Ice",
+          "Midnight",
+          "Lakeglass",
+          "Moonlit",
+          "Solstice"
+        ],
+        "b": [
+          "Etude",
+          "Figure",
+          "Arabesque",
+          "Waltz",
+          "Spiral"
+        ]
+      },
+      "earned": {
+        "trait_type": "Strides",
+        "metric": "total line length (strides)",
+        "thresholds": [
+          0,
+          40,
+          70,
+          100
+        ],
+        "values": [
+          "First Steps",
+          "Long Lines",
+          "Whole Lake Written",
+          "A Figure for the Ages"
+        ]
+      },
+      "style": {
+        "trait_type": "Figure",
+        "metric": "pick from the title",
+        "values": [
+          "Etude",
+          "Figure",
+          "Arabesque",
+          "Waltz",
+          "Spiral"
+        ]
+      },
+      "visitor": {
+        "trait_type": "Beneath the Ice",
+        "values": [
+          "Silver Fish",
+          "Rising Bubbles",
+          "A Lost Skate",
+          "A Sunken Bell",
+          "A Golden Carp",
+          "A Face, Smiling Up",
+          "The Wren, Asleep Under the Ice"
+        ]
+      }
+    },
+    {
+      "i": 9,
+      "roman": "X",
+      "name": "Ember Isle",
+      "night": "December 22",
+      "virtue": "Faith",
+      "piece": "Hearth",
+      "remembers": "Keeping a light going when you can't see the morning yet.",
+      "lore": "A hearth the size of a bay. On the coldest night the ferry steers by it, and if it goes out, the ferry cannot find the last islands. Feed it, bank it, shield it from the wind, and at dawn read what the coals left behind.",
+      "piece_text": "The hearth's last coals at dawn, after one keeper held the fire through the longest night.",
+      "name_grammar": {
+        "pattern": "{a} Hearth, {n} Coals at Dawn",
+        "a": [
+          "Roaring",
+          "High",
+          "Bright",
+          "Steady",
+          "Kept",
+          "Banked",
+          "Stubborn",
+          "Hard-Won",
+          "Wind-Bitten"
+        ]
+      },
+      "earned": {
+        "trait_type": "Fire Kept",
+        "metric": "mean heat over the night (rec.h)",
+        "thresholds": [
+          0,
+          0.4,
+          0.62,
+          0.8
+        ],
+        "values": [
+          "Wind-Bitten",
+          "Banked",
+          "Steady",
+          "Roaring Till Dawn"
+        ]
+      },
+      "style": {
+        "trait_type": "Wood",
+        "metric": "most-fed log type",
+        "values": [
+          "Driftwood",
+          "Pine",
+          "Apple",
+          "Oak"
+        ]
+      },
+      "visitor": {
+        "trait_type": "In the Coals",
+        "values": [
+          "A Roasted Chestnut",
+          "A Glowing Horseshoe",
+          "A Salamander, Dozing",
+          "A Letter Not Yet Burned",
+          "A Phoenix Feather",
+          "A Coal That Shows Next Year",
+          "The Wren, Warming Its Wings"
+        ]
+      }
+    },
+    {
+      "i": 10,
+      "roman": "XI",
+      "name": "Chimney Row",
+      "night": "December 23",
+      "virtue": "Generosity",
+      "piece": "Street",
+      "remembers": "Giving without being seen.",
+      "lore": "One street, one night, and a skiff full of parcels. Every chimney on the Row is asleep and waiting, and the rule is that no one may see who came. Deliver them all before the bells and the whole street wakes up lit.",
+      "piece_text": "The Row at midnight, lit at every chimney that received a parcel.",
+      "name_grammar": {
+        "pattern": "{a}, {n} of {m} Lit",
+        "a": [
+          "Midnight Round",
+          "Silent Run",
+          "Rooftop Round",
+          "Snowbound Run",
+          "Last Round"
+        ]
+      },
+      "earned": {
+        "trait_type": "Chimneys Lit",
+        "metric": "share of houses delivered",
+        "thresholds": [
+          0,
+          0.6,
+          0.85,
+          1
+        ],
+        "values": [
+          "A Few Houses",
+          "Most of the Row",
+          "All But One",
+          "Every Chimney Lit"
+        ]
+      },
+      "style": {
+        "trait_type": "Round",
+        "metric": "pick from the title",
+        "values": [
+          "Midnight Round",
+          "Silent Run",
+          "Rooftop Round",
+          "Snowbound Run",
+          "Last Round"
+        ]
+      },
+      "visitor": {
+        "trait_type": "Awake at the Window",
+        "values": [
+          "A Sleepy Dog",
+          "Twins Peeking",
+          "The Night Baker",
+          "An Old Man, Waving",
+          "Someone Who Left Cookies for You",
+          "The Captain's Own House",
+          "The Wren on the Weathervane"
+        ]
+      }
+    },
+    {
+      "i": 11,
+      "roman": "XII",
+      "name": "The Star Mooring",
+      "night": "December 24",
+      "virtue": "Homecoming",
+      "piece": "Constellation",
+      "remembers": "Coming home, and finding the light left on.",
+      "lore": "The last island is not on the sea. It is where the Midnight Ferry ties up to the sky. Link the stars and you draw your own constellation, and every island you kept on the voyage becomes a star in it. Hold all twelve and the figure closes, and the ferry can bring you home.",
+      "piece_text": "One traveller's constellation, with a star for every island kept on the voyage.",
+      "name_grammar": {
+        "pattern": "The {a}, {n} Lines",
+        "a": [
+          "Wheel",
+          "Crown",
+          "Compass",
+          "Snowflake",
+          "Serpent",
+          "River",
+          "Ribbon",
+          "Long Road",
+          "Stag",
+          "Fir",
+          "Anchor",
+          "Lantern-Bearer"
+        ]
+      },
+      "earned": {
+        "trait_type": "Figure Closed",
+        "metric": "lines linked and figure connected",
+        "thresholds": [
+          0,
+          11,
+          14,
+          17
+        ],
+        "values": [
+          "A Loose Scatter",
+          "A Clear Figure",
+          "A Bright Figure",
+          "A Figure the Sailors Will Name"
+        ]
+      },
+      "style": {
+        "trait_type": "Constellation",
+        "metric": "shape class from the title",
+        "values": [
+          "The Wheel",
+          "The Road",
+          "The Bearer"
+        ]
+      },
+      "visitor": {
+        "trait_type": "Star at the Mooring",
+        "values": [
+          "The North Star",
+          "A Wandering Planet",
+          "A Twin Star",
+          "The Ferry's Own Star",
+          "A Star Being Born",
+          "A Star from Last Christmas",
+          "The Wren, Drawn in Stars"
+        ]
+      }
+    }
+  ]
+}
