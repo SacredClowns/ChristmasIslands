@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds dist/index.html (all twelve islands, one file) and dist/islands/N/index.html (same file, pinned to island N)."""
-import pathlib, glob, sys, hashlib
+import pathlib, glob, sys, hashlib, json
 root = pathlib.Path(__file__).parent
 src = root / "src"
 shell = (src / "shell.html").read_text()
@@ -11,7 +11,9 @@ def make(cfg_prefix=""):
     out = out.replace("/*@@ISLES@@*/", isles)
     out = out.replace("/*@@BOOT@@*/", (src / "boot.js").read_text())
     bell = root / "dist" / "islands" / "bell3d.js"  # built by bell3d/build.sh; the version busts caches when it changes
-    return out.replace("@@BELLV@@", hashlib.md5(bell.read_bytes()).hexdigest()[:8] if bell.exists() else "0")
+    out = out.replace("@@BELLV@@", hashlib.md5(bell.read_bytes()).hexdigest()[:8] if bell.exists() else "0")
+    i3d = {int(p.name[4:6]): hashlib.md5(p.read_bytes()).hexdigest()[:8] for p in sorted((root / "dist" / "islands").glob("i3d-*.js"))}  # built by gl3d/build.sh
+    return out.replace("/*@@I3DV@@*/{}", json.dumps(i3d))
 dist = root / "dist"
 dist.mkdir(exist_ok=True)
 (dist / "index.html").write_text(make())

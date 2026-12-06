@@ -203,6 +203,25 @@ function loop(ts){requestAnimationFrame(loop);const now=ts/1000;E.dt=cl(now-last
   if(E.rv){renderPiece(pcx,E.rv.is,E.rv.rec,E.t-E.rv.t0+2.5,E.rv.meta);const u=E.t-E.rv.t0,pc=$('#pc');if(u<1.7){const v=sm(0,1.5,u);$('#rv-score').textContent=Math.round((E.rv.meta.score||0)*v).toLocaleString('en-US')}else if(!pc.classList.contains('live'))pc.classList.add('live');if(E.t-tiltT>2.5){pc.style.setProperty('--ry',(Math.sin(E.t*.6)*7).toFixed(2)+'deg');pc.style.setProperty('--rx',(Math.cos(E.t*.45)*3).toFixed(2)+'deg');pc.style.setProperty('--hx',(50+Math.sin(E.t*.6)*40).toFixed(1)+'%');pc.style.setProperty('--gx',(40+Math.sin(E.t*.6)*30).toFixed(1)+'%')}}
   P.hit=P.up=false}
 
+/* ---------- 3D islands: each ships its own bundle next to the pages, fetched only on that island ---------- */
+const I3DV=/*@@I3DV@@*/{};
+function i3dSrc(n){const f='i3d-'+String(n).padStart(2,'0')+'.js?v='+(I3DV[n]||0);return /\/islands\/\d+(\/|\/index\.html)?$/.test(location.pathname)?'../'+f:/\/islands\//.test(location.pathname)?f:'islands/'+f}
+const i3dP={};function i3dLoad(n){if(i3dP[n])return i3dP[n];return i3dP[n]=new Promise(res=>{if(window.I3D&&window.I3D[n])return res();const s=document.createElement('script');s.src=i3dSrc(n);s.async=true;s.onload=()=>res();s.onerror=()=>res();document.head.appendChild(s)})}
+/* wraps an island so it plays in 3D when it can and falls back to its 2D game when it cannot */
+function gl3d(is,n){const make2d=is.make.bind(is),piece2d=is.piece.bind(is),title2d=is.title.bind(is);
+  if(+window.CI_ISLAND===n||location.hash==='#isle-'+n)i3dLoad(n);
+  is.mu.own=1;is.gl=()=>!!(E.G&&E.G.is3d&&E.G.inner&&(!E.G.inner.gl||E.G.inner.gl()));
+  is.make=function(E){const P={is3d:false,inner:null,pend:null};
+    const use=()=>{if(P.inner)return;const M=window.I3D&&window.I3D[n];if(M&&M.ok){try{P.inner=M.make(E,{A,cv,hud,glow:E.glow});P.inner.proxy=P;P.is3d=true}catch(e){console.error('i3d',n,e);P.inner=null}}
+      if(!P.inner){P.inner=make2d(E);P.is3d=false}if(P.pend!=null)P.inner.act(P.pend)};
+    if(window.I3D&&window.I3D[n])use();else{i3dLoad(n).then(()=>{if(E.G===P)use()});setTimeout(()=>{if(!P.inner&&E.G===P)use()},9000)}
+    P.act=k=>{if(P.inner)P.inner.act(k);else P.pend=k};P.update=dt=>{if(P.inner)P.inner.update(dt)};
+    P.draw=g=>{if(P.inner)return P.inner.draw(g);g.font="italic 500 34px 'Cormorant Garamond',Georgia,serif";g.textAlign='center';g.fillStyle='rgba(255,243,200,'+(.5+.4*Math.sin(E.t*3))+')';g.fillText('The island is rising out of the sea…',0,0)};
+    P.rec=()=>P.inner?P.inner.rec():is.demo(RNG(E.seed));P.music=(k,dt,spb)=>{if(P.inner&&P.inner.music)P.inner.music(k,dt,spb)};return P};
+  is.piece=function(c,w,h,rec,t,meta){const G=E.G&&E.G.inner;if(G&&G.card&&E.isle===is&&G.card(c,w,h,rec,t,meta))return;piece2d(c,w,h,rec,t,meta)};
+  is.title=(rec,r)=>rec&&rec.v===3&&window.I3D&&window.I3D[n]&&window.I3D[n].nameOf?window.I3D[n].nameOf(rec,rec.seed):title2d(rec,r);
+  return is}
+
 /* ---------- shared painting helpers for islands and their pieces ---------- */
 const WORDS=['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen','Twenty'],words=n=>WORDS[n]||String(n);
 function pSky(c,w,h,p,seed,t,hz=h,o={}){let gr=c.createLinearGradient(0,0,0,hz);gr.addColorStop(0,p.sky[0]);gr.addColorStop(.55,p.sky[1]);gr.addColorStop(1,p.sky[2]);c.fillStyle=gr;c.fillRect(0,0,w,hz+1);
