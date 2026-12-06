@@ -1,0 +1,74 @@
+{
+ "name": "Gilded Carillon, Live from the Belfry · No. 047 of 111",
+ "description": "A record pressed from one night's set in the belfry. Every judged bell is a groove; the label is gold, silver or frost by how true the bells rang. Island II, Bell Tower Isle: Joy said out loud, together, for no reason at all. Kept by Ferry Ticket #47 on the night of December 14. No. 047 of 111. Open it to watch it move.",
+ "image": "https://christmasislands.co/gallery/piece/1047.png",
+ "animation_url": "https://christmasislands.co/islands/2/?piece=1047",
+ "external_url": "https://christmasislands.co/islands/2/?piece=1047",
+ "attributes": [
+  {
+   "trait_type": "Island",
+   "value": "Island II · Bell Tower Isle"
+  },
+  {
+   "trait_type": "Virtue",
+   "value": "Joy"
+  },
+  {
+   "trait_type": "Finish",
+   "value": "Gilded"
+  },
+  {
+   "trait_type": "Encore",
+   "value": "Tower Shaking"
+  },
+  {
+   "trait_type": "Headliner",
+   "value": "Carol of the Bells"
+  },
+  {
+   "trait_type": "In the Crowd",
+   "value": "Unread (the tide is still out)"
+  },
+  {
+   "trait_type": "Omen",
+   "value": "Unread (the tide is still out)"
+  },
+  {
+   "trait_type": "Guiding Star",
+   "value": "Star V · Grace"
+  },
+  {
+   "trait_type": "Home Water",
+   "value": "No"
+  },
+  {
+   "trait_type": "Wake",
+   "value": "Unbroken"
+  },
+  {
+   "trait_type": "Islands Kept",
+   "value": 2,
+   "display_type": "number",
+   "max_value": 12
+  },
+  {
+   "trait_type": "Rarity",
+   "value": "Rare"
+  },
+  {
+   "trait_type": "Ferry Ticket",
+   "value": "#047"
+  },
+  {
+   "trait_type": "Edition",
+   "value": 47,
+   "display_type": "number",
+   "max_value": 111
+  },
+  {
+   "trait_type": "Score",
+   "value": 184220,
+   "display_type": "number"
+  }
+ ]
+}

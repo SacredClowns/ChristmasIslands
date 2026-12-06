@@ -1,0 +1,9 @@
+{
+ "name": "Christmas Islands: Ferry Ticket",
+ "description": "Lifetime passage aboard the Midnight Ferry. 333 tickets, each stamped with a Guiding Star, the one island of the twelve that will be its home water. The ticket is the key: it keeps one piece on every island, every night of the voyage, and every island added after.",
+ "image": "https://christmasislands.co/gallery/collection-ferry.png",
+ "banner_image": "https://christmasislands.co/gallery/banner-ferry.png",
+ "external_link": "https://christmasislands.co/",
+ "seller_fee_basis_points": 750,
+ "fee_recipient": "0x0000000000000000000000000000000000000000"
+}
