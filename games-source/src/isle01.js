@@ -22,7 +22,7 @@ const demoD=sd=>{const o=[];for(let i=0;i<60;i++)o.push(Math.round(26+22*nz(i*.2
 
 
 /* ---- the 3D island: same four acts, played on a low-poly isle in a real sea ---- */
-function make3(E){const T=CI3.THREE,S=CI3.stage({sky:['#02040e','#0a1640','#27468c']}),sc=S.scene,GN=72,SZ=150,sd=E.seed%977,r=RNG(E.seed);
+function make3(E){const T=CI3.THREE,S=K3(E,{sky:['#02040e','#0a1640','#27468c']}),sc=S.scene,GN=72,SZ=150,sd=E.seed%977,r=RNG(E.seed);
   const H=(x,z)=>{const q=Math.hypot(x,z*1.12);return 17*Math.exp(-Math.pow(q/40,2))+6*(nz2(x*.06+sd,z*.06+sd)-.5)*Math.exp(-Math.pow(q/58,2))-1.7};
   const geo=new T.PlaneGeometry(SZ,SZ,GN,GN);geo.rotateX(-Math.PI/2);const pa=geo.attributes.position,NV=pa.count,base=new Float32Array(NV),sn=new Float32Array(NV),land=[],col=new Float32Array(NV*3),rock=new T.Color('#39447c'),white=new T.Color('#f2f7ff');
   for(let i=0;i<NV;i++){const h=H(pa.getX(i),pa.getZ(i));base[i]=h;pa.setY(i,h);if(h>.2)land.push(i);col[i*3]=rock.r;col[i*3+1]=rock.g;col[i*3+2]=rock.b}
@@ -41,6 +41,7 @@ function make3(E){const T=CI3.THREE,S=CI3.stage({sky:['#02040e','#0a1640','#2746
     cover=m=>{let t=0;for(const i of land)t+=Math.min(sn[i],m);return t/(land.length*m)},P2=p=>{const q=S.to2(p);return[q[0]*E.hw,-q[1]*E.hh,q[2]]},
     aim=()=>{const rc=S.ray(cl(P.x/E.hw,-1,1),cl(-P.y/E.hh,-1,1)),h=rc.intersectObject(isle)[0];if(h&&h.point.y>.1)return h.point;const o=rc.ray.origin,dv=rc.ray.direction;if(dv.y>-.02)return null;const t=(6-o.y)/dv.y,p=new T.Vector3(o.x+dv.x*t,6,o.z+dv.z*t),q=Math.hypot(p.x,p.z);if(q>60){p.x*=60/q;p.z*=60/q}return p};
   return{gl:true,resize(){S.size()},dispose(){S.dispose()},
+    more(n){if(n===0){for(const i of land)sn[i]*=.4;dirty=true;step=Math.floor(cover(1)*14);E.pop('the wind takes some · pour again',0,-E.hh*.3)}if(n===3){cots.forEach(c=>setLit(c,.5));order=[0,1,2,3,4,5].sort(()=>E.rnd()-.5);cur=0;pulse=0;glass=0}},
     act(n){if(n===1)spT=.4;if(n===2){c0=cover(2);c1=Math.min(.97,c0+.28);windT=0}if(n===3){order=[0,1,2,3,4,5].sort(()=>E.rnd()-.5);cur=0;pulse=0}},
     update(dt){const a=E.act,t=E.t;
       if(a===2){windT-=dt;if(windT<=0){windT=5+Math.random()*3;wdir=-wdir;A.noise(2.6,.1,480,.5)}wx=lerp(wx,wdir*28,dt*1.3);for(const i of land)sn[i]=Math.max(0,sn[i]-dt*.034);dirty=true;for(let k=0;k<5;k++)S.flake(-wdir*110,4+Math.random()*60,(Math.random()-.5)*200,wdir*46,-5,0)}else wx=lerp(wx,Math.sin(t*.3)*3,dt);S.wind.set(wx,0,wx*.3);

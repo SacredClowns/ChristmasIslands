@@ -4,6 +4,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 function soft() { const s = document.createElement('canvas'); s.width = s.height = 64; const x = s.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(s); t.colorSpace = THREE.SRGBColorSpace; return t; }
 let okCache = null;
 window.CI3 = {
@@ -12,18 +13,23 @@ window.CI3 = {
   /* o: { sky:[top,mid,low], moon:[x,y,z], bloom, exposure, snow } */
   stage(o = {}) {
     const sky = o.sky || ['#02040e', '#0a1640', '#27468c'], cv = document.createElement('canvas'); cv.id = 'gl'; document.body.insertBefore(cv, document.body.firstChild);
-    const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = o.exposure || 1.2;
+    const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = o.exposure || 1.34;
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1, 1, 4000), tex = soft(), low = new THREE.Color(sky[2]);
     scene.fog = new THREE.FogExp2(low.clone().multiplyScalar(.45), .0017);
     const dome = new THREE.Mesh(new THREE.SphereGeometry(2400, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { a: { value: new THREE.Color(sky[0]) }, b: { value: new THREE.Color(sky[1]) }, c: { value: low } },
       vertexShader: 'varying float y;void main(){y=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'uniform vec3 a,b,c;varying float y;void main(){float t=clamp(y,0.,1.);vec3 col=mix(c,b,smoothstep(0.,.25,t));col=mix(col,a,smoothstep(.18,.75,t));gl_FragColor=vec4(col,1.);}' })); scene.add(dome);
+      fragmentShader: 'uniform vec3 a,b,c;varying float y;void main(){float t=clamp(y,0.,1.);vec3 col=mix(c,b,smoothstep(0.,.25,t));col=mix(col,a,smoothstep(.18,.75,t));gl_FragColor=vec4(col,1.);}' })); const skyG = new THREE.Group(); scene.add(skyG); skyG.add(dome);
     const sp = []; for (let i = 0; i < 1500; i++) { const u = Math.random() * Math.PI * 2, v = Math.acos(Math.random() * .97 + .02); sp.push(Math.sin(v) * Math.cos(u) * 2200, Math.cos(v) * 2200, Math.sin(v) * Math.sin(u) * 2200); }
-    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 2.1, sizeAttenuation: false, fog: false, transparent: true, opacity: .9, depthWrite: false })));
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); skyG.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 2.1, sizeAttenuation: false, fog: false, transparent: true, opacity: .9, depthWrite: false })));
     const L = new THREE.Vector3(...(o.moon || [-.5, .15, -.75])).normalize(), mc = new THREE.Color(o.moonc || '#fff1cf');
     const halo = (col, sc, op = 1) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.scale.setScalar(sc); return s; };
-    const m1 = halo(mc, 260, 1), m2 = halo(mc, 900, .3); m1.position.copy(L).multiplyScalar(2000); m2.position.copy(m1.position); scene.add(m1, m2);
-    const dl = new THREE.DirectionalLight(o.light || 0xc4d4ff, o.lightI || 2.6); dl.position.copy(L).multiplyScalar(200); const hemi = new THREE.HemisphereLight(o.hemi || 0x5068c8, 0x0a0c1c, o.hemiI || 1.9); scene.add(dl, hemi);
+    const m1 = halo(mc, 260, 1), m2 = halo(mc, 900, .3); m1.position.copy(L).multiplyScalar(2000); m2.position.copy(m1.position); skyG.add(m1, m2);
+    /* low mist on the water and the odd shooting star */
+    const mistG = new THREE.Group(); scene.add(mistG); const mistC = low.clone().lerp(new THREE.Color(0xffffff), .25); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + Math.random(), d = 280 + Math.random() * 460, s = halo(mistC, 380 + Math.random() * 340, .035 + Math.random() * .035); s.position.set(Math.cos(a) * d, 12 + Math.random() * 18, Math.sin(a) * d); s.userData.a = a; s.userData.d = d; mistG.add(s); }
+    const shoot = halo(0xffffff, 1, 0); shoot.scale.set(150, 2.6, 1); skyG.add(shoot); let shT = 5 + Math.random() * 6, shL = 0; const shV = new THREE.Vector3();
+    const dl = new THREE.DirectionalLight(o.light || 0xc4d4ff, o.lightI || 2.6); dl.position.copy(L).multiplyScalar(300);
+    /* moon shadows */
+    const sAt = new THREE.Vector3(0, 0, 0), sr = o.shadowR || 105; R.shadowMap.enabled = !o.noShadow; R.shadowMap.type = THREE.PCFSoftShadowMap; dl.castShadow = !o.noShadow; Object.assign(dl.shadow.camera, { left: -sr, right: sr, top: sr, bottom: -sr, near: 1, far: 760 }); dl.shadow.mapSize.set(2048, 2048); dl.shadow.bias = -.0006; dl.shadow.normalBias = .9; scene.add(dl.target); const hemi = new THREE.HemisphereLight(o.hemi || 0x5068c8, 0x0a0c1c, o.hemiI || 1.9); scene.add(dl, hemi);
     const seaU = { uT: { value: 0 }, uCam: { value: new THREE.Vector3() }, uL: { value: L }, uDeep: { value: new THREE.Color(o.deep || '#04091c') }, uSky: { value: low.clone().multiplyScalar(.8) }, uGl: { value: mc }, uTint: { value: new THREE.Color(0, 0, 0) } };
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.ShaderMaterial({ uniforms: seaU, fog: false,
       vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
@@ -39,6 +45,11 @@ window.CI3 = {
     const kgeo = new THREE.BufferGeometry(); kgeo.setAttribute('position', new THREE.BufferAttribute(kp, 3)); kgeo.setAttribute('color', new THREE.BufferAttribute(kc, 3));
     const kpts = new THREE.Points(kgeo, new THREE.PointsMaterial({ map: tex, vertexColors: true, size: o.spark || 2.6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); kpts.frustumCulled = false; scene.add(kpts); let kn = 0; const ccache = {}, cc = c => ccache[c] || (ccache[c] = new THREE.Color(c));
     const comp = new EffectComposer(R); comp.addPass(new RenderPass(scene, cam)); const bp = new UnrealBloomPass(new THREE.Vector2(256, 256), o.bloom || .7, .8, o.thresh || .86); comp.addPass(bp); comp.addPass(new OutputPass());
+    /* the grade: lens fringe, vignette, cool shadows and warm lights, grain */
+    const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'uniform sampler2D tDiffuse;uniform float t;varying vec2 vUv;float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}void main(){vec2 u=vUv,c=u-.5;float r2=dot(c,c);vec3 col=vec3(texture2D(tDiffuse,u+c*r2*.014).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-c*r2*.014).b);col*=1.-r2*.8;float l=dot(col,vec3(.299,.587,.114));col=mix(col,col*vec3(1.07,1.,.93),smoothstep(.45,1.,l)*.6);col=mix(col,col*vec3(.93,.98,1.09),(1.-smoothstep(0.,.4,l))*.5);col=mix(vec3(l),col,1.12);col+=(hh(u*vec2(1920.,1080.)+fract(t)*7.)-.5)*.028;gl_FragColor=vec4(max(col,0.),1.);}' }); comp.addPass(grade);
+    let ql = 0, fa = 0, fn = 0, warm = 0, lastNow = 0, mark = 0;
+    const quality = () => { const pr = [Math.min(devicePixelRatio || 1, 1.5), 1, .72][ql]; R.setPixelRatio(pr); R.setSize(innerWidth, innerHeight, false); comp.setPixelRatio(pr); comp.setSize(innerWidth, innerHeight); if (ql === 2 && R.shadowMap.enabled) { R.shadowMap.enabled = false; dl.castShadow = false; scene.traverse(x => { if (x.material && x.material.isMeshStandardMaterial) x.material.needsUpdate = true; }); } };
     const rc = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
     const S = { THREE, scene, cam, renderer: R, canvas: cv, L, halo, floor: () => 0, wind: new THREE.Vector3(), sea: seaU, seaMesh: sea, moonLight: dl, hemi, tex, bloom: null,
       sky(a, b, c) { const u = dome.material.uniforms; u.a.value.set(a); u.b.value.set(b); u.c.value.set(c); seaU.uSky.value.set(c).multiplyScalar(.8); scene.fog.color.set(c).multiplyScalar(.45); },
@@ -48,11 +59,18 @@ window.CI3 = {
       /* where the pointer ray meets the plane axis = val ('x' | 'y' | 'z') */
       plane(nx, ny, axis, val) { v2.set(nx, ny); rc.setFromCamera(v2, cam); const o2 = rc.ray.origin, d = rc.ray.direction, dn = d[axis]; if (Math.abs(dn) < 1e-4) return null; const t = (val - o2[axis]) / dn; if (t < 0) return null; return new THREE.Vector3(o2.x + d.x * t, o2.y + d.y * t, o2.z + d.z * t); },
       flake(x, y, z, vx, vy, vz) { const i = (sn++ % NS) * 3; pos[i] = x; pos[i + 1] = y; pos[i + 2] = z; vel[i] = vx; vel[i + 1] = vy; vel[i + 2] = vz; },
-      size() { const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, 1.5); R.setPixelRatio(pr); R.setSize(w, h, false); comp.setPixelRatio(pr); comp.setSize(w, h); cam.aspect = w / h; cam.fov = w < h ? 62 : 44; cam.updateProjectionMatrix(); },
+      shadowAt(x, y, z) { sAt.set(x, y, z); }, quality: () => ql,
+      size() { const w = innerWidth, h = innerHeight; quality(); cam.aspect = w / h; cam.fov = w < h ? 62 : 44; cam.updateProjectionMatrix(); },
       /* nx, ny in -1..1 screen space, y up */
       ray(nx, ny) { v2.set(nx, ny); rc.setFromCamera(v2, cam); return rc; },
       to2(p) { v3.copy(p).project(cam); return [v3.x, v3.y, v3.z < 1]; },
-      render(t, dt) { seaU.uT.value = t; seaU.uCam.value.copy(cam.position); const w = S.wind;
+      render(t, dt) { seaU.uT.value = t; seaU.uCam.value.copy(cam.position); const w = S.wind, cp = cam.position; grade.uniforms.t.value = t;
+        skyG.position.copy(cp); sea.position.set(cp.x, 0, cp.z); mistG.position.set(cp.x, 0, cp.z); for (const m of mistG.children) { const a = m.userData.a + t * .004; m.position.x = Math.cos(a) * m.userData.d; m.position.z = Math.sin(a) * m.userData.d; }
+        dl.target.position.copy(sAt); dl.position.copy(L).multiplyScalar(300).add(sAt);
+        if (++mark % 45 === 1 && R.shadowMap.enabled) scene.traverse(x => { if (x.isMesh && !x.userData.sh) { x.userData.sh = 1; const mt = x.material; if (mt && mt.isMeshStandardMaterial && !mt.transparent) { x.castShadow = true; x.receiveShadow = true; } } });
+        shT -= dt; if (shT <= 0 && shL <= 0) { shT = 7 + Math.random() * 11; shL = .9; const a = Math.random() * 6.283, e = .35 + Math.random() * .5; shoot.position.set(Math.cos(a) * Math.cos(e) * 2100, Math.sin(e) * 2100, Math.sin(a) * Math.cos(e) * 2100); const d = Math.random() < .5 ? 1 : -1; shV.set(-Math.sin(a) * d * 900, -260, Math.cos(a) * d * 900); shoot.material.rotation = d > 0 ? -.28 : .28; }
+        if (shL > 0) { shL -= dt; shoot.position.addScaledVector(shV, dt); shoot.material.opacity = Math.max(0, Math.sin(Math.min(1, shL / .9) * Math.PI)) * .9; }
+        const now = performance.now(), fd = now - lastNow; lastNow = now; if (++warm > 40 && fd < 400 && window.CI_Q == null) { fa += fd; if (++fn >= 45) { if (fa / fn > 38 && ql < 2) { ql++; quality(); } fa = fn = 0; } }
         for (let i = 0; i < NS; i++) { const k = i * 3; if (pos[k + 1] < -900) continue; vel[k] += (w.x - vel[k]) * dt * 1.5; vel[k + 2] += (w.z - vel[k + 2]) * dt * 1.5; pos[k] += vel[k] * dt + Math.sin(t * 2 + i) * dt * 1.2; pos[k + 1] += vel[k + 1] * dt; pos[k + 2] += vel[k + 2] * dt; if (pos[k + 1] < S.floor(pos[k], pos[k + 2])) pos[k + 1] = -999; }
         pg.attributes.position.needsUpdate = true;
         for (let i = 0; i < NK; i++) { if (kl[i] <= 0) continue; const k = i * 3; kl[i] -= dt; if (kl[i] <= 0) { kp[k + 1] = -999; kc[k] = kc[k + 1] = kc[k + 2] = 0; continue; } kv[k + 1] -= kg[i] * dt; kp[k] += kv[k] * dt; kp[k + 1] += kv[k + 1] * dt; kp[k + 2] += kv[k + 2] * dt; const f = Math.min(1, kl[i] / km[i] * 1.6); kc[k] = kb[k] * f; kc[k + 1] = kb[k + 1] * f; kc[k + 2] = kb[k + 2] * f; }

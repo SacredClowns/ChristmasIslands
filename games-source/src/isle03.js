@@ -40,7 +40,7 @@ function make3(E,I){const S=K3(E,{sky:I.pal.sky,moon:[.06,.22,-1],bloom:.7,snow:
       for(let i=sr.length-1;i>=0;i--){const p=sr[i].o.position;p.x+=Math.sin(t+sr[i].ph)*2*dt;if(Math.hypot(p.x-lx,p.y-ly)<7.5){const q=S.P2(p);S.burst(p,22,'#fff1c8',20,1.2,2);kill(sr,i);stars++;E.hit(160,q[0],q[1],stars%4===0?'star':'');A.note(stars%10+4,.5);E.gain(1/13)}else if(p.y<ly-45)kill(sr,i)}},
     draw(g){const dt=E.dt,t=E.t,play=E.mode==='play',k=E.W<E.H?1.4:1,fk=flame*(.86+.1*Math.sin(t*17)+.04*Math.sin(t*31));
       lan.position.set(lx,ly,0);lan.rotation.z=cl(-vx*.03,-.5,.5);pm.color.setRGB(2.2*fk+.25,1.1*fk+.08,.35*fk);lh.material.opacity=.22+.4*fk;lh.scale.setScalar(13+8*fk);ll.intensity=260*fk;
-      S.cam.position.set(lx*.35,ly+(play?3:12),(play?92:128)*k);S.cam.lookAt(lx*.35,ly+(play?11:5),0);S.render(t,dt);if(!play)return;const q=S.P2(lan.position);
+      S.shadowAt(0,ly,0);S.cam.position.set(lx*.35,ly+(play?3:12),(play?92:128)*k);S.cam.lookAt(lx*.35,ly+(play?11:5),0);S.render(t,dt);if(!play)return;const q=S.P2(lan.position);
       if(E.act===2){g.lineWidth=5;g.strokeStyle='rgba(255,255,255,.18)';g.beginPath();g.arc(q[0],q[1],58,0,TAU);g.stroke();g.strokeStyle=flame>.35?'rgba(255,190,110,.9)':'rgba(255,90,90,.95)';g.beginPath();g.arc(q[0],q[1],58,-Math.PI/2,-Math.PI/2+TAU*flame);g.stroke();
         g.strokeStyle='rgba(220,235,255,.3)';g.lineWidth=1.5;for(let i=0;i<22;i++){const y=-E.hh+hsh(i)*E.hh*1.7,x=(((hsh(i+7)+t*.8*Math.sign(wind||1)*(.6+hsh(i)))%1+1)%1*2-1)*E.hw;g.beginPath();g.moveTo(x,y);g.lineTo(x-wind*5,y+8);g.stroke()}}
       if(hurt>0)glow(g,q[0],q[1],160,'#bfe0ff',hurt*.6);for(const b of bc)if(!b.on&&!b.gone)S.call(g,b.o.position,'#ffd27a',22)},

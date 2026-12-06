@@ -25,6 +25,7 @@ function make3(E,I){const S=K3(E,{sky:I.pal.sky,moon:[-.3,.24,-.92],moonc:'#ffe4
   const start=()=>{cur=rib[ci++%rib.length];cur.clear();strokes.push([]);if(strokes.length>8)strokes.shift();last=null;la=null},
     endStroke=()=>{cur=null;la=null;pull=null},win=(p,pts,s)=>{const q=S.P2(p);E.hit(pts,q[0],q[1]-50,s);S.burst(p,24,'#ff8fa8',16,1.1,10);A.note(lampN%9+2,.6);lamp()};
   return{gl:true,resize(){S.size()},dispose(){S.dispose()},
+    more(n){this.act(n)},
     act(n){clearObjs(rings);clearObjs(posts);next=0;endStroke();
       if(n===0)for(let k=0;k<6;k++)mkRing(-42+k*16.5+(r()-.5)*5,k%2?17+r()*5:-3+r()*5);
       if(n===1)for(let k=0;k<6;k++)mkRing(-42+k*16.5+(r()-.5)*5,20+r()*9);

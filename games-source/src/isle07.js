@@ -34,10 +34,11 @@ function make3(E,I){const S=K3(E,{sky:I.pal.sky,moon:[.3,.24,-.92],moonc:'#ffe9c
   const bz=27,board=new T.Group();board.position.set(0,T0+2.2,bz);sc.add(board);S.add(new T.BoxGeometry(12,2.2,12),wood,0,-1.1,0,board);S.add(new T.CylinderGeometry(5.2,5.2,.3,20),wood2,0,.15,0,board);S.add(new T.CylinderGeometry(4.1,4.4,1,24),S.mat('#d9a04a','#d98a30',.35),0,.8,0,board);S.add(new T.TorusGeometry(4.15,.35,6,24),S.mat('#b87a30'),0,1.3,0,board).rotation.x=Math.PI/2;const bc=new T.Vector3(0,T0+3.5,bz),cutM=S.mat('#3a1c10');
   for(const s of[-1,1]){S.add(new T.CylinderGeometry(.3,.4,17,6),wood,s*31,T0+8.5,-10)}for(let k=0;k<15;k++){const u=k/14,o=S.orb(['#ffcf7a','#ff8fa8','#9fe8ff'][k%3],.3,-31+u*62,T0+17-Math.sin(u*Math.PI)*5,-10);o.halo.material.opacity=.45}
   const tl=new T.PointLight('#ffb36b',360,90,1.6);tl.position.set(0,T0+12,4);sc.add(tl);const taper=S.orb('#ffe9b0',.3,-29.5,T0+5.4,0);
-  const st={seats:[-1,-1,-1,-1,-1,-1],pies:0,cuts:0,order:[]},ov=[0,1,2,3].map(i=>({t:i*.22,sp:.17+E.rnd()*.1,fl:0,cd:0})),want=[-1,-1,-1,-1,-1,-1],mood=[0,0,0,0,0,0];let cut=null,sx=0,sy=0,hold=-1,wishT=1,served=0,run=false,ca=E.seed%4,done=0;
+  const st={seats:[-1,-1,-1,-1,-1,-1],pies:0,cuts:0,order:[]},ov=[0,1,2,3].map(i=>({t:i*.22,sp:.17+E.rnd()*.1,fl:0,cd:0})),want=[-1,-1,-1,-1,-1,-1],mood=[0,0,0,0,0,0];let cut=null,sx=0,sy=0,hold=-1,wishT=1,served=0,run=false,ca=E.seed%4,done=0,full=null;
   const newCut=()=>{cut={ang:(Math.random()-.5)*2.5}},lbl=(g,x,y,s,c)=>{g.font='600 19px Georgia,serif';g.textAlign='center';const w=g.measureText(s).width+26;g.fillStyle='rgba(8,8,24,.78)';rr(g,x-w/2,y-17,w,30,15);g.fill();g.strokeStyle=c;g.lineWidth=1.5;g.stroke();g.fillStyle=c;g.fillText(s,x,y+5)},
     serve=i=>{const q=S.P2(gp[i]);if(want[i]<0)return;if(want[i]===hold){st.seats[i]=hold;mood[i]=1;want[i]=-1;served++;if(dishes[i])sc.remove(dishes[i]);dishes[i]=dish(hold,gp[i].x,T0+3.72,-2.3,.8);S.burst(gp[i],16,'#ffd27a',10,1,6);E.hit(200,q[0],q[1]-60,DN[hold]);A.note(served+1,.6);E.gain(1/8)}else E.miss(q[0],q[1]-60,'not that');hold=-1};
   return{gl:true,resize(){S.size()},dispose(){S.dispose()},
+    more(n){if(n===3){done=0;run=false;st.order=[];fl.forEach(o=>o.visible=false);E.pop('once more, the other way',0,-E.hh*.3)}},
     act(n){hold=-1;run=false;if(n===1)newCut();if(n===2){wishT=.6;want.fill(-1)}if(n===3){st.order=[];fl.forEach(o=>o.visible=false)}},
     update(dt){const a=E.act,t=E.t;S.fall(2);
       if(a===0){ov.forEach((o,i)=>{o.cd-=dt;if(o.cd<=0)o.t+=o.sp*dt;if(o.t>1.2){o.t=0;o.sp=.17+Math.random()*.12}});
@@ -48,7 +49,7 @@ function make3(E,I){const S=K3(E,{sky:I.pal.sky,moon:[.3,.24,-.92],moonc:'#ffe9c
         if(P.hit){const k=S.near(dp,85);if(k>=0){hold=k;A.pluck(A.deg(k*2)+12,.5)}else if(hold>=0){const i=S.near(gp,110);if(i>=0)serve(i)}}if(P.up&&hold>=0){const i=S.near(gp,110);if(i>=0)serve(i)}}
       if(a===3&&!done){if(P.hit){const q=S.P2(taper.position);if(Math.hypot(q[0]-P.x,q[1]-P.y)<120||S.near(cp,70)===0){run=true;st.order=[];fl.forEach(o=>o.visible=false)}}
         if(run&&P.down){const k=S.near(cp,52);if(k>=0&&!st.order.includes(k)){st.order.push(k);fl[k].visible=true;const q=S.P2(cp[k]);E.hit(60,q[0],q[1]-40);A.note(k,.45);E.set(st.order.length/12)}}
-        if(st.order.length>=12){done=1;run=false;mood.fill(1);for(let i=0;i<5;i++)S.burst(V.set((i-2)*12,T0+20,-4),40,['#ffd27a','#ff8fa8','#9fe8ff'][i%3],22,1.6,8);A.fanfare(3);E.set(1)}
+        if(st.order.length>=12){done=1;run=false;full=st.order.slice();mood.fill(1);for(let i=0;i<5;i++)S.burst(V.set((i-2)*12,T0+20,-4),40,['#ffd27a','#ff8fa8','#9fe8ff'][i%3],22,1.6,8);A.fanfare(3);E.set(1)}
         else if(run&&P.up){run=false;if(st.order.length){E.miss(P.x,P.y-50,'do not lift');st.order=[];fl.forEach(o=>o.visible=false)}}}},
     draw(g){const dt=E.dt,t=E.t,play=E.mode==='play',a=E.act;
       ov.forEach((o,i)=>{o.fl=Math.max(0,o.fl-dt);const hot=.5+.5*cl(o.t)+o.fl*2+.08*Math.sin(t*9+i);om[i].m.material.color.setRGB(1.6*hot+.5,.6*hot+.1,.14*hot);om[i].h.material.opacity=.25+.4*hot});
@@ -59,7 +60,7 @@ function make3(E,I){const S=K3(E,{sky:I.pal.sky,moon:[.3,.24,-.92],moonc:'#ffe9c
       if(a===1&&cut){const q=S.P2(bc),c=Math.cos(cut.ang),s=Math.sin(cut.ang),L=Math.min(E.hw,E.hh)*.42;g.setLineDash([10,12]);g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=3;g.beginPath();g.moveTo(q[0]-c*L,q[1]-s*L);g.lineTo(q[0]+c*L,q[1]+s*L);g.stroke();g.setLineDash([]);const u=(t*.9)%1;glow(g,q[0]+c*L*(u*2-1),q[1]+s*L*(u*2-1),36,'#ffd27a',.8);if(P.down){g.strokeStyle='rgba(255,210,122,.8)';g.lineWidth=4;g.beginPath();g.moveTo(sx,sy);g.lineTo(P.x,P.y);g.stroke()}}
       if(a===2){want.forEach((w,i)=>{if(w>=0){const q=S.P2(gp[i]);lbl(g,q[0],q[1]-78+Math.sin(t*3+i)*4,DN[w],DC[w])}});dp.forEach((p,k)=>{const q=S.P2(p);lbl(g,q[0],q[1]+62,DN[k],DC[k])});if(hold>=0){glow(g,P.x,P.y,60,DC[hold],.8);lbl(g,P.x,P.y-46,DN[hold],DC[hold])}}
       if(a===3&&!done){if(run)glow(g,P.x,P.y,50,'#ffe9b0',.9);else S.call(g,taper.position,'#ffe9b0',20);const nx=[...Array(12).keys()].find(i=>!st.order.includes(i));if(run&&nx!=null)S.call(g,cp[nx],'#ffd27a',12)}},
-    rec(){const d=demoST(RNG(E.seed));return{seats:st.seats.map((v,i)=>v>=0?v:d.seats[i]),pies:st.pies||d.pies,cuts:st.cuts,order:st.order.length>=12?st.order.slice():d.order}}}}
+    rec(){const d=demoST(RNG(E.seed));return{seats:st.seats.map((v,i)=>v>=0?v:d.seats[i]),pies:st.pies||d.pies,cuts:st.cuts,order:full||(st.order.length>=12?st.order.slice():d.order)}}}}
 ISLES.push({n:'The Long Table',c:'#ffb36b',verb:'Serve',lede:'A feast laid for everyone who ever sailed here. The kitchen is yours until midnight.',keep:'The table as you set it, candles lit.',
   acts:[{t:'The Ovens',h:'Tap an oven when its ring reaches the gold. Too soon is raw, too late is burnt.'},{t:'Carve',h:'Swipe along each dotted line to carve a clean slice.'},{t:'Serve',h:'Pick a dish from the sideboard and take it to the guest who wants it.'},{t:'The Toast',h:'Press the taper and light all twelve candles in one stroke. Do not lift.'}],
   pal:{sky:['#03040e','#141a48','#4a3058'],sea:['#1c1c48','#05060f'],hz:-60,moon:[150,-380,34],moonc:'#ffe9c8',far:'#0b0c26',shim:'#ffcf9a'},mu:{root:65,bpm:112},

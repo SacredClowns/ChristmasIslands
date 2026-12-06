@@ -38,4 +38,11 @@ function K3(E,o){const T=CI3.THREE,S=CI3.stage(o||{}),sc=S.scene;S.T=T;E.S3=S;
   /* expanding call ring in the 2D overlay at a 3D point */
   S.call=(g,p,col,rad,ph)=>{const q=S.P2(p);if(!q[2])return q;const u=(((E.t*1.1+(ph||0))%1)+1)%1;g.strokeStyle=col;g.globalAlpha=1-u;g.lineWidth=3;g.beginPath();g.arc(q[0],q[1],(rad||26)+u*50,0,TAU);g.stroke();g.globalAlpha=1;glow(g,q[0],q[1],(rad||26)*2.4,col,.4);return q};
   S.fall=(n,sp)=>{for(let k=0;k<(n||2);k++)S.flake((Math.random()-.5)*(sp||220),75,(Math.random()-.5)*(sp||220),0,-9-Math.random()*6,0)};
+  /* shake, hit punch and intro push on the 3D camera; fireworks over the island at the end */
+  const r0=S.render,FW=['#fff3c8','#ffd27a','#ff8fa8','#9fe8ff','#b8ffd0'],fd=new T.Vector3(),fr=new T.Vector3(),fp=new T.Vector3(),fk=(o&&o.spark||2.6)/2.6;let lastHits=0,punch=0,fwT=.2;
+  S.render=(t,dt)=>{const c=S.cam;if(E.hits>lastHits)punch=Math.min(1,punch+.45);lastHits=E.hits;punch=Math.max(0,punch-dt*3.2);
+    if(E.shk>.2){c.position.x+=(Math.random()-.5)*E.shk*.07;c.position.y+=(Math.random()-.5)*E.shk*.07;c.rotation.z+=(Math.random()-.5)*E.shk*.0018}
+    c.fov=(E.W<E.H?62:44)-punch*1-(E.zoom>1?Math.min(6,(E.zoom-1)*32):0);c.updateProjectionMatrix();
+    if((E.mode==='play'&&E.ending)||(E.mode==='reveal'&&E.rv&&E.t-E.rv.t0<8)){fwT-=dt;if(fwT<=0){const big=E.act===3||E.mode==='reveal';fwT=big?.2+Math.random()*.3:.5;c.getWorldDirection(fd);fr.crossVectors(fd,c.up).normalize();fp.copy(c.position).addScaledVector(fd,150*fk).addScaledVector(fr,(Math.random()-.5)*190*fk).addScaledVector(c.up,(8+Math.random()*52)*fk);S.burst(fp,big?46:26,Math.random()<.4&&E.isle?E.isle.c:FW[Math.floor(Math.random()*FW.length)],38*fk,1.5,13*fk)}}
+    r0(t,dt)};
   return S}

@@ -33,6 +33,8 @@ cp -r dist/islands/. ../islands/
 ```
 
 - `src/config.js`: `first: 13` is the December night Island I opens.
+- `src/config.js`: `min: 60` is the shortest an act can run, in seconds. Four acts make every island at least four minutes. Finishing an act's goal early starts an encore (double points) until the minute is up. The HUD has Skip act and Skip island.
+- `test/run.js` and `test/enc.js` are the Playwright play-tests (random input; `enc.js` checks the encore and the minimum time).
 - `gl/stage.js`: the shared 3D stage (sky, moon, sea, snow, bloom). After changing it: `cd gl && npm install && npm run bundle`, then rebuild. All twelve islands are 3D. Each `isleNN.js` holds the 3D game (`make3`) and keeps its 2D game (`make2`) as the fallback when WebGL is missing. `src/isle00.js` is the shared kit they build on (land, pines, cottages, orbs, ribbons, picking, camera).
 - `src/engine.js`: renderer, input, score, act flow, chart, reveal.
 - `src/isle01.js` … `isle12.js`: one file per island. `make()` is the game, `piece()` draws the collectible, `demo()` feeds the chart thumbnail.

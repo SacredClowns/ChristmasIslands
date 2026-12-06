@@ -33,7 +33,7 @@ function make3(E,I){const S=K3(E,{sky:I.pal.sky,moon:[.22,.2,-.95],moonc:'#fff0c
   S.forest(H,26,r,{r0:30,r1:52,min:1.6,skip:(x,z)=>z>12&&Math.abs(x)<44});
   const cues=[],hits=[];let nextT=0,need=12,tint=0,ca=E.seed%7,seq=[],ph='',si=0,idx=0,round=0,tm=0,gg=0;
   const ring=(k,s)=>{const b=bells[k];b.v+=2.6*s*(Math.random()<.5?-1:1);b.gl=1;tint=Math.min(1,tint+.5*s);A.bell(A.deg(k)+12,.75*s);S.burst(bp[k],Math.round(16*s),COL[k],16,1.1,14);for(const u of buoys)if(u.q<0)u.q=u.d/170},
-    toll=()=>{gg=1;A.bell(A.root-12,.7);A.thump(.3,70);tint=1},newRound=()=>{const n=3+round;seq=[];for(let i=0;i<n;i++){let k;do k=Math.floor(E.rnd()*5);while(i&&k===seq[i-1]);seq.push(k)}ph='play';si=0;idx=0;tm=1.1;toll()};
+    toll=()=>{gg=1;A.bell(A.root-12,.7);A.thump(.3,70);tint=1},newRound=()=>{const n=3+Math.min(round,3);seq=[];for(let i=0;i<n;i++){let k;do k=Math.floor(E.rnd()*5);while(i&&k===seq[i-1]);seq.push(k)}ph='play';si=0;idx=0;tm=1.1;toll()};
   return{gl:true,resize(){S.size()},dispose(){S.dispose()},
     act(n){cues.length=0;nextT=E.t+1.2;need=n===0?12:14;if(n===3){round=0;newRound()}},
     update(dt){const a=E.act,t=E.t;S.fall(2);
@@ -44,7 +44,7 @@ function make3(E,I){const S=K3(E,{sky:I.pal.sky,moon:[.22,.2,-.95],moonc:'#fff0c
           if(ci>=0){const off=t-cues[ci].t;cues.splice(ci,1);ring(k,1);E.hit(Math.abs(off)<.1?220:130,q[0],q[1]-70,Math.abs(off)<.1?'true':off<0?'early':'late');hits.push([k,Math.round(off*100)/100,0]);E.gain(1/need)}else ring(k,.45)}
         else if(ph==='answer'){if(k===seq[idx]){ring(k,1);idx++;hits.push([k,0,0]);E.hit(250,q[0],q[1]-70,idx===seq.length?'answered':'');E.gain(1/12);if(idx>=seq.length){round++;ph='rest';tm=1.4}}else{ring(k,.4);E.miss(q[0],q[1]-70,'listen again');ph='play';si=0;idx=0;tm=1}}
         else ring(k,.35)}}
-      if(a===3){tm-=dt;if(ph==='play'&&tm<=0){if(si<seq.length){ring(seq[si],.8);si++;tm=.62}else{ph='answer';idx=0}}if(ph==='rest'&&tm<=0&&round<3)newRound()}},
+      if(a===3){tm-=dt;if(ph==='play'&&tm<=0){if(si<seq.length){ring(seq[si],.8);si++;tm=.62}else{ph='answer';idx=0}}if(ph==='rest'&&tm<=0)newRound()}},
     draw(g){const dt=E.dt,t=E.t,play=E.mode==='play';
       bells.forEach((b,i)=>{const tg=play&&E.act===2?Math.sin(t*1.2+i*.8)*.42:0;b.v+=((tg-b.a)*14-b.v*2.2)*dt;b.a+=b.v*dt;b.pv.rotation.z=b.a;b.gl=Math.max(0,b.gl-dt*1.6);b.m.emissiveIntensity=.12+b.gl*2.6;b.h.material.opacity=b.gl*.85});place();
       gg=Math.max(0,gg-dt*.9);gm.emissiveIntensity=.2+gg*3;gh.material.opacity=.15+gg*.8;great.rotation.z=Math.sin(t*5)*gg*.16;tint=Math.max(0,tint-dt*.8);S.sea.uTint.value.setRGB(.9*tint,.6*tint,.22*tint);

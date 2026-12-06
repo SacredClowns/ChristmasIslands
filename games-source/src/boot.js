@@ -4,7 +4,8 @@ resize();addEventListener('resize',resize);
 $('#snd-chart').onclick=$('#snd-hud').onclick=()=>A.toggle();
 $('#cd-go').onclick=()=>begin();$('#cd-back').onclick=$('#h-chart').onclick=$('#rv-chart').onclick=()=>leave();
 $('#cd-piece').onclick=()=>{const k=ST.get()[E.isle.i];if(k)reveal(E.isle,k.rec,k.meta,false)};
-$('#h-skip').onclick=()=>{if(E.mode==='play'&&!E.ending){E.skipped=true;E.prog=1}};
+$('#h-skip').onclick=()=>{if(E.mode==='play'&&!E.ending){E.skipped=true;E.force=true;E.prog=1}};
+$('#h-skipall').onclick=()=>{if(E.mode!=='play')return;E.skipped=true;E.skipAll=true;if(!E.ending){E.force=true;E.prog=1}};
 $('#rv-again').onclick=()=>begin();$('#rv-next').onclick=()=>arrive(Math.min(11,E.isle.i+1));
 $('#rv-mint').onclick=()=>toast('Pre-chain build. Your piece is kept on this device; the mint call lands here when the Islands contract is live.');
 function route(){const m=/^#isle-(\d+)$/.exec(location.hash||'');if(m){const i=+m[1]-1;if(i>=0&&i<ISLES.length&&(!E.isle||E.isle.i!==i))arrive(i)}else if(location.hash==='#chart'&&E.mode!=='chart')leave()}

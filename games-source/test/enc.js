@@ -1,0 +1,11 @@
+// Encore test: fills each act's goal early, keeps pressing, and checks the act ends on its own at the minimum time.
+const { chromium } = require('/opt/npm-tools/node_modules/playwright');const path=require('path');
+(async()=>{const n=+process.argv[2],W=+process.argv[3]||640,H=+process.argv[4]||400;const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:W,height:H}});const errs=[];
+p.on('console',m=>{if(m.type()==='error')errs.push(m.text().slice(0,260))});p.on('pageerror',e=>errs.push('PAGE '+e.message));await p.addInitScript(q=>{window.CI_MIN=7;if(q)window.CI_Q=0},process.env.Q||'');
+await p.goto('file://'+path.join(__dirname,'..','dist','index.html'));await p.waitForTimeout(400);await p.evaluate(i=>CI.arrive(i),n-1);await p.waitForTimeout(500);await p.click('#cd-go');const out=[];await p.evaluate(()=>{window.__m=[{},{},{},{}];setInterval(()=>{const E=CI.E;if(E.mode!=='play')return;const m=window.__m[E.act];if(!E.ending)m.t=Math.max(m.t||0,E.actT);if(E.enc)m.enc=1},120)});
+for(let a=0;a<4;a++){await p.waitForFunction(x=>CI.E.act===x&&CI.E.mode==='play'&&!CI.E.ending,a,{timeout:90000});await p.waitForTimeout(900);await p.evaluate(()=>CI.E.set(1));
+  for(let k=0;k<6;k++){const x=W*(.15+Math.random()*.7),y=H*(.2+Math.random()*.6);await p.mouse.move(x,y,{steps:3});await p.mouse.down();await p.mouse.move(W*(.15+Math.random()*.7),H*(.2+Math.random()*.6),{steps:8});await p.mouse.up();if(k===3)await p.screenshot({path:path.join(__dirname,'shots',`e${n}_${a}.png`)})}
+  await p.waitForFunction(x=>CI.E.ending||CI.E.act!==x||CI.E.mode!=='play',a,{timeout:90000})}
+const mm=await p.evaluate(()=>window.__m);mm.forEach((m,a)=>out.push(`a${a+1} enc=${m.enc?1:0} ran ${(m.t||0).toFixed(1)}s`));
+await p.waitForFunction(()=>CI.E.mode==='reveal',null,{timeout:90000});await p.waitForTimeout(1500);await p.screenshot({path:path.join(__dirname,'shots',`e${n}_rev.png`)});
+console.log(`island ${n}: ${out.join(' · ')} · ${errs.filter(e=>!/GPU stall|GL Driver/.test(e)).length?'ERRORS '+errs.filter(e=>!/GPU stall|GL Driver/.test(e)).slice(0,3).join(' | '):'clean'}`);await b.close()})().catch(e=>{console.log('FAIL island',process.argv[2],e.message.slice(0,300));process.exit(1)});

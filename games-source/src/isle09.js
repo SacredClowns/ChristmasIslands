@@ -20,6 +20,7 @@ function make3(E,I){const S=K3(E,{sky:I.pal.sky,moon:[-.5,.3,-.8],bloom:.9}),T=S
   const mkOrb=(x,z,col,rad)=>{const o=S.orb(col,rad||.5,x,IY+1.6,z);return o},inLake=()=>{const a=E.rnd()*TAU,d=10+E.rnd()*42;return[Math.cos(a)*d,Math.sin(a)*d]},
     P2s=()=>S.P2(V.set(sx,IY+2,sz)),trick=(s,pts)=>{const q=P2s();tr.push([Math.round(sx*6.8),Math.round(sz*4.4)]);E.hit(pts,q[0],q[1]-70,s);flash=1;S.burst(V.set(sx,IY+2,sz),30,'#cfe2ff',16,1.1,8);A.note(tr.length%8+3,.6);A.note(tr.length%8+5,.45,.1);E.gain(1/7)};
   return{gl:true,resize(){S.size()},dispose(){S.dispose()},
+    more(n){if(n===1)this.act(1)},
     act(n){marks.forEach(m=>sc.remove(m.o));marks.length=0;lan.forEach(m=>sc.remove(m.o));lan.length=0;mi=0;turn=0;
       if(n===0)for(let k=0;k<2;k++){const p=inLake();lan.push({o:mkOrb(p[0],p[1],'#ffb85a',.6),x:p[0],z:p[1]})}
       if(n===1){figs=[];for(let k=0;k<16;k++){const u=k/16*TAU;figs.push([34*Math.sin(u),22*Math.sin(2*u)])}for(let k=0;k<14;k++){const u=k/13*Math.PI*4,d=6+u*3.3;figs.push([Math.cos(u)*d,Math.sin(u)*d])}figs.forEach((f,i)=>{const o=mkOrb(f[0],f[1],'#a9c8ff',.28);o.position.y=IY+.5;o.visible=i<5;marks.push({o,x:f[0],z:f[1]})})}
