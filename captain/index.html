@@ -1,17 +1,27 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Captain's Cabin · Christmas Islands</title><link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <style>body{margin:0;background:#070a1a;color:#efe6cf;font:16px/1.5 Georgia,serif;padding:28px 18px}main{max-width:720px;margin:0 auto}
-h1{font-weight:400;letter-spacing:.12em;color:#f3dc9a}h2{font-weight:400;color:#d4af5a;border-top:1px solid #2a2f55;padding-top:18px;margin-top:28px}
-button{background:#d4af5a;color:#1a1206;border:0;border-radius:999px;padding:10px 18px;font:600 14px Georgia;cursor:pointer;margin:4px 6px 4px 0}button:disabled{opacity:.4}
-input{background:#0e1433;color:#efe6cf;border:1px solid #3a4170;border-radius:8px;padding:9px 10px;font:inherit;margin:4px 6px 4px 0;max-width:100%}
-pre{background:#0e1433;border:1px solid #2a2f55;border-radius:10px;padding:12px;white-space:pre-wrap;word-break:break-all;font-size:13px}#log div{font-size:13px;border-bottom:1px solid #1a1f44;padding:4px 0}.m{color:#a9a3c0;font-size:14px}</style></head>
-<body><main><h1>Captain's Cabin</h1><p class="m">Owner tools for the Ferry Ticket contract on Robinhood Chain. Every action here is a real transaction from your wallet.</p>
+h1{font-weight:400;letter-spacing:.12em;color:#f3dc9a;margin-bottom:4px}h2{font-weight:400;color:#d4af5a;border-top:1px solid #2a2f55;padding-top:18px;margin-top:28px}
+button{background:#d4af5a;color:#1a1206;border:0;border-radius:999px;padding:10px 18px;font:600 14px Georgia;cursor:pointer;margin:4px 6px 4px 0}button:disabled{opacity:.4}button.ghost{background:transparent;color:#d4af5a;border:1px solid #d4af5a}
+input{background:#0e1433;color:#efe6cf;border:1px solid #3a4170;border-radius:8px;padding:9px 10px;font:inherit;margin:4px 6px 4px 0;max-width:100%}label{display:block;margin:6px 0}
+pre{background:#0e1433;border:1px solid #2a2f55;border-radius:10px;padding:12px;white-space:pre-wrap;word-break:break-all;font-size:13px}#log div{font-size:13px;border-bottom:1px solid #1a1f44;padding:4px 0}.m{color:#a9a3c0;font-size:14px}a{color:#f3dc9a}#net{color:#f3dc9a}</style></head>
+<body><main><h1>Captain's Cabin</h1><p class="m">Owner tools for the Christmas Islands contracts. Every button here is a real transaction from your wallet. <span id="net"></span> · <a id="netswitch" href="./?testnet"></a></p>
 <button id="connect">Connect wallet</button><div id="who" class="m"></div>
-<h2>1 · Launch the ferry</h2><p class="m">Deploys FerryTicket: 333 tickets, priced at $15 in ETH, metadata served from christmasislands.co, 7.5% royalties to your wallet. You pay the gas. <span id="px"></span></p>
-<button id="deploy">Deploy FerryTicket</button><div id="outbox" style="display:none"><p>Send this to Claude to switch the ticket booth live:</p><pre id="out"></pre></div>
-<h2>2 · Ship's ledger</h2><pre id="stat">Connect to read the contract.</pre>
-<p><input id="usd" type="number" value="15" step="1" style="width:90px"> USD <button id="reprice">Set ticket price</button></p>
-<p><button id="withdraw">Withdraw sales to my wallet</button><button id="pause">Pause or resume boarding</button></p>
+
+<h2>1 · Launch</h2>
+<p class="m">One button, three wallet confirmations: the Ferry Ticket (333 tickets), the Islands contract (twelve islands, 111 pieces each, one per ticket per island, free with a ticket), then the islands get registered on the ticket. You pay the gas, a few cents each. <span id="px"></span></p>
+<label>Ticket price <input id="usd" type="number" value="15" step="1" style="width:90px"> USD, paid in ETH</label>
+<label>Boarding opens (New York time) <input id="boardAt" type="datetime-local" value="2026-12-13T00:00"> <input id="opennow" type="checkbox" style="width:auto"> open as soon as it is deployed</label>
+<label>Island I opens (New York time) <input id="islandAt" type="datetime-local" value="2026-12-13T00:00"> then one island every 24 hours</label>
+<label>Royalties (7.5%) go to <input id="royalty" placeholder="0x… your wallet" style="width:360px"></label>
+<button id="launch">Launch: deploy both contracts</button>
+<div id="outbox" style="display:none"><p>Send this to Claude to switch the booth and the island mint live: <button class="ghost" id="copy">Copy</button></p><pre id="out"></pre></div>
+
+<h2>2 · Ship's ledger</h2><pre id="stat">Loading…</pre>
+<p><input id="rusd" type="number" value="15" step="1" style="width:90px"> USD <button id="reprice">Set ticket price</button></p>
+<p><button id="withdraw">Withdraw ticket sales</button><button id="pause">Pause or resume boarding</button><button id="opennowbtn" class="ghost">Open boarding now</button></p>
 <p><input id="giftTo" placeholder="0x… recipient" style="width:330px"><input id="giftQ" type="number" value="1" min="1" style="width:70px"><button id="gift">Gift tickets</button></p>
+<p><button id="ipause">Pause or resume island minting</button><button id="iwithdraw" class="ghost">Withdraw island fees</button></p>
 <p><input id="expA" placeholder="0x… experience contract" style="width:330px"><input id="expN" placeholder="Name, e.g. NYE · Midnight Bells"><button id="addexp">Add experience</button></p>
+<p class="m"><button class="ghost" id="forget">Forget saved addresses</button></p>
 <h2>Log</h2><div id="log"></div></main><script src="captain.js"></script></body></html>

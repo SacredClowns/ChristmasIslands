@@ -11,6 +11,8 @@ def make(cfg_prefix=""):
     out = out.replace("/*@@ISLES@@*/", isles)
     out = out.replace("/*@@BOOT@@*/", (src / "boot.js").read_text())
     bell = root / "dist" / "islands" / "bell3d.js"  # built by bell3d/build.sh; the version busts caches when it changes
+    mint = root.parent / "islands" / "mint.js"  # islands/mint.js is served as-is; version busts caches
+    out = out.replace("@@MINTV@@", hashlib.md5(mint.read_bytes()).hexdigest()[:8] if mint.exists() else "0")
     return out.replace("@@BELLV@@", hashlib.md5(bell.read_bytes()).hexdigest()[:8] if bell.exists() else "0")
 dist = root / "dist"
 dist.mkdir(exist_ok=True)
