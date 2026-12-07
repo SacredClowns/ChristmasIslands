@@ -399,7 +399,7 @@ function loop(ts){requestAnimationFrame(loop);const now=ts/1000;E.dt=cl(now-last
   P.hit=P.up=false}
 
 /* ---------- 3D islands: each ships its own bundle next to the pages, fetched only on that island ---------- */
-const I3DV={"1": "5e043260", "3": "a7bc973c", "4": "d20c458e", "5": "b0ca95cb"};
+const I3DV={"1": "5e043260", "3": "a7bc973c", "4": "d20c458e", "5": "b0ca95cb", "6": "9e41213a"};
 function i3dSrc(n){const f='i3d-'+String(n).padStart(2,'0')+'.js?v='+(I3DV[n]||0);return /\/islands\/\d+(\/|\/index\.html)?$/.test(location.pathname)?'../'+f:/\/islands\//.test(location.pathname)?f:'islands/'+f}
 const i3dP={};function i3dLoad(n){if(i3dP[n])return i3dP[n];return i3dP[n]=new Promise(res=>{if(window.I3D&&window.I3D[n])return res();const s=document.createElement('script');s.src=i3dSrc(n);s.async=true;s.onload=()=>res();s.onerror=()=>res();document.head.appendChild(s)})}
 /* wraps an island so it plays in 3D when it can and falls back to its 2D game when it cannot */
@@ -781,8 +781,8 @@ function tree(c,T,t,sway=0){const[topx,topy]=trunkAt(T,1);c.fillStyle='#1a1108';
 function ground(c,hw){let gr=c.createLinearGradient(0,BASE-20,0,BASE+200);gr.addColorStop(0,'#e8f1ff');gr.addColorStop(.3,'#9fb4dc');gr.addColorStop(1,'#1a2444');c.fillStyle=gr;c.beginPath();c.moveTo(-hw,BASE+40);for(let x=-hw;x<=hw+30;x+=30)c.lineTo(x,BASE+8-26*Math.exp(-x*x/90000)+6*Math.sin(x/70));c.lineTo(hw,BASE+700);c.lineTo(-hw,BASE+700);c.fill()}
 const demoT=r=>{const br=[];for(let i=0;i<10;i++)for(const s of[-1,1]){if(r()<.12)continue;const h=.14+i*.082+(s>0?.03:0);br.push({s,h:Math.round(h*100)/100,len:Math.round((60+(1-h)*215)*(.8+r()*.3)),load:0,L:[0,1,2].map(()=>r()<.85?Math.floor(r()*5):-1)})}return{ht:FULL,lean:Math.round((r()-.5)*20)/100,br,star:1,snow:.7}};
 
-ISLES.push({n:'The Evergreen',c:'#7dff9a',verb:'Grow',lede:'The tallest tree in the world starts as a seed in the snow. It grows the way you choose.',keep:'The tree you grew, dressed and lit.',
-  acts:[{t:'Plant and Water',h:'Hold above the sapling to rain on it. The wind carries the rain, so lead it.'},{t:'Choose the Branches',h:'Buds open along the trunk. Tap the ones you want to grow.'},{t:'The Storm',h:'Snow piles on the boughs. Swipe across a loaded tip to shake it off before it breaks.'},{t:'Dress the Tree',h:'Drag along the boughs to string the lights. Then crown it.'}],
+ISLES.push({n:'The Evergreen',c:'#7dff9a',verb:'Grow',lede:'The tallest tree in the world starts as a seed in the snow. It grows the way you choose.',keep:'The tree you grew, its boughs where you chose them, dressed and lit on the hill.',
+  acts:[{t:'Plant and Water',h:'Hold above the sapling to rain on it. The wind carries the rain, so lead it.'},{t:'Choose the Branches',h:'Buds open along the trunk. Tap the ones you want to grow.'},{t:'The Storm',h:'Snow piles on the boughs. Swipe across a heavy bough to shake it off before it breaks.'},{t:'Dress the Tree',h:'Drag along each bough to string the lights. Then tap the top to crown it.'}],
   pal:{sky:['#02040c','#0a2030','#1a4a48'],sea:['#0e2a38','#03070c'],hz:300,moon:[-320,-340,30],far:'#06141c',shim:'#7dff9a'},mu:{root:67,bpm:96},
   make(E){const T={ht:0,lean:0,br:[],star:0,snow:0},drops=[],buds=[];let wind=0,budT=0,snowT=0,cleared=0,slots=0,lit=0,gust=0,lastG=0;
     const free=()=>{const o=[];for(let i=0;i<10;i++)for(const s of[-1,1]){const h=Math.round((.14+i*.082+(s>0?.03:0))*100)/100;if(!T.br.some(b=>b.h===h&&b.s===s)&&!buds.some(b=>b.h===h&&b.s===s))o.push({s,h})}return o};
@@ -811,6 +811,7 @@ ISLES.push({n:'The Evergreen',c:'#7dff9a',verb:'Grow',lede:'The tallest tree in 
   title(rec,r){const l=rec.br.filter(b=>b.s<0).length,rt=rec.br.length-l,lights=rec.br.reduce((a,b)=>a+b.L.filter(x=>x>=0).length,0);return pick(r,Math.abs(l-rt)>2?['Windward','Leaning','Sea-Bent']:['Steadfast','Crowned','Midwinter'])+' Fir, '+lights+' Lights'},
   piece(c,w,h,rec,t,meta){pSky(c,w,h,this.pal,rec.seed,t,690,{stars:170,moon:[130,130,24]});curtain(c,0,w,330,200,'#6dffc7',t*.6,rec.seed%11,.2,28);c.save();c.translate(w/2,470);c.scale(.92,.92);ground(c,420);glow(c,0,60,420,'#ffd27a',.14);tree(c,rec,t,.15);
     if(meta.rank==='Gilded'){const[tx,ty]=trunkAt(rec,1);glow(c,tx,ty-30,160,'#f3dc9a',.5)}E.snow(90,.3,.8,c,400,520,t);c.restore()}});
+gl3d(ISLES[ISLES.length-1],6);
 })();
 
 /* ================= VII · THE LONG TABLE · serve ================= */
