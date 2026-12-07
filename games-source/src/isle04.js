@@ -48,7 +48,7 @@ ISLES.push({n:'Ribbon Strand',c:'#ff5a7a',verb:'Draw',lede:'A shore where ribbon
   piece(c,w,h,rec,t,meta){pSky(c,w,h,this.pal,rec.seed,t,300,{stars:110,moon:[150,120,22]});let gr=c.createLinearGradient(0,330,0,h);gr.addColorStop(0,'#3a2f4a');gr.addColorStop(.5,'#241c32');gr.addColorStop(1,'#0c0914');c.fillStyle=gr;c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=20)c.lineTo(x,330+10*Math.sin(x/60+t*.6));c.lineTo(w,h);c.fill();
     c.strokeStyle='rgba(255,236,244,.55)';c.lineWidth=2;c.beginPath();for(let x=0;x<=w;x+=20)x?c.lineTo(x,330+10*Math.sin(x/60+t*.6)):c.moveTo(x,330);c.stroke();
     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;rec.s.forEach(s=>s.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}));const sc=Math.min(590/Math.max(60,x1-x0),560/Math.max(60,y1-y0)),ox=w/2-(x0+x1)/2*sc,oy=450-(y0+y1)/2*sc;
-    glow(c,w/2,450,430,'#ff5a7a',.22);const tones=meta.rank==='Gilded'?[3,2,1,0]:[3,2,0,0],k0=4-rec.s.length;rec.s.forEach((s,i)=>{const q=s.map(p=>[ox+p[0]*sc,oy+p[1]*sc]),lastOne=i===rec.s.length-1;c.globalAlpha=lastOne?1:.5+.12*i;ribbon(c,q,lastOne?17:10+i*2,t,tones[i+k0]);c.globalAlpha=1});
+    glow(c,w/2,450,430,'#ff5a7a',.22);const tones=/Gilded|Starlit/.test(meta.rank)?[3,2,1,0]:[3,2,0,0],k0=4-rec.s.length;rec.s.forEach((s,i)=>{const q=s.map(p=>[ox+p[0]*sc,oy+p[1]*sc]),lastOne=i===rec.s.length-1;c.globalAlpha=lastOne?1:.5+.12*i;ribbon(c,q,lastOne?17:10+i*2,t,tones[i+k0]);c.globalAlpha=1});
     const L=rec.s[rec.s.length-1],e=L[L.length-1],ex=ox+e[0]*sc,ey=oy+e[1]*sc;glow(c,ex,ey,40+6*Math.sin(t*3),'#fff0f4',.8);for(let i=0;i<6;i++){const s=rec.s[i%rec.s.length],p=s[Math.floor((hsh(i)+t*.03)%1*(s.length-1))];glow(c,ox+p[0]*sc,oy+p[1]*sc,22,'#ffd0dc',.7)}}});
 gl3d(ISLES[ISLES.length-1],4);
 })();

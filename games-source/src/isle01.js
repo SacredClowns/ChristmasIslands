@@ -57,7 +57,7 @@ ISLES.push({n:'The Isle of First Snow',c:'#bfe6ff',verb:'Pour',lede:'Where the f
     c.translate(cx,cy+16);c.scale(R/470,R/470);scene(c,land(rec.seed),resamp(rec.d,N),rec.lit,t);E.snow(110,.35,.85,c,470,470,t);c.restore();
     gr=c.createRadialGradient(cx-90,cy-110,20,cx,cy,R);gr.addColorStop(0,'rgba(255,255,255,.13)');gr.addColorStop(.6,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(200,225,255,.22)');c.fillStyle=gr;c.beginPath();c.arc(cx,cy,R,0,TAU);c.fill();
     c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=3;c.beginPath();c.arc(cx,cy,R,0,TAU);c.stroke();c.lineCap='round';c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=9;c.beginPath();c.arc(cx,cy,R-22,-2.5,-1.75);c.stroke();c.lineWidth=4;c.beginPath();c.arc(cx,cy,R-18,.5,.95);c.stroke();
-    const gilt=meta.rank==='Gilded';gr=c.createLinearGradient(cx-230,0,cx+230,0);gr.addColorStop(0,gilt?'#5a4414':'#3a4254');gr.addColorStop(.5,gilt?'#f6e3a6':'#dfe8f5');gr.addColorStop(1,gilt?'#5a4414':'#3a4254');c.fillStyle=gr;c.beginPath();c.ellipse(cx,cy+R+6,214,44,0,0,TAU);c.fill();c.fillRect(cx-214,cy+R+6,428,36);c.beginPath();c.ellipse(cx,cy+R+42,214,44,0,0,TAU);c.fill();
+    const gilt=/Gilded|Starlit/.test(meta.rank);gr=c.createLinearGradient(cx-230,0,cx+230,0);gr.addColorStop(0,gilt?'#5a4414':'#3a4254');gr.addColorStop(.5,gilt?'#f6e3a6':'#dfe8f5');gr.addColorStop(1,gilt?'#5a4414':'#3a4254');c.fillStyle=gr;c.beginPath();c.ellipse(cx,cy+R+6,214,44,0,0,TAU);c.fill();c.fillRect(cx-214,cy+R+6,428,36);c.beginPath();c.ellipse(cx,cy+R+42,214,44,0,0,TAU);c.fill();
     c.fillStyle='rgba(20,14,4,.75)';c.beginPath();c.ellipse(cx,cy+R+4,176,26,0,0,TAU);c.fill();glow(c,cx,cy+R,260,'#bfe6ff',.16)}});
 gl3d(ISLES[ISLES.length-1],1);
 })();

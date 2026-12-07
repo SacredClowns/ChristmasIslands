@@ -48,6 +48,6 @@ ISLES.push({n:'Lantern Reach',c:'#ff9f5a',verb:'Steer',lede:'Paper lanterns clim
     const head=(t*.06)%1;for(let pass=0;pass<2;pass++){c.strokeStyle=pass?'#fff2cc':'rgba(255,150,70,.55)';c.lineWidth=pass?2:9;c.lineJoin='round';c.lineCap='round';c.beginPath();for(let i=0;i<n;i++){const x=X(p[i]),y=Y(i);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}
     for(let i=0;i<n;i+=3){const u=i/n,d=((head-u)%1+1)%1;glow(c,X(p[i]),Y(i),10+Math.exp(-d*9)*34,'#ffb060',.35+Math.exp(-d*9)*.6)}
     for(let i=0;i<Math.min(16,rec.s);i++){const a=i*2.4,rr2=30+i*9;glow(c,X(p[n-1])+Math.cos(a)*rr2,Y(n-1)-20+Math.sin(a)*rr2*.5,12,'#fff6d8',.8)}
-    const hi=Math.min(n-1,Math.floor(head*n));lantern(c,X(p[hi]),Y(hi),meta.rank==='Gilded'?17:14,.6,t);glow(c,w/2,860,300,'#ff9f5a',.18)}});
+    const hi=Math.min(n-1,Math.floor(head*n));lantern(c,X(p[hi]),Y(hi),/Gilded|Starlit/.test(meta.rank)?17:14,.6,t);glow(c,w/2,860,300,'#ff9f5a',.18)}});
 gl3d(ISLES[ISLES.length-1],3);
 })();

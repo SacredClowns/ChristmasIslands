@@ -46,6 +46,6 @@ ISLES.push({n:'The Evergreen',c:'#7dff9a',verb:'Grow',lede:'The tallest tree in 
   demo(r){const s=(r()*1e9)|0;return Object.assign(demoT(RNG(s)),{seed:s})},
   title(rec,r){const l=rec.br.filter(b=>b.s<0).length,rt=rec.br.length-l,lights=rec.br.reduce((a,b)=>a+b.L.filter(x=>x>=0).length,0);return pick(r,Math.abs(l-rt)>2?['Windward','Leaning','Sea-Bent']:['Steadfast','Crowned','Midwinter'])+' Fir, '+lights+' Lights'},
   piece(c,w,h,rec,t,meta){pSky(c,w,h,this.pal,rec.seed,t,690,{stars:170,moon:[130,130,24]});curtain(c,0,w,330,200,'#6dffc7',t*.6,rec.seed%11,.2,28);c.save();c.translate(w/2,470);c.scale(.92,.92);ground(c,420);glow(c,0,60,420,'#ffd27a',.14);tree(c,rec,t,.15);
-    if(meta.rank==='Gilded'){const[tx,ty]=trunkAt(rec,1);glow(c,tx,ty-30,160,'#f3dc9a',.5)}E.snow(90,.3,.8,c,400,520,t);c.restore()}});
+    if(/Gilded|Starlit/.test(meta.rank)){const[tx,ty]=trunkAt(rec,1);glow(c,tx,ty-30,160,'#f3dc9a',.5)}E.snow(90,.3,.8,c,400,520,t);c.restore()}});
 gl3d(ISLES[ISLES.length-1],6);
 })();

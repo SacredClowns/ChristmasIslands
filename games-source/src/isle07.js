@@ -59,7 +59,7 @@ ISLES.push({n:'The Long Table',c:'#ffb36b',verb:'Serve',lede:'A feast laid for e
       rec(){const d=demoST(RNG(E.seed));return{seats:st.seats.map((v,i)=>v>=0?v:d.seats[i]),pies:st.pies||d.pies,cuts:st.cuts,order:st.order.length>=12?st.order.slice():d.order}}}},
   demo(r){const s=(r()*1e9)|0;return Object.assign(demoST(RNG(s)),{seed:s})},
   title(rec,r){const cnt=[0,0,0,0];rec.seats.forEach(k=>cnt[k]++);const fav=cnt.indexOf(Math.max.apply(0,cnt));return pick(r,['Midnight','Harbour','Twelfth-Night','Lantern'])+' Feast of '+words(rec.pies)+' Pies and '+DN[fav]},
-  piece(c,w,h,rec,t,meta){pSky(c,w,h,this.pal,rec.seed,t,420,{stars:140,moon:[520,140,26]});c.save();c.translate(w/2,470);c.scale(.66,.66);c.fillStyle='#07060c';c.fillRect(-560,300,1120,500);tableau(c,Object.assign({mood:[.5,.5,.5,.5,.5,.5]},rec),t,560,meta.rank==='Gilded');c.restore();glow(c,w/2,560,420,'#ffb85a',.2);
+  piece(c,w,h,rec,t,meta){pSky(c,w,h,this.pal,rec.seed,t,420,{stars:140,moon:[520,140,26]});c.save();c.translate(w/2,470);c.scale(.66,.66);c.fillStyle='#07060c';c.fillRect(-560,300,1120,500);tableau(c,Object.assign({mood:[.5,.5,.5,.5,.5,.5]},rec),t,560,/Gilded|Starlit/.test(meta.rank));c.restore();glow(c,w/2,560,420,'#ffb85a',.2);
     for(let i=0;i<18;i++){const u=(hsh(i)+t*.03*(1+hsh(i+2)))%1;glow(c,60+hsh(i+5)*600,700-u*520,5+hsh(i)*5,'#ffd27a',(1-u)*.5)}}});
 gl3d(ISLES[ISLES.length-1],7);
 })();

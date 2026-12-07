@@ -33,7 +33,7 @@ ISLES.push({n:'Aurora Point',c:'#7affd2',verb:'Conduct',lede:'Where the northern
       rec(){const ok=mean(en[0])+mean(en[1])>.3,d=demoA(E.seed%89);return{a:ok?q2(Array.from(en[0])):d.a,b:ok?q2(Array.from(en[1])):d.b,p:path.length>12?path.slice(-70):d.p}}}},
   demo(r){const s=(r()*1e9)|0;return Object.assign(demoA(s%89),{seed:s})},
   title(rec,r){const m=a=>a.reduce((x,y)=>x+y,0)/a.length,g2=m(rec.a),v=m(rec.b);return pick(r,['Nocturne','Hymn','Overture','Vespers','Reverie'])+' in '+(v>g2*1.15?'Violet':g2>v*1.6?'Green':'Green and Violet')+', '+rec.p.length+' Measures'},
-  piece(c,w,h,rec,t,meta){const hz=640;pSky(c,w,h,this.pal,rec.seed,t,hz,{stars:240});curtain(c,10,w-10,430,470,GRN,t,1,.8,NC,rec.a);curtain(c,10,w-10,370,420,VIO,t*.9,4,.75,NC,rec.b);if(meta.rank==='Gilded')curtain(c,10,w-10,300,300,PNK,t*1.1,7,.35,NC,rec.b);
+  piece(c,w,h,rec,t,meta){const hz=640;pSky(c,w,h,this.pal,rec.seed,t,hz,{stars:240});curtain(c,10,w-10,430,470,GRN,t,1,.8,NC,rec.a);curtain(c,10,w-10,370,420,VIO,t*.9,4,.75,NC,rec.b);if(/Gilded|Starlit/.test(meta.rank))curtain(c,10,w-10,300,300,PNK,t*1.1,7,.35,NC,rec.b);
     c.save();c.translate(0,hz*2);c.scale(1,-1);c.beginPath();c.rect(0,hz,w,400);c.clip();curtain(c,10,w-10,430,470,GRN,t,1,.25,NC,rec.a);curtain(c,10,w-10,370,420,VIO,t*.9,4,.22,NC,rec.b);c.restore();
     c.strokeStyle='rgba(243,220,154,.5)';c.lineWidth=1.2;c.beginPath();rec.p.forEach((q,i)=>{const x=w/2+q[0]*.56,y=330+q[1]*.6;i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();rec.p.forEach((q,i)=>{if(i%4===0)glow(c,w/2+q[0]*.56,330+q[1]*.6,9+4*Math.sin(t*2+i),'#fff0c0',.8)});
     c.save();c.translate(w/2,0);point(c,t,hz,.72);c.restore()}});

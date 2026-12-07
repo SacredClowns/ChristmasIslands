@@ -51,7 +51,7 @@ ISLES.push({n:"Glassblower's Cove",c:'#9fffe8',verb:'Blow',lede:'Ornaments are b
   piece(c,w,h,rec,t,meta){pSky(c,w,h,this.pal,rec.seed,t,560,{stars:120,moon:[560,130,22]});curtain(c,0,w,300,190,'#6dffc7',t*.7,rec.seed%9,.22,30);
     c.strokeStyle='#05080c';c.lineWidth=46;c.strokeRect(40,40,w-80,h-80);c.lineWidth=14;c.beginPath();c.moveTo(w/2,40);c.lineTo(w/2,h);c.moveTo(40,430);c.lineTo(w-40,430);c.stroke();c.fillStyle='#05080c';c.fillRect(0,760,w,200);c.fillStyle='rgba(159,255,232,.14)';c.fillRect(40,756,w-80,3);
     glow(c,w/2,900,460,'#ff8a3a',.28);glow(c,w/2,400,360,'#9fffe8',.2);const mx=Math.max.apply(0,rec.r),sc=Math.min(1.25,230/Math.max(60,mx)),oy=440,top=oy-HT*sc/2-rec.n*sc;c.strokeStyle='rgba(243,220,154,.7)';c.lineWidth=1.5;c.beginPath();c.moveTo(w/2,top-30*sc);c.lineTo(w/2,22);c.stroke();
-    c.save();c.translate(w/2,60);c.rotate(Math.sin(t*.6)*.03);c.translate(-w/2,-60);ornament(c,w/2,oy,sc,rec,t*.7,0,t,meta.rank==='Gilded');c.restore();
+    c.save();c.translate(w/2,60);c.rotate(Math.sin(t*.6)*.03);c.translate(-w/2,-60);ornament(c,w/2,oy,sc,rec,t*.7,0,t,/Gilded|Starlit/.test(meta.rank));c.restore();
     glow(c,w/2,800,170,'#9fffe8',.3)}});
 gl3d(ISLES[ISLES.length-1],5);
 })();

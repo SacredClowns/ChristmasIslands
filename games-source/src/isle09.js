@@ -37,6 +37,6 @@ ISLES.push({n:'The Frozen Lake',c:'#a9c8ff',verb:'Skate',lede:'A lake of black i
   piece(c,w,h,rec,t,meta){pSky(c,w,h,this.pal,rec.seed,t,h,{stars:160,moon:[120,110,20]});let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;rec.p.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});const sc=Math.min(520/Math.max(80,x1-x0),600/Math.max(80,y1-y0)),ox=-(x0+x1)/2,oy=-(y0+y1)/2;
     c.save();c.translate(w/2,440);ice(c,300,350,t,rec.seed);for(let i=0;i<18;i++){const an=i/18*TAU,x=Math.cos(an)*346,y=Math.sin(an)*396;c.fillStyle='#050a12';c.beginPath();c.moveTo(x-13,y+14);c.lineTo(x,y-28);c.lineTo(x+13,y+14);c.fill();if(i%3===0)glow(c,x+16,y+4,34+6*Math.sin(t*3+i),'#ffb85a',.6)}
     glow(c,0,0,330,'#5ab0ff',.3+.08*Math.sin(t*1.3));const p=rec.p.map(q=>[(q[0]+ox)*sc,(q[1]+oy)*sc,q[2]]);cuts(c,p,t,1.15);const hi=Math.floor((t*.05%1)*(p.length-1));for(let k=0;k<26;k++){const q=p[Math.max(0,hi-k)];glow(c,q[0],q[1],(26-k)*.9+4,'#ffffff',(1-k/26)*.8)}
-    rec.k.forEach((q,i)=>{const x=(q[0]+ox)*sc,y=(q[1]+oy)*sc;glow(c,x,y,22+6*Math.sin(t*2+i),meta.rank==='Gilded'?'#f3dc9a':'#dff0ff',.8);c.fillStyle='#fff';star5(c,x,y,6,t*.5+i,4,.3);c.fill()});E.snow(70,.3,.7,c,360,480,t);c.restore()}});
+    rec.k.forEach((q,i)=>{const x=(q[0]+ox)*sc,y=(q[1]+oy)*sc;glow(c,x,y,22+6*Math.sin(t*2+i),/Gilded|Starlit/.test(meta.rank)?'#f3dc9a':'#dff0ff',.8);c.fillStyle='#fff';star5(c,x,y,6,t*.5+i,4,.3);c.fill()});E.snow(70,.3,.7,c,360,480,t);c.restore()}});
 gl3d(ISLES[ISLES.length-1],9);
 })();
