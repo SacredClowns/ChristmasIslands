@@ -399,7 +399,7 @@ function loop(ts){requestAnimationFrame(loop);const now=ts/1000;E.dt=cl(now-last
   P.hit=P.up=false}
 
 /* ---------- 3D islands: each ships its own bundle next to the pages, fetched only on that island ---------- */
-const I3DV={"1": "5e043260", "3": "a7bc973c", "4": "d20c458e", "5": "b0ca95cb", "6": "9e41213a", "7": "92ac7b36"};
+const I3DV={"1": "5e043260", "3": "a7bc973c", "4": "d20c458e", "5": "b0ca95cb", "6": "9e41213a", "7": "92ac7b36", "8": "0c81e1ca"};
 function i3dSrc(n){const f='i3d-'+String(n).padStart(2,'0')+'.js?v='+(I3DV[n]||0);return /\/islands\/\d+(\/|\/index\.html)?$/.test(location.pathname)?'../'+f:/\/islands\//.test(location.pathname)?f:'islands/'+f}
 const i3dP={};function i3dLoad(n){if(i3dP[n])return i3dP[n];return i3dP[n]=new Promise(res=>{if(window.I3D&&window.I3D[n])return res();const s=document.createElement('script');s.src=i3dSrc(n);s.async=true;s.onload=()=>res();s.onerror=()=>res();document.head.appendChild(s)})}
 /* wraps an island so it plays in 3D when it can and falls back to its 2D game when it cannot */
@@ -887,8 +887,8 @@ function point(c,t,hz,sc=1){c.fillStyle='#04060c';c.beginPath();c.moveTo(-2400,h
   const lx=120*sc,ly=hz-30*sc;c.fillStyle='#0a0d18';c.beginPath();c.moveTo(lx-10*sc,ly);c.lineTo(lx-6*sc,ly-76*sc);c.lineTo(lx+6*sc,ly-76*sc);c.lineTo(lx+10*sc,ly);c.fill();c.fillRect(lx-9*sc,ly-88*sc,18*sc,12*sc);const an=t*.8;c.save();c.translate(lx,ly-82*sc);c.rotate(Math.sin(an)*.9-.2);const gr=c.createLinearGradient(0,0,-420*sc,0);gr.addColorStop(0,'rgba(255,240,190,.5)');gr.addColorStop(1,'rgba(255,240,190,0)');c.fillStyle=gr;c.beginPath();c.moveTo(0,0);c.lineTo(-420*sc,-34*sc);c.lineTo(-420*sc,34*sc);c.fill();c.restore();glow(c,lx,ly-82*sc,30*sc,'#fff0c0',1)}
 const demoA=sd=>{const a=[],b=[];for(let i=0;i<NC;i++){a.push(Math.round(cl(.25+nz(i*.21+sd)*.9)*100)/100);b.push(Math.round(cl(nz(i*.17+sd*2+9)*1.2-.2)*100)/100)}const p=[];for(let i=0;i<70;i++)p.push([Math.round(380*Math.sin(i*.19+sd)),Math.round(-190+120*Math.sin(i*.31+sd*2))]);return{a,b,p}};
 
-ISLES.push({n:'Aurora Point',c:'#7affd2',verb:'Conduct',lede:'Where the northern lights come down to touch the water. Tonight they follow your hand.',keep:'A living aurora, shaped by your hands.',
-  acts:[{t:'The First Curtain',h:'Follow the light across the sky. Where you conduct, the aurora rises.'},{t:'A Second Colour',h:'The light changes colour. Stay with it to raise the violet.'},{t:'The Storm',h:'Hold your hand steady inside the ring while the sky shakes.'},{t:'Crescendo',h:'Great sweeps, one to a bar. Give it everything.'}],
+ISLES.push({n:'Aurora Point',c:'#7affd2',verb:'Conduct',lede:'Where the northern lights come down to touch the water. Tonight they follow your hand.',keep:'Your living aurora, the curtains exactly as you raised them, mirrored in the black water.',
+  acts:[{t:'The First Curtain',h:'Follow the light across the sky. Where you conduct, the aurora rises.'},{t:'A Second Colour',h:'The star walks a triangle in time with the music. Land on each beat to raise the violet.'},{t:'The Storm',h:'The star shudders in the storm. Keep your finger inside the ring and the rose curtain holds.'},{t:'Crescendo',h:'Great sweeps, one to a bar. Give it everything.'}],
   pal:{sky:['#010208','#04101c','#0a2a34'],sea:['#082028','#02060a'],hz:300,stars:320,far:'#030a10',shim:'#7affd2'},mu:{root:59,bpm:90,minor:true},
   make(E){const en=[new Float32Array(NC),new Float32Array(NC)],path=[],trail=[];let inT=0,outT=0,tick=0,steady=0,phr=0,knock=2,gx=0,gy=-170,gc=0,shake=0,lastP=0,beat0=E.now(),lastBar=-1;const spb=60/90,mean=a=>{let s=0;for(let i=0;i<NC;i++)s+=a[i];return s/NC};
     return{act(n){inT=outT=0;if(n===3){beat0=E.now()+1.5;A.sync(1.5);lastBar=-1}},
@@ -919,6 +919,7 @@ ISLES.push({n:'Aurora Point',c:'#7affd2',verb:'Conduct',lede:'Where the northern
     c.save();c.translate(0,hz*2);c.scale(1,-1);c.beginPath();c.rect(0,hz,w,400);c.clip();curtain(c,10,w-10,430,470,GRN,t,1,.25,NC,rec.a);curtain(c,10,w-10,370,420,VIO,t*.9,4,.22,NC,rec.b);c.restore();
     c.strokeStyle='rgba(243,220,154,.5)';c.lineWidth=1.2;c.beginPath();rec.p.forEach((q,i)=>{const x=w/2+q[0]*.56,y=330+q[1]*.6;i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();rec.p.forEach((q,i)=>{if(i%4===0)glow(c,w/2+q[0]*.56,330+q[1]*.6,9+4*Math.sin(t*2+i),'#fff0c0',.8)});
     c.save();c.translate(w/2,0);point(c,t,hz,.72);c.restore()}});
+gl3d(ISLES[ISLES.length-1],8);
 })();
 
 /* ================= IX · THE FROZEN LAKE · skate ================= */
