@@ -398,7 +398,7 @@ function loop(ts){requestAnimationFrame(loop);const now=ts/1000;E.dt=cl(now-last
   P.hit=P.up=false}
 
 /* ---------- 3D islands: each ships its own bundle next to the pages, fetched only on that island ---------- */
-const I3DV={"1": "5e043260", "3": "a7bc973c", "4": "d20c458e", "5": "b0ca95cb", "6": "9e41213a", "7": "92ac7b36", "8": "0c81e1ca"};
+const I3DV={"1": "5e043260", "3": "a7bc973c", "4": "d20c458e", "5": "b0ca95cb", "6": "9e41213a", "7": "92ac7b36", "8": "0c81e1ca", "9": "325982f2"};
 function i3dSrc(n){const f='i3d-'+String(n).padStart(2,'0')+'.js?v='+(I3DV[n]||0);return /\/islands\/\d+(\/|\/index\.html)?$/.test(location.pathname)?'../'+f:/\/islands\//.test(location.pathname)?f:'islands/'+f}
 const i3dP={};function i3dLoad(n){if(i3dP[n])return i3dP[n];return i3dP[n]=new Promise(res=>{if(window.I3D&&window.I3D[n])return res();const s=document.createElement('script');s.src=i3dSrc(n);s.async=true;s.onload=()=>res();s.onerror=()=>res();document.head.appendChild(s)})}
 /* wraps an island so it plays in 3D when it can and falls back to its 2D game when it cannot */
@@ -929,8 +929,8 @@ function ice(c,rx,ry,t,seed){let gr=c.createRadialGradient(0,0,20,0,0,Math.max(r
 function cuts(c,p,t,w=1){if(p.length<2)return;c.lineJoin='round';c.lineCap='round';for(const[lw,col]of[[9*w,'rgba(120,200,255,.16)'],[3.4*w,'rgba(170,225,255,.5)'],[1.2*w,'rgba(255,255,255,.95)']]){c.strokeStyle=col;c.lineWidth=lw;c.beginPath();for(let i=0;i<p.length;i++){const q=p[i];(i&&!q[2])?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])}c.stroke()}}
 const demoP=sd=>{const o=[];for(let i=0;i<360;i++){const u=i/360*TAU*3,a=1+sd%3,b=2+sd%2;o.push([Math.round(430*Math.sin(a*u+sd)*(.55+.45*Math.cos(u*.33))),Math.round(280*Math.sin(b*u)*(.6+.4*Math.sin(u*.5+sd)))])}return o};
 
-ISLES.push({n:'The Frozen Lake',c:'#a9c8ff',verb:'Skate',lede:'A lake of black ice that rings like glass under every step. Whatever you cut into it stays.',keep:'The lines your blades cut, lit from under the ice.',
-  acts:[{t:'Glide',h:'The skater follows your hand. Glide through each lantern on the ice.'},{t:'Figures',h:'Trace the figure, mark by mark. An eight, then a spiral.'},{t:'Tricks',h:'Skate a tight full circle to spin. Tap at speed to leap. The shore is watching.'},{t:'The Free Skate',h:'Each mark lights on its beat. Meet it in time with the waltz.'}],
+ISLES.push({n:'The Frozen Lake',c:'#a9c8ff',verb:'Skate',lede:'A lake of black ice that rings like glass under every step. Whatever you cut into it stays.',keep:'Your whole skate, written into the lake in light and seen from above.',
+  acts:[{t:'Glide',h:'The skater follows your hand. Glide through each lantern on the ice.'},{t:'Figures',h:'Trace the figure, mark by mark. An eight, then a spiral, cut into the ice for good.'},{t:'Tricks',h:'Skate a tight full circle to spin. Tap at speed to leap. The shore is watching.'},{t:'The Free Skate',h:'Each mark lights on its beat. Meet it in time with the waltz.'}],
   pal:{sky:['#01030a','#060d20','#0e1c38'],sea:['#060d20','#01030a'],hz:null,stars:260,moon:[-360,-400,24]},mu:{root:64,bpm:96},
   make(E){let rx=560,ry=360,sx=0,sy=120,vx=0,vy=0,hd=0,turn=0,air=0,cool=0,tricks=0,crowd=0,lan=null,nl=0,wp=[],wi=0,fig=0,marks=[],b0=0,lifted=false;const path=[],tr=[],spb=60/96,fit=()=>{rx=Math.min(E.hw-46,640);ry=Math.min(E.hh-150,560);if(E.hw>E.hh)ry=Math.min(ry,E.hh-140)},
       place=()=>{const a=E.rnd()*TAU,r=.25+E.rnd()*.6;lan={x:Math.cos(a)*rx*r,y:20+Math.sin(a)*ry*r}},
@@ -961,6 +961,7 @@ ISLES.push({n:'The Frozen Lake',c:'#a9c8ff',verb:'Skate',lede:'A lake of black i
     c.save();c.translate(w/2,440);ice(c,300,350,t,rec.seed);for(let i=0;i<18;i++){const an=i/18*TAU,x=Math.cos(an)*346,y=Math.sin(an)*396;c.fillStyle='#050a12';c.beginPath();c.moveTo(x-13,y+14);c.lineTo(x,y-28);c.lineTo(x+13,y+14);c.fill();if(i%3===0)glow(c,x+16,y+4,34+6*Math.sin(t*3+i),'#ffb85a',.6)}
     glow(c,0,0,330,'#5ab0ff',.3+.08*Math.sin(t*1.3));const p=rec.p.map(q=>[(q[0]+ox)*sc,(q[1]+oy)*sc,q[2]]);cuts(c,p,t,1.15);const hi=Math.floor((t*.05%1)*(p.length-1));for(let k=0;k<26;k++){const q=p[Math.max(0,hi-k)];glow(c,q[0],q[1],(26-k)*.9+4,'#ffffff',(1-k/26)*.8)}
     rec.k.forEach((q,i)=>{const x=(q[0]+ox)*sc,y=(q[1]+oy)*sc;glow(c,x,y,22+6*Math.sin(t*2+i),meta.rank==='Gilded'?'#f3dc9a':'#dff0ff',.8);c.fillStyle='#fff';star5(c,x,y,6,t*.5+i,4,.3);c.fill()});E.snow(70,.3,.7,c,360,480,t);c.restore()}});
+gl3d(ISLES[ISLES.length-1],9);
 })();
 
 /* ================= X · EMBER ISLE · tend ================= */
