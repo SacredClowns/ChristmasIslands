@@ -46,7 +46,7 @@ export function makeStage(o = {}) {
   const skyU = { top: { value: new THREE.Color(o.skyTop || 0x020309) }, mid: { value: new THREE.Color(o.skyMid || 0x0a1236) }, hor: { value: new THREE.Color(o.skyHor || 0x1a2058) }, moon: { value: new THREE.Vector3(-.3, .25, -1).normalize() }, glow: { value: 0 }, mg: { value: o.moonGlow == null ? 1 : o.moonGlow }, glowC: { value: new THREE.Color(0x40ffb0) } };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
     vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'uniform vec3 top,mid,hor,moon,glowC;uniform float glow,mg;varying vec3 v;void main(){float h=v.y;vec3 c=mix(hor,mid,smoothstep(-.04,.28,h));c=mix(c,top,smoothstep(.28,.85,h));float m=max(0.,dot(v,moon));c+=vec3(.16,.15,.12)*pow(m,24.)+vec3(.05,.06,.1)*pow(m,4.)*mg;c+=glowC*glow*smoothstep(.0,.2,h)*smoothstep(.75,.25,h)*.35;gl_FragColor=vec4(c,1.);}' }));
+    fragmentShader: 'uniform vec3 top,mid,hor,moon,glowC;uniform float glow,mg;varying vec3 v;void main(){float h=v.y;vec3 c=mix(hor,mid,smoothstep(-.04,.28,h));c=mix(c,top,smoothstep(.28,.85,h));float m=max(0.,dot(v,moon));c+=(vec3(.16,.15,.12)*pow(m,24.)+vec3(.05,.06,.1)*pow(m,4.))*mg;c+=glowC*glow*smoothstep(.0,.2,h)*smoothstep(.75,.25,h)*.35;gl_FragColor=vec4(c,1.);}' }));
   sky.renderOrder = -10; scene.add(sky);
   /* twinkling stars */
   const stars = (() => { const r = rng(77), n = o.stars || 2400, pos = new Float32Array(n * 3), ph = new Float32Array(n), sz = new Float32Array(n);
