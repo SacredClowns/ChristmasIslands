@@ -398,7 +398,7 @@ function loop(ts){requestAnimationFrame(loop);const now=ts/1000;E.dt=cl(now-last
   P.hit=P.up=false}
 
 /* ---------- 3D islands: each ships its own bundle next to the pages, fetched only on that island ---------- */
-const I3DV={"1": "5e043260", "3": "a7bc973c", "4": "d20c458e", "5": "b0ca95cb", "6": "9e41213a", "7": "92ac7b36", "8": "0c81e1ca", "9": "325982f2", "10": "25ebf82b", "11": "3431893f"};
+const I3DV={"1": "5e043260", "3": "a7bc973c", "4": "d20c458e", "5": "b0ca95cb", "6": "9e41213a", "7": "92ac7b36", "8": "0c81e1ca", "9": "325982f2", "10": "25ebf82b", "11": "3431893f", "12": "3ff230a5"};
 function i3dSrc(n){const f='i3d-'+String(n).padStart(2,'0')+'.js?v='+(I3DV[n]||0);return /\/islands\/\d+(\/|\/index\.html)?$/.test(location.pathname)?'../'+f:/\/islands\//.test(location.pathname)?f:'islands/'+f}
 const i3dP={};function i3dLoad(n){if(i3dP[n])return i3dP[n];return i3dP[n]=new Promise(res=>{if(window.I3D&&window.I3D[n])return res();const s=document.createElement('script');s.src=i3dSrc(n);s.async=true;s.onload=()=>res();s.onerror=()=>res();document.head.appendChild(s)})}
 /* wraps an island so it plays in 3D when it can and falls back to its 2D game when it cannot */
@@ -1083,8 +1083,8 @@ function seg(a,b,c,d){const x=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]
 const demoC=r=>{const st=[];let tries=0;while(st.length<12&&tries++<900){const p=[Math.round((r()*2-1)*420),Math.round(-390+r()*440)];if(st.every(q=>Math.hypot(q[0]-p[0],q[1]-p[1])>112))st.push(p)}while(st.length<12)st.push([Math.round((r()*2-1)*400),Math.round(-380+r()*420)]);
   const ln=[],ord=st.map((p,i)=>i).sort((a,b)=>st[a][0]-st[b][0]);for(let i=1;i<12;i++)ln.push([ord[i-1],ord[i]]);return{st,ln}};
 
-ISLES.push({n:'The Star Mooring',c:'#fff1a8',verb:'Link',lede:"Christmas Eve. The ferry's last stop, where the star is finally hung. Every island you hold lights the way.",keep:'Your constellation, brighter with every island you hold.',
-  acts:[{t:'Find the Stars',h:'Sweep your glass across the dark. Rest on a star to catch it.'},{t:'Link Them',h:'Drag from star to star until all twelve are joined. Lines may not cross.'},{t:'Guide the Ferry',h:'Tap each star as the ferry nears it, to drop its light on the water.'},{t:'Moor the Star',h:'Hold to haul the star down. Let go as it swings over the mast. Three knots.'}],
+ISLES.push({n:'The Star Mooring',c:'#fff1a8',verb:'Link',lede:"Christmas Eve. The ferry's last stop, where the star is finally hung. Every island you hold lights the way.",keep:'Your constellation over the moored ferry, the Star at its mast, every island you hold burning in its own colour.',
+  acts:[{t:'Find the Stars',h:'Sweep your glass across the dark. Rest on a star to catch it.'},{t:'Link Them',h:'Drag from star to star until all twelve are joined. Lines may not cross.'},{t:'Guide the Ferry',h:'Tap as each star\'s ring closes to drop its light on the water and lead the ferry in.'},{t:'Moor the Star',h:'Hold to haul the star down. Let go as it swings over the mast. Three knots.'}],
   pal:{sky:['#010208','#060a24','#141a48'],sea:['#0a1034','#02030a'],hz:HZ,stars:150,far:'#05071c',shim:'#fff1a8'},mu:{root:62,bpm:84},
   make(E){const D=demoC(E.rnd),st=D.st.map(p=>({x:p[0],y:p[1],got:0,dw:0,lit:0,fl:0})),ln=[];let from=-1,fx=-560,order=[],oi=0,haul=0,knots=0,sw=0,swA=1,held=E.held().length,cross=0,hintT=3;
     const comps=()=>{const p=st.map((s,i)=>i),f=i=>p[i]===i?i:(p[i]=f(p[i]));ln.forEach(l=>{p[f(l[0])]=f(l[1])});return new Set(st.map((s,i)=>f(i))).size},near=(x,y,r=54)=>{let b=-1,bd=r;st.forEach((s,i)=>{const d=Math.hypot(x-s.x,y-s.y);if(d<bd){bd=d;b=i}});return b};
@@ -1121,6 +1121,7 @@ ISLES.push({n:'The Star Mooring',c:'#fff1a8',verb:'Link',lede:"Christmas Eve. Th
     const sx=w/2+42,sy=250+Math.sin(t*.9)*5;glow(c,sx,sy,170+held*8,'#fff1a8',.6);glow(c,sx,sy,56,'#ffffff',1);c.fillStyle='#fffbe8';star5(c,sx,sy,34,Math.sin(t*.5)*.1,meta.rank==='Gilded'?8:5,.42);c.fill();c.strokeStyle='rgba(243,220,154,.7)';c.lineWidth=1.5;c.beginPath();c.moveTo(sx,sy+30);c.lineTo(sx,hz-60);c.stroke();
     for(let i=0;i<26;i++){c.fillStyle='rgba(255,241,168,'+(.34*(1-i/26))+')';c.fillRect(sx-(16+i*5)+Math.sin(t+i)*5,hz+8+i*7,32+i*10,1.6)}ferry(c,w/2,hz+84,.7,t,1);
     c.font='600 12px Cinzel,serif';c.textAlign='center';c.fillStyle='rgba(243,220,154,.8)';try{c.letterSpacing='3px'}catch(e){}c.fillText(held+' OF 12 ISLANDS HELD',w/2,64);try{c.letterSpacing='0px'}catch(e){}}});
+gl3d(ISLES[ISLES.length-1],12);
 })();
 
 /* ---------- boot ---------- */
