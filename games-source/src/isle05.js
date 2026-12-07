@@ -16,8 +16,8 @@ function ornament(c,x,y,sc,o,rot,hot,t,gilt){const R=k=>Math.max(6,o.r[cl(Math.r
   if(o.n>20||gilt!=null){const cw=Math.max(18,R(0)+6)*1,cy2=top-nk;gr=c.createLinearGradient(x-cw,0,x+cw,0);gr.addColorStop(0,'#6b5119');gr.addColorStop(.5,'#fff0c0');gr.addColorStop(1,'#6b5119');c.fillStyle=gr;rr(c,x-cw,cy2-16*sc,cw*2,22*sc,5*sc);c.fill();c.strokeStyle='#d4af5a';c.lineWidth=3*sc;c.beginPath();c.arc(x,cy2-26*sc,11*sc,0,TAU);c.stroke()}}
 const demoO=r=>{const a=.25+r()*.25,b=3+r()*4,p=r()*6,R=[];for(let k=0;k<M;k++){const u=k/(M-1);R.push(Math.round(14+150*Math.pow(Math.sin(Math.PI*Math.pow(u,.5+a)),.8)*(1+.13*Math.sin(u*b*2+p))))}const B=[];for(let i=0;i<6;i++)B.push([6+i*5+Math.floor(r()*3),1.5+r()*2.5,Math.floor(r()*5)]);const F=[];for(let i=0;i<26;i++)F.push([4+Math.floor(r()*32),Math.round(r()*628)/100]);return{r:R,b:B,f:F,n:80}};
 
-ISLES.push({n:"Glassblower's Cove",c:'#9fffe8',verb:'Blow',lede:'Ornaments are born in the furnace light. Blow one and hang it in the window.',keep:'A one-of-one glass ornament, turning on its thread.',
-  acts:[{t:'The Gather',h:'Hold in the fire and circle the glass to gather it evenly.'},{t:'Blow and Shape',h:'Hold to blow. The glass swells at the height of your hand. Too thin and it sags.'},{t:'Colour',h:'Tap a pot, then swipe across the glass to lay a band. Tap the glass for gold leaf.'},{t:'Cap and Hang',h:'Draw the neck up to the mark and let go. Then turn it slowly while it cools.'}],
+ISLES.push({n:"Glassblower's Cove",c:'#9fffe8',verb:'Blow',lede:'Ornaments are born in the furnace light. Blow one and hang it in the window.',keep:'A one-of-one glass ornament you blew yourself, turning on its thread in the window over the cove.',
+  acts:[{t:'The Gather',h:'Hold in the fire and circle the glass to gather it evenly.'},{t:'Blow and Shape',h:'Hold to blow. The glass swells at the height of your hand. Too thin and it sags.'},{t:'Colour',h:'Tap a pot, then swipe across the glass to lay a band. Tap the glass for gold leaf.'},{t:'Cap and Hang',h:'Drag the glass down to stretch its neck to the gold mark, then turn it slowly while it cools.'}],
   pal:{sky:['#02050c','#062030','#0e4a50'],sea:['#0a3a44','#02080c'],hz:120,moon:[330,-330,26],moonc:'#e8fff8',far:'#041820',shim:'#9fffe8'},mu:{root:60,bpm:84},
   make(E){const o={r:new Array(M).fill(8),b:[],f:[],n:0},Y0=30;let hot=1,turn=0,la=null,spin=0,rot=0,thin=0,v0=0,pot=0,side=0,moved=0,neckOn=false,neckY=0,step=0,cool=0,g0=0;
     const kAt=y=>cl((y-(Y0-HT/2))/HT*(M-1),0,M-1),vol=()=>o.r.reduce((a,b)=>a+b,0),pots=[-195,-65,65,195],
@@ -53,4 +53,5 @@ ISLES.push({n:"Glassblower's Cove",c:'#9fffe8',verb:'Blow',lede:'Ornaments are b
     glow(c,w/2,900,460,'#ff8a3a',.28);glow(c,w/2,400,360,'#9fffe8',.2);const mx=Math.max.apply(0,rec.r),sc=Math.min(1.25,230/Math.max(60,mx)),oy=440,top=oy-HT*sc/2-rec.n*sc;c.strokeStyle='rgba(243,220,154,.7)';c.lineWidth=1.5;c.beginPath();c.moveTo(w/2,top-30*sc);c.lineTo(w/2,22);c.stroke();
     c.save();c.translate(w/2,60);c.rotate(Math.sin(t*.6)*.03);c.translate(-w/2,-60);ornament(c,w/2,oy,sc,rec,t*.7,0,t,meta.rank==='Gilded');c.restore();
     glow(c,w/2,800,170,'#9fffe8',.3)}});
+gl3d(ISLES[ISLES.length-1],5);
 })();
