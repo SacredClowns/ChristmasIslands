@@ -398,7 +398,7 @@ function loop(ts){requestAnimationFrame(loop);const now=ts/1000;E.dt=cl(now-last
   P.hit=P.up=false}
 
 /* ---------- 3D islands: each ships its own bundle next to the pages, fetched only on that island ---------- */
-const I3DV={"1": "5e043260", "3": "a7bc973c", "4": "d20c458e", "5": "b0ca95cb", "6": "9e41213a", "7": "92ac7b36", "8": "0c81e1ca", "9": "325982f2"};
+const I3DV={"1": "5e043260", "3": "a7bc973c", "4": "d20c458e", "5": "b0ca95cb", "6": "9e41213a", "7": "92ac7b36", "8": "0c81e1ca", "9": "325982f2", "10": "25ebf82b"};
 function i3dSrc(n){const f='i3d-'+String(n).padStart(2,'0')+'.js?v='+(I3DV[n]||0);return /\/islands\/\d+(\/|\/index\.html)?$/.test(location.pathname)?'../'+f:/\/islands\//.test(location.pathname)?f:'islands/'+f}
 const i3dP={};function i3dLoad(n){if(i3dP[n])return i3dP[n];return i3dP[n]=new Promise(res=>{if(window.I3D&&window.I3D[n])return res();const s=document.createElement('script');s.src=i3dSrc(n);s.async=true;s.onload=()=>res();s.onerror=()=>res();document.head.appendChild(s)})}
 /* wraps an island so it plays in 3D when it can and falls back to its 2D game when it cannot */
@@ -972,8 +972,8 @@ function stones(c,x,y,sc,n=12){for(let i=0;i<n;i++){const a=i/n*TAU+.2,sx=x+Math
 function log(c,x,y,a,sc=1,hot=0){c.save();c.translate(x,y);c.rotate(a);c.fillStyle='#3a2414';rr(c,-36*sc,-9*sc,72*sc,18*sc,8*sc);c.fill();c.fillStyle='#5a3a20';rr(c,-36*sc,-9*sc,72*sc,7*sc,5*sc);c.fill();c.fillStyle='#caa070';c.beginPath();c.ellipse(36*sc,0,5*sc,9*sc,0,0,TAU);c.fill();c.restore();if(hot)glow(c,x,y,50*sc,'#ff7a2a',hot)}
 const demoR=r=>{const h=[];for(let i=0;i<70;i++)h.push(Math.round(cl(.2+.7*nz(i*.19+r()*.01+3)+(i>50?.2:0))*100)/100);const co=[];for(let i=0;i<14;i++)co.push(Math.round(r()*628)/100);return{h,co,bl:22,lg:8}};
 
-ISLES.push({n:'Ember Isle',c:'#ff6a3a',verb:'Tend',lede:'A hearth the size of a bay. Keep the fire through the longest night and the ferry can find its way.',keep:"The hearth's last coals at dawn.",
-  acts:[{t:'Driftwood',h:'Drag the driftwood to the hearth before the surf takes it back.'},{t:'Kindle',h:'Swipe fast across the hearth to strike sparks. Then hold to blow, and keep your breath in the gold.'},{t:'The Storm',h:'Your hand is the windbreak. Stand between the gusts and the flame. Tap wood to feed it.'},{t:'Dawn',h:'The storm is spent. Sweep the scattered coals back into the hearth.'}],
+ISLES.push({n:'Ember Isle',c:'#ff6a3a',verb:'Tend',lede:'A hearth the size of a bay. Keep the fire through the longest night and the ferry can find its way.',keep:"Your hearth at dawn with the ferry coming in, its flame tinted by the driftwood you saved.",
+  acts:[{t:'Driftwood',h:'Drag the driftwood to the hearth before the surf takes it back.'},{t:'Kindle',h:'Swipe fast across the hearth to strike sparks. Then hold to blow, and keep your breath in the gold.'},{t:'The Storm',h:'Your hand is the windbreak. Put your finger on the side each gust comes from. Tap wood to feed the flame.'},{t:'Dawn',h:'The storm is spent. Sweep the scattered coals back into the hearth.'}],
   pal:{sky:['#040308','#1a0c14','#3a1418'],sea:['#1c0c12','#040306'],hz:-90,stars:200,far:'#0c060a',shim:'#ff9a6a'},mu:{root:57,bpm:86,minor:true},
   make(E){let heat=0,spark=0,breath=0,carry=-1,stack=0,wave=0,sh=0,shA=0,gusts=[],gT=1,fuel=[],fT=4,surv=0,coals=[],banked=0,cT=.5,hT=0,blocks=0,lit=false,warn=0;const logs=[],hist=[],co=[];
     const spawnLog=i=>{const a=Math.PI*(.08+E.rnd()*.84),r=260+E.rnd()*150,side=E.rnd()<.5?-1:1;logs[i]={x:Math.cos(a)*r*side*-1,y:HY+60+Math.sin(a)*r*.45,a:E.rnd()*3,st:0}};
@@ -1015,6 +1015,7 @@ ISLES.push({n:'Ember Isle',c:'#ff6a3a',verb:'Tend',lede:'A hearth the size of a 
     const hx=w/2,hy=660,n=rec.h.length;c.strokeStyle='rgba(220,200,210,.35)';c.lineWidth=7;c.lineCap='round';c.beginPath();for(let i=0;i<n;i++){const u=i/(n-1),y=hy-60-u*520,x=hx+(rec.h[i]-.5)*120*u+Math.sin(u*9+t*.6)*18*u;i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();c.lineWidth=2;c.strokeStyle='rgba(255,230,220,.4)';c.stroke();
     glow(c,hx,hy,330,'#ff6a2a',.3);stones(c,hx,hy,2.1,14);rec.co.forEach((an,i)=>{const rr2=(18+hsh(i+rec.seed%17)*120),x=hx+Math.cos(an)*rr2*1.25,y=hy+Math.sin(an)*rr2*.42+10,p=.55+.45*Math.sin(t*(1.2+hsh(i)*1.6)+i*2);c.fillStyle='#2a0c06';c.beginPath();c.ellipse(x,y,17,11,hsh(i)*2,0,TAU);c.fill();glow(c,x,y,46*p+16,'#ff4a12',.85);glow(c,x,y,12+8*p,meta.rank==='Gilded'?'#fff0b0':'#ffb060',1)});
     fire(c,hx,hy,.16+.06*Math.sin(t*2),t,1.3);for(let i=0;i<12;i++){const u=(hsh(i)+t*.05*(1+hsh(i+2)))%1;glow(c,hx+(hsh(i+5)-.5)*260*u,hy-u*460,4+hsh(i)*4,'#ffb060',(1-u)*.8)}}});
+gl3d(ISLES[ISLES.length-1],10);
 })();
 
 /* ================= XI · CHIMNEY ROW · deliver ================= */
