@@ -589,7 +589,7 @@ function loop(ts){requestAnimationFrame(loop);const now=ts/1000;E.dt=cl(now-last
   P.hit=P.up=false}
 
 /* ---------- 3D islands: each ships its own bundle next to the pages, fetched only on that island ---------- */
-const I3DV={"1": "5e043260", "3": "a7bc973c", "4": "d20c458e", "5": "b0ca95cb", "6": "9e41213a", "7": "92ac7b36", "8": "0c81e1ca", "9": "325982f2", "10": "25ebf82b", "11": "3431893f", "12": "3ff230a5"};
+const I3DV={"1": "5e043260", "3": "ef9a41d2", "4": "d20c458e", "5": "b0ca95cb", "6": "9e41213a", "7": "92ac7b36", "8": "0c81e1ca", "9": "325982f2", "10": "25ebf82b", "11": "3431893f", "12": "3ff230a5"};
 function i3dSrc(n){const f='i3d-'+String(n).padStart(2,'0')+'.js?v='+(I3DV[n]||0);return /\/islands\/\d+(\/|\/index\.html)?$/.test(location.pathname)?'../'+f:/\/islands\//.test(location.pathname)?f:'islands/'+f}
 const i3dP={};function i3dLoad(n){if(i3dP[n])return i3dP[n];return i3dP[n]=new Promise(res=>{if(window.I3D&&window.I3D[n])return res();const s=document.createElement('script');s.src=i3dSrc(n);s.async=true;s.onload=()=>res();s.onerror=()=>res();document.head.appendChild(s)})}
 /* wraps an island so it plays in 3D when it can and falls back to its 2D game when it cannot */
