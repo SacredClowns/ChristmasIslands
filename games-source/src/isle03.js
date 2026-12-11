@@ -7,8 +7,8 @@ function lantern(c,x,y,s,heat,t){const fl=.85+.15*Math.sin(t*11)+.1*Math.sin(t*2
   c.fillStyle='#3a1a08';c.fillRect(x-s*.44,y-s*.86,s*.88,s*.12);c.fillRect(x-s*.36,y+s*.74,s*.72,s*.1);glow(c,x,y+s*.2,s*.7,'#ffffff',.8*fl)}
 const demoP=sd=>{const F=fjord(sd),o=[];for(let i=0;i<200;i++){const y=i*70;o.push(Math.round(F.mid(y)+Math.sin(i*.21+sd)*70))}return o};
 
-ISLES.push({n:'Lantern Reach',c:'#ff9f5a',verb:'Steer',lede:'Paper lanterns climb the cliffs, each one carrying a passenger\'s wish. This one is yours.',keep:'Your flight as a ribbon of light over the cliffs.',
-  acts:[{t:'Drift',h:'Move to steer. Hold to burn hotter and rise. Gather embers for oil.'},{t:'The Beacons',h:'Fly close to each beacon on the cliffs to light it.'},{t:'The Squall',h:'Ice is falling and the wind is up. Keep your flame.'},{t:'Above the Clouds',h:'The cliffs fall away. Gather the stars.'}],
+ISLES.push({n:'Lantern Reach',c:'#ff9f5a',verb:'Steer',lede:'Paper lanterns climb the cliffs, each one carrying a passenger\'s wish. This one is yours.',keep:'Your flight as a ribbon of light down the fjord, with your beacons burning and your flock above.',
+  acts:[{t:'Drift',h:'Your lantern follows your finger. Fly through the rings of warm air.'},{t:'The Beacons',h:'Brush past each beacon on the cliffs to light it. Light nine.'},{t:'The Squall',h:'Dodge the falling ice. Catch embers to keep your flame.'},{t:'The Ascent',h:'Relight twelve lost lanterns, then lead them up through the clouds.'}],
   pal:{sky:['#01020a','#0a1030','#2a1e48'],sea:['#0a1030','#03050f'],hz:null,stars:300,moon:[310,-360,26]},mu:{root:57,bpm:88,minor:true},
   make(E){const F=fjord(E.seed),path=[];let lx=0,alt=0,oil=.8,heat=0,a0=0,goal=3400,em=[],bc=[],ice=[],st=[],hurt=0,wind=0,open=0,nextEm=300,nextIce=0,lit=0,lastS=0,stars=0,vy=95;const LY=190,sy=wy=>LY-(wy-alt);
     return{act(n){a0=alt;if(n===0)goal=3300;if(n===1){bc=[];for(let i=0;i<9;i++){const wy=alt+700+i*430,left=i%2===0;bc.push({wy,left,on:0,done:0})}}if(n===2){goal=3600;ice=[]}if(n===3){st=[];for(let i=0;i<16;i++)st.push({wy:alt+800+i*250,x:Math.sin(i*.9+E.seed%7)*300,done:0})}},
@@ -48,5 +48,6 @@ ISLES.push({n:'Lantern Reach',c:'#ff9f5a',verb:'Steer',lede:'Paper lanterns clim
     const head=(t*.06)%1;for(let pass=0;pass<2;pass++){c.strokeStyle=pass?'#fff2cc':'rgba(255,150,70,.55)';c.lineWidth=pass?2:9;c.lineJoin='round';c.lineCap='round';c.beginPath();for(let i=0;i<n;i++){const x=X(p[i]),y=Y(i);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}
     for(let i=0;i<n;i+=3){const u=i/n,d=((head-u)%1+1)%1;glow(c,X(p[i]),Y(i),10+Math.exp(-d*9)*34,'#ffb060',.35+Math.exp(-d*9)*.6)}
     for(let i=0;i<Math.min(16,rec.s);i++){const a=i*2.4,rr2=30+i*9;glow(c,X(p[n-1])+Math.cos(a)*rr2,Y(n-1)-20+Math.sin(a)*rr2*.5,12,'#fff6d8',.8)}
-    const hi=Math.min(n-1,Math.floor(head*n));lantern(c,X(p[hi]),Y(hi),meta.rank==='Gilded'?17:14,.6,t);glow(c,w/2,860,300,'#ff9f5a',.18)}});
+    const hi=Math.min(n-1,Math.floor(head*n));lantern(c,X(p[hi]),Y(hi),/Gilded|Starlit/.test(meta.rank)?17:14,.6,t);glow(c,w/2,860,300,'#ff9f5a',.18)}});
+gl3d(ISLES[ISLES.length-1],3);
 })();

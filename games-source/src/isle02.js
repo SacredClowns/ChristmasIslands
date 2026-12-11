@@ -58,7 +58,7 @@ ISLES.push({n:'Bell Tower Isle',c:'#ffd27a',verb:'Play',lede:'Tonight the bell t
   title(rec,r){const R=bellRec(rec),s=R.s,A1=['Midnight','Lantern','Gilded','Starlit','Harbor','Belfry','Snowfall','Candlelit','Northern','Silver','Ember','Winterlight'],B1=['Encore','Peal','Carillon','Sessions','Revival','Anthem','Overture','Serenade','Vigil','Chorus'];
     const a=pick(r,A1),b=pick(r,B1),k=Math.floor(r()*5);if(s.acc>=.97&&s.streak>=120)return'The '+a+' '+b+', Unbroken';
     return k===0?'The '+a+' '+b:k===1?a+' '+b+', Live':k===2?b+' for the '+pick(r,['Harbor','Tower','Lanterns','North Star','Whole Sea']):k===3?'Live at the '+a+' Belfry':'Four Carols Loud · '+a},
-  piece(c,w,h,rec,t,meta){const R=bellRec(rec),s=R.s,cx=w/2,cy=404,RR=262,rank=meta.rank,gold=rank==='Gilded',silver=rank==='Silver',spin=t*.32,LC=['#ff4d6a','#ffc94a','#46e08a','#5cc8ff'];
+  piece(c,w,h,rec,t,meta){const R=bellRec(rec),s=R.s,cx=w/2,cy=404,RR=262,rank=meta.rank,gold=rank==='Gilded'||rank==='Starlit',silver=rank==='Silver',spin=t*.32,LC=['#ff4d6a','#ffc94a','#46e08a','#5cc8ff'];
     pSky(c,w,h,this.pal,rec.seed,t,h,{stars:130});
     c.globalCompositeOperation='lighter';for(let i=0;i<5;i++){const x=w*(.1+i*.2),a=.05+.03*Math.sin(t*.7+i*1.7);const gr=c.createLinearGradient(x,0,cx,cy);gr.addColorStop(0,'rgba(255,220,150,'+a+')');gr.addColorStop(1,'rgba(255,220,150,0)');c.fillStyle=gr;c.beginPath();c.moveTo(x-30,0);c.lineTo(x+30,0);c.lineTo(cx+90,cy);c.lineTo(cx-90,cy);c.fill()}c.globalCompositeOperation='source-over';
     c.strokeStyle='#0a0c20';c.lineWidth=60;c.beginPath();c.moveTo(14,h+40);c.lineTo(14,300);c.quadraticCurveTo(14,14,cx,14);c.quadraticCurveTo(w-14,14,w-14,300);c.lineTo(w-14,h+40);c.stroke();
