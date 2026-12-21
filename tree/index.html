@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The KiSS Tree · a neon white Christmas under the northern lights</title>
+<meta name="description" content="A white Christmas tree under the aurora, dressed in neon and silver, with a gold or silver framed ornament for every project that said yes. Hang an NFT from your wallet and share it.">
+<meta property="og:title" content="The KiSS Tree 💋🎄">
+<meta property="og:description" content="A neon white Christmas under the northern lights. Every ornament is a project. Hang yours.">
+<meta property="og:image" content="https://christmasislands.co/tree/og.jpg">
+<meta property="og:url" content="https://christmasislands.co/tree/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0c0522">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Neonderthaw&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#ff3cac;--pink2:#ff9ad5;--cyan:#2ee6ff;--violet:#9a5bff;--ink:#0c0522;--gold:#f3cf7a;--silver:#e9edf6;--glass:rgba(22,10,52,.58)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--ink);color:#fff;font-family:Fredoka,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button,a{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.neon{font-family:Neonderthaw,cursive;font-weight:400;color:#fff;text-shadow:0 0 6px #fff,0 0 14px var(--pink),0 0 30px var(--pink),0 0 60px rgba(255,60,172,.6)}
+/* top bar */
+#top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;z-index:20;pointer-events:none}
+#top>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:600;font-size:14px;letter-spacing:.04em;padding:8px 12px;border-radius:999px;background:rgba(12,5,34,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(243,207,122,.35);color:var(--gold)}
+.brand svg{width:16px;height:16px}
+#mute{width:40px;height:40px;border-radius:50%;background:rgba(12,5,34,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.2);display:grid;place-items:center}
+#mute svg{width:18px;height:18px}#mute .mx{display:none}#mute.off .mx{display:block}#mute.off .w{display:none}
+/* intro */
+#intro{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 22px calc(56px + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(180deg,rgba(12,5,34,0) 40%,rgba(12,5,34,.75));transition:opacity 1.2s,visibility 1.2s;opacity:0}
+body.ready #intro{opacity:1}
+#intro.gone{opacity:0!important;visibility:hidden}
+#intro .kick{font-size:13px;letter-spacing:.32em;text-transform:uppercase;color:var(--pink2);margin-bottom:6px}
+#intro h1{font-size:clamp(68px,17vw,132px);line-height:.95;margin-bottom:10px}
+#intro p{max-width:30em;font-size:16px;line-height:1.5;color:rgba(255,255,255,.86);margin-bottom:22px}
+#light{position:relative;padding:16px 34px;border-radius:999px;font-weight:700;font-size:18px;letter-spacing:.03em;background:linear-gradient(100deg,#ff3cac,#b05bff 50%,#2ee6ff);box-shadow:0 0 0 2px rgba(255,255,255,.65) inset,0 0 26px rgba(255,60,172,.75),0 0 60px rgba(46,230,255,.35);animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 0 2px rgba(255,255,255,.8) inset,0 0 40px rgba(255,60,172,.95),0 0 90px rgba(46,230,255,.5)}}
+#intro small{display:block;margin-top:14px;font-size:12px;color:rgba(255,255,255,.55)}
+/* explore UI */
+.ui{opacity:0;visibility:hidden;transition:opacity .9s .2s,visibility .9s .2s}
+body.lit .ui{opacity:1;visibility:visible}
+#title{position:fixed;left:0;right:0;top:calc(58px + env(safe-area-inset-top));text-align:center;z-index:5;pointer-events:none}
+#title h2{font-size:clamp(44px,11vw,76px);line-height:1}
+#title div{font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:rgba(255,255,255,.7);margin-top:2px}
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:0 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(12,5,34,0),rgba(12,5,34,.7) 40%)}
+#dockHead{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 6px;gap:10px}
+#dockHead b{font-weight:600;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.8)}
+#hangBtn{padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;background:linear-gradient(100deg,#ff3cac,#b05bff);box-shadow:0 0 18px rgba(255,60,172,.6),0 0 0 1.5px rgba(255,255,255,.6) inset;white-space:nowrap}
+#rail{display:flex;gap:10px;overflow-x:auto;padding:6px 16px 8px;scroll-snap-type:x mandatory;scrollbar-width:none}
+#rail::-webkit-scrollbar{display:none}
+.card{flex:0 0 auto;width:96px;scroll-snap-align:center;text-align:center;padding:0;transition:transform .25s}
+.card .ph{display:block;width:96px;height:120px;border-radius:12px;padding:4px;margin-bottom:6px}
+.ph.gold{background:linear-gradient(135deg,#fff3c8,#d9a640 40%,#fbe3a0 60%,#b5852d)}
+.ph.silver{background:linear-gradient(135deg,#ffffff,#aab3c6 40%,#f4f6fb 60%,#8d97ab)}
+.card img,.ph img{width:100%;height:100%;object-fit:cover;border-radius:9px;display:block}
+.card b{display:block;font-size:12.5px;font-weight:600;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card i{display:block;font-style:normal;font-size:11px;color:rgba(255,255,255,.6)}
+.card.sel{transform:translateY(-6px)}
+.card.sel .ph{box-shadow:0 0 0 2px #fff,0 0 22px var(--pink)}
+.card.mine .ph{animation:breathe2 2s ease-in-out infinite}
+@keyframes breathe2{50%{box-shadow:0 0 18px var(--pink)}}
+#ciChip{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 16px 0;padding:9px 14px;border-radius:14px;text-decoration:none;font-size:13px;color:var(--gold);background:rgba(243,207,122,.08);border:1px solid rgba(243,207,122,.28)}
+#ciChip b{font-weight:600}
+/* ornament panel */
+.sheet{position:fixed;z-index:30;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translate(-50%,calc(100% + 40px));width:min(440px,calc(100% - 20px));border-radius:22px;padding:16px;background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.18);box-shadow:0 20px 60px rgba(0,0,0,.5),0 0 0 1px rgba(255,60,172,.15) inset;transition:transform .5s cubic-bezier(.2,.9,.25,1.05)}
+.sheet.on{transform:translate(-50%,0)}
+.sheet::before{content:"";position:absolute;inset:-1px;border-radius:22px;padding:1px;background:linear-gradient(120deg,var(--pink),var(--violet),var(--cyan));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.7;pointer-events:none}
+#panel .row{display:flex;gap:14px;align-items:center}
+#panel .ph{flex:0 0 auto;width:78px;height:98px;border-radius:12px;padding:4px}
+#pKicker{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--pink2)}
+#pName{font-size:24px;font-weight:700;line-height:1.1;margin:2px 0}
+#pBy{font-size:14px;color:rgba(255,255,255,.75)}
+#pBlurb{font-size:14px;line-height:1.45;color:rgba(255,255,255,.82);margin:12px 0 14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.b{flex:1 1 auto;padding:12px 14px;border-radius:14px;font-weight:600;font-size:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);text-align:center;text-decoration:none}
+.b.hot{background:linear-gradient(100deg,#ff3cac,#b05bff);border:0;box-shadow:0 0 18px rgba(255,60,172,.5)}
+.b.goldb{background:linear-gradient(100deg,#f7dc93,#c9973a);color:#2a1a00;border:0}
+.x{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.1);font-size:18px;line-height:34px}
+/* hang drawer */
+#drawer{top:auto;max-height:min(80vh,640px);display:flex;flex-direction:column}
+#drawer h3{font-size:38px;line-height:1.05;margin:2px 40px 6px 0}
+#drawer .sub{font-size:14px;color:rgba(255,255,255,.78);line-height:1.45;margin-bottom:12px}
+.st{display:none}
+#drawer[data-step="connect"] .st.connect,#drawer[data-step="pick"] .st.pick{display:block}
+.addr{display:flex;gap:8px;margin:10px 0}
+.addr input{flex:1;min-width:0;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.2);color:#fff;font:inherit;font-size:14px}
+.or{font-size:12px;color:rgba(255,255,255,.55);text-align:center;margin:6px 0}
+.up{display:block;text-align:center;padding:12px;border-radius:12px;border:1px dashed rgba(255,255,255,.35);font-size:14px;cursor:pointer}
+.up input{display:none}
+#dGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;overflow:auto;max-height:36vh;padding:2px}
+.nft{border-radius:12px;overflow:hidden;background:rgba(0,0,0,.3);border:2px solid transparent;text-align:left}
+.nft img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.nft span{display:block;font-size:11px;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nft.sel{border-color:#fff;box-shadow:0 0 16px var(--pink)}
+.metals{display:flex;gap:8px;margin:12px 0}
+.metals button{flex:1;padding:10px;border-radius:12px;font-weight:600;font-size:14px;border:2px solid transparent}
+.metals [data-metal=gold]{background:linear-gradient(100deg,#fff1c4,#d6a443,#fbe3a0);color:#3a2600}
+.metals [data-metal=silver]{background:linear-gradient(100deg,#fff,#b6bfd0,#f4f6fb);color:#1f2433}
+.metals .sel{border-color:#fff;box-shadow:0 0 14px var(--pink)}
+#dMsg{font-size:13px;color:rgba(255,255,255,.75);min-height:1.2em;margin:6px 0}
+#dHang:disabled{opacity:.45}
+#dMore{margin-top:8px;width:100%}
+/* postcard */
+#post{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;background:rgba(8,3,22,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+#post.on{opacity:1;visibility:visible}
+#postImg{max-width:min(420px,100%);max-height:62vh;border-radius:16px;box-shadow:0 0 0 2px rgba(255,255,255,.5),0 0 40px rgba(255,60,172,.5)}
+#post .btns{width:min(420px,100%)}
+#toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translate(-50%,-20px);z-index:50;padding:10px 18px;border-radius:999px;background:rgba(12,5,34,.8);border:1px solid rgba(255,255,255,.25);font-size:14px;opacity:0;transition:.35s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#hint{position:fixed;left:50%;top:46%;transform:translateX(-50%);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.6);pointer-events:none;z-index:4;animation:fade 6s 1.5s forwards;opacity:0}
+@keyframes fade{10%,70%{opacity:1}100%{opacity:0}}
+#nogl[hidden]{display:none}#nogl{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:30px;z-index:60;background:var(--ink)}
+@media (max-width:899px){.card{width:76px}.card .ph{width:76px;height:95px;border-radius:10px;padding:3px}.card b{font-size:11.5px}.card i{font-size:10px}#dockHead{padding:10px 16px 4px}#ciChip{padding:7px 12px;font-size:12px;white-space:nowrap}}
+@media (min-width:900px){
+  #dock{left:auto;right:18px;bottom:18px;width:420px;border-radius:22px;background:rgba(12,5,34,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);padding-bottom:12px}
+  #rail{flex-wrap:wrap;max-height:52vh;overflow:auto;justify-content:flex-start}
+  .card{width:88px}.card .ph{width:88px;height:110px}
+  .sheet{left:24px;transform:translate(0,calc(100% + 40px));bottom:24px}.sheet.on{transform:translate(0,0)}
+  #title{text-align:left;left:28px;top:calc(70px + env(safe-area-inset-top))}
+}
+@media (prefers-reduced-motion:reduce){#light,.card.mine .ph{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="The KiSS Tree, a 3D Christmas tree you can turn and explore"></canvas>
+
+<div id="top">
+  <a class="brand" href="../" title="Christmas Islands"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 5.6L20 8l-4.5 3.8L17 18l-5-3.2L7 18l1.5-6.2L4 8l5.8-.4z"/></svg>Christmas Islands</a>
+  <button id="mute" aria-label="Sound on or off" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mx" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+</div>
+
+<section id="intro">
+  <div class="kick">Christmas Islands presents</div>
+  <h1 class="neon">The KiSS Tree</h1>
+  <p>A white tree under the northern lights, strung in neon and silver. Every ornament is one of <b id="count">13</b> projects that said yes. Light it up, find your favorites, then hang one of your own.</p>
+  <button id="light">Light the tree ✦</button>
+  <small>Sound on for the full show</small>
+</section>
+
+<div id="title" class="ui"><h2 class="neon">The KiSS Tree</h2><div>drag to turn · tap an ornament</div></div>
+
+<div id="dock" class="ui">
+  <div id="dockHead"><b>The ornaments</b><button id="hangBtn">+ Hang yours</button></div>
+  <div id="rail"></div>
+  <a id="ciChip" href="../"><span>✦</span><span>Off the coast of <b>Christmas Islands</b> · board the ferry →</span></a>
+</div>
+
+<section id="panel" class="sheet" aria-live="polite">
+  <button class="x" id="pClose" aria-label="Close">×</button>
+  <div class="row"><span class="ph gold"><img id="pThumb" alt=""></span>
+    <div><div id="pKicker"></div><div id="pName"></div><div id="pBy"></div></div></div>
+  <p id="pBlurb"></p>
+  <div class="btns"><button class="b hot" id="pCta"></button><button class="b" id="pShare">Share ↗</button></div>
+</section>
+
+<section id="drawer" class="sheet" data-step="connect">
+  <button class="x" id="dClose" aria-label="Close">×</button>
+  <h3 class="neon">Hang your ornament</h3>
+  <p class="sub">Pick a piece from your Robinhood Chain wallet and it goes on the tree in a gold or silver frame. Read-only: nothing is signed or sent.</p>
+  <div class="st connect">
+    <button class="b hot" id="dConnect" style="width:100%">Connect wallet</button>
+    <div class="or">or paste any wallet address</div>
+    <div class="addr"><input id="dAddr" placeholder="0x…" autocomplete="off" spellcheck="false" inputmode="text"><button class="b" id="dLook" style="flex:0 0 auto">Look</button></div>
+    <div class="or">or</div>
+    <label class="up">Upload an image<input type="file" id="dUpload" accept="image/*"></label>
+  </div>
+  <div class="st pick">
+    <div id="dGrid"></div>
+    <button class="b" id="dMore" hidden>Load more</button>
+    <div class="metals"><button data-metal="gold" class="sel">Gold frame</button><button data-metal="silver">Silver frame</button></div>
+    <button class="b hot" id="dHang" style="width:100%" disabled>Hang it on the tree ✦</button>
+    <button class="b" style="width:100%;margin-top:8px" onclick="this.closest('#drawer').dataset.step='connect'">← Back</button>
+  </div>
+  <div id="dMsg"></div>
+</section>
+
+<section id="post" aria-label="Your postcard">
+  <img id="postImg" alt="Your KiSS Tree postcard">
+  <div class="btns">
+    <button class="b hot" id="postShare">Share postcard</button>
+    <button class="b" id="postX">Post on X</button>
+  </div>
+  <div class="btns">
+    <a class="b" id="postDl" download="kiss-tree-postcard.png">Download</a>
+    <button class="b" id="postCopy">Copy link</button>
+    <button class="b" id="postClose">Back to the tree</button>
+  </div>
+</section>
+
+<div id="toast"></div>
+<div id="nogl" hidden><div><h2 class="neon" style="font-size:56px">The KiSS Tree</h2><p>This experience needs WebGL. Try a recent version of Chrome or Safari.</p><p style="margin-top:12px"><a href="../" style="color:var(--gold)">Visit Christmas Islands →</a></p></div></div>
+<script src="app.js?v=1"></script>
+</body>
+</html>
