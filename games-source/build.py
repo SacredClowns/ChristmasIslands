@@ -28,4 +28,8 @@ if "--vps" in sys.argv:
         page = page.replace("<title>Christmas Islands · The Twelve Island Games</title>", f"<title>Christmas Islands · {names[n-1]}</title>")
         (d / "index.html").write_text(page)
     (dist / "islands" / "index.html").write_text(make())
+# the art behind each island: heirloom stills for the chart tiles
+import shutil
+(dist / "islands" / "art").mkdir(parents=True, exist_ok=True)
+for a in sorted((root / "art").glob("*.jpg")): shutil.copy(a, dist / "islands" / "art" / a.name)
 print("built", (dist / "index.html").stat().st_size, "bytes")

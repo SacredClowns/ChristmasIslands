@@ -153,10 +153,12 @@ function renderPiece(c,is,rec,t,meta){const w=720,h=960;c.save();c.fillStyle='#0
 /* ---------- the chart ---------- */
 function buildChart(){const gr=$('#grid'),held=ST.get();gr.innerHTML='';
   ISLES.forEach((is,i)=>{const b=document.createElement('button');b.className='isl';b.style.setProperty('--c',is.c);b.style.setProperty('--i',i);const k=held[i];
-    b.innerHTML='<canvas width="192" height="256"></canvas><span class="tx"><span class="no">'+ROM[i]+'</span><h3></h3><span class="verb"></span>'+(k?'<span class="kept">Piece kept</span>':'')+'<span class="when"></span></span>';
+    b.innerHTML='<canvas width="384" height="512"></canvas><span class="tx"><span class="no">'+ROM[i]+'</span><h3></h3><span class="verb"></span>'+(k?'<span class="kept">Piece kept</span>':'')+'<span class="when"></span></span>';
     b.querySelector('h3').textContent=is.n;b.querySelector('.verb').textContent=is.verb+'. '+is.keep;b.querySelector('.when').textContent=whenOf(i);b.setAttribute('aria-label','Island '+ROM[i]+', '+is.n);
     b.onclick=()=>{A.init();arrive(i)};gr.appendChild(b);
-    const x=b.querySelector('canvas').getContext('2d');x.setTransform(192/720,0,0,256/960,0,0);const rec=k?k.rec:is.demo(RNG(i*7919+13)),meta=k?k.meta:{name:is.n,rank:'Frost',no:'UNPLAYED'};renderPiece(x,is,rec,2.5,meta)});
+    const x=b.querySelector('canvas').getContext('2d');x.setTransform(384/720,0,0,512/960,0,0);const rec=k?k.rec:is.demo(RNG(i*7919+13)),meta=k?k.meta:{name:is.n,rank:'Frost',no:'UNPLAYED'};renderPiece(x,is,rec,2.5,meta);
+    /* an island you have not played shows the art behind it: its heirloom */
+    if(!k){const im=new Image();im.onload=()=>{if(!b.isConnected)return;x.setTransform(1,0,0,1,0,0);x.drawImage(im,0,0,384,512)};im.src=ART_SRC+'heirloom-'+(i+1)+'.jpg'}});
   $('#st-kept').textContent=Object.keys(held).length+' / 12';$('#st-score').textContent=Object.values(held).reduce((a,k)=>a+((k.meta&&k.meta.score)||0),0).toLocaleString('en-US');chartClock();
   $('#ch-foot').textContent=WH?(stateOf(0)==='sealed'?'The whole island opens at once: all twelve, '+dayOf(T0)+', midnight ET. Until then every island plays in preview: every act is open and the piece is yours to look at, but it cannot be minted. 111 pieces per island, one per Ferry Ticket.':'The whole island is open: all twelve, in any order, as often as you like. Play an island through and the piece you make is yours to keep. 111 pieces per island, one per Ferry Ticket.'):'Islands open one per night at midnight ET, December '+CFG.first+' to '+(CFG.first+11)+', each for 24 hours. Before its night, an island plays in preview: every act is open and the piece is yours to look at, but it cannot be minted. 111 pieces per island, one per Ferry Ticket.'}
 function chartClock(){if(WH){const s=stateOf(0);$('#st-night').previousElementSibling.textContent='The island';$('#st-next').previousElementSibling.textContent=s==='sealed'?'The whole island opens in':s==='open'&&T1<Infinity?'Open for':'Mint window';$('#st-night').textContent=s==='sealed'?'Harbor Day':s==='open'?'All twelve open':'All twelve have sailed';$('#st-next').textContent=s==='sealed'?fmt(T0-nowMs()):s==='open'&&T1<Infinity?fmt(T1-nowMs()):'Open now';return}let nx=-1,to='Harbor Day';for(let i=0;i<12;i++){const s=stateOf(i);if(s==='open')to=ROM[i]+' · '+ISLES[i].n;if(s==='sealed'&&nx<0)nx=i}$('#st-night').textContent=to;$('#st-next').textContent=nx<0?'All twelve have sailed':fmt(opensAt(nx)-nowMs())}
@@ -211,6 +213,7 @@ function leave(){HEIR.stop();$('#pc').classList.remove('heir');$('#piece').style
 
 /* ---------- heirlooms: the art behind each island. One playable jeweller's object per island, in the finish you earned.
    One viewer and one canvas, moved to wherever it is shown (the reveal, the collection). Its bundle is fetched only when first needed. ---------- */
+const ART_SRC=(/\/islands\/\d+(\/|\/index\.html)?$/.test(location.pathname)?'../':/\/islands\//.test(location.pathname)?'':'islands/')+'art/';
 const HEIR_SRC=(/\/islands\/\d+(\/|\/index\.html)?$/.test(location.pathname)?'../':/\/islands\//.test(location.pathname)?'':'islands/')+'heirlooms.js?v=@@HEIRV@@';
 const HEIR={v:null,cv:null,p:null,gl:null,
   can(){if(HEIR.gl==null){try{const c=document.createElement('canvas');HEIR.gl=!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){HEIR.gl=false}}return HEIR.gl},

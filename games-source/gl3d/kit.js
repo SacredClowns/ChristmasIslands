@@ -45,11 +45,11 @@ export const LOOKS = {
   5:  { neb: [0x1c5e70, 0x3a7ab4], nebAmt: .7,  cloud: .4,  cloudC: 0x122036, cloudL: 0x9fe4ea, ridge: .6,  ridgeC: 0x081424, lights: 1.3, halo: .4, band: [.2, .8, .4],   grade: { sh: 0x061a24, hi: 0xffe4c0 } },
   6:  { neb: [0x1a5e4e, 0x2a6a8e], nebAmt: .5,  cloud: .3,  cloudC: 0x101e30, cloudL: 0xa8e8d0, ridge: 1.3, ridgeC: 0x07101e, lights: .4,  halo: .5, band: [.4, .8, .1],   grade: { sh: 0x061a1c, hi: 0xf4ffe8 } },
   7:  { neb: [0x4a3a2a, 0x6a4a3a], nebAmt: .4,  cloud: .3,  cloudC: 0x141826, cloudL: 0xd8c0a0, ridge: .5,  ridgeC: 0x080a14, lights: .8,  halo: .3, band: [.3, .8, .3],   grade: { sh: 0x1a0e06, hi: 0xffe2b4, vig: .7 } },
-  8:  { neb: [0x1c3e72, 0x5e3e92], nebAmt: 1.,  cloud: .12, cloudC: 0x0a1222, cloudL: 0x8ad8c8, ridge: .5,  ridgeC: 0x040a14, lights: .6,  halo: 0,  band: [.25, .75, .5],  grade: { sh: 0x04121c, hi: 0xeafff4 } },
+  8:  { neb: [0x1c3e72, 0x5e3e92], nebAmt: .7,  cloud: .12, cloudC: 0x0a1222, cloudL: 0x8ad8c8, ridge: .5,  ridgeC: 0x040a14, lights: .6,  halo: 0,  band: [.25, .75, .5],  grade: { sh: 0x04121c, hi: 0xeafff4 } },
   9:  { neb: [0x2a4c8e, 0x6a8cc4], nebAmt: .6,  cloud: .36, cloudC: 0x14223e, cloudL: 0xc4dcff, ridge: 1.1, ridgeC: 0x0a1630, lights: .7,  halo: 1,  band: [.35, .8, .2],   grade: { sh: 0x081834, hi: 0xf2f8ff } },
   10: { neb: [0x702a1a, 0x8e4a2a], nebAmt: .5,  cloud: .5,  cloudC: 0x1e1218, cloudL: 0xffa868, ridge: .6,  ridgeC: 0x0e080c, lights: .4,  halo: .3, band: [.3, .8, .3],   grade: { sh: 0x180806, hi: 0xffdcae } },
   11: { neb: [0x3c2c80, 0x7c5cb4], nebAmt: .6,  cloud: .7,  cloudC: 0x1e1c48, cloudL: 0xc8b8ff, ridge: 0,   ridgeC: 0x100e2c, lights: 0,   halo: .6, band: [.4, .8, -.1],  grade: { sh: 0x100c30, hi: 0xffecc8 } },
-  12: { neb: [0x2c3c9e, 0xa07c40], nebAmt: .85, cloud: .15, cloudC: 0x0e1430, cloudL: 0xb0c0ff, ridge: .4,  ridgeC: 0x060a1e, lights: 1.6, halo: .4, band: [.15, .7, .55], grade: { sh: 0x080c2c, hi: 0xfff0cc } },
+  12: { neb: [0x2c3c9e, 0xa07c40], nebAmt: .7, cloud: .15, cloudC: 0x0e1430, cloudL: 0xb0c0ff, ridge: .4,  ridgeC: 0x060a1e, lights: 1.6, halo: .4, band: [.15, .7, .55], grade: { sh: 0x080c2c, hi: 0xfff0cc } },
 };
 const N3 = 'float h31(vec3 p){p=fract(p*.3183099+vec3(.71,.113,.419));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}' +
   'float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}' +
