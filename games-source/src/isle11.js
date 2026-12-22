@@ -16,8 +16,8 @@ function skiff(c,x,y,t,sc=1){c.save();c.translate(x,y);c.scale(sc,sc);c.rotate(M
 const mk=(r,act)=>[Math.round(92+r()*70),Math.round(110+r()*(act>0?170:110)),Math.round((r()-.5)*40),0,Math.floor(r()*10),Math.round(act===0?50:act===3?36+r()*10:40+r()*10)];
 const demoH=r=>{const o=[];for(let i=0;i<12;i++){const h=mk(r,1);h[3]=r()<.8?1:0;o.push(h)}return o};
 
-ISLES.push({n:'Chimney Row',c:'#ff8fa8',verb:'Deliver',lede:'One street, one night, and a skiff full of parcels. Every chimney is asleep and waiting.',keep:'The street at midnight, lit wherever you delivered.',
-  acts:[{t:'First Deliveries',h:'Move up and down to fly. Tap to drop a parcel so it falls into the chimney.'},{t:'Crosswind',h:'The wind carries your parcels. Watch the dotted line and lead the drop.'},{t:'Chimney Smoke',h:'A smoking chimney spits the parcel back. Wait for the gap.'},{t:'The Long Street',h:'Faster now. Gold chimneys count double. No more dotted line.'}],
+ISLES.push({n:'Chimney Row',c:'#ff8fa8',verb:'Deliver',lede:'One street, one night, and a skiff full of parcels. Every chimney is asleep and waiting.',keep:'The street at midnight, every window lit where your parcels landed, coloured smoke rising from each chimney.',
+  acts:[{t:'First Deliveries',h:'Hold and slide up or down to fly. Let go to drop a parcel into a glowing chimney.'},{t:'Crosswind',h:'The wind carries your parcels. Watch the dotted line and lead the drop.'},{t:'Chimney Smoke',h:'A smoking chimney spits the parcel back. Wait for the gap.'},{t:'The Long Street',h:'Faster now. Gold chimneys count double. No more dotted line.'}],
   pal:{sky:['#02030c','#101440','#3a2858'],sea:['#141440','#05060f'],hz:300,moon:[250,-320,54],moonc:'#fff0d8',far:'#0a0c28',shim:'#ffc8d8'},mu:{root:67,bpm:116},
   make(E){const SX=-250,hs=[],gifts=[],done=[];let sy=-240,nx=0,v=190,wind=0,windT=0,cool=0,del=0,need=8,flash=0;
     const add=()=>{const h=mk(E.rnd,E.act);h.x=nx;h.sm=E.act===2&&E.rnd()<.6?1.8+E.rnd()*1.4:0;h.ph=E.rnd()*6;h.gold=E.act===3&&E.rnd()<.28;nx+=h[0]+26+E.rnd()*50;hs.push(h)};
@@ -46,7 +46,8 @@ ISLES.push({n:'Chimney Row',c:'#ff8fa8',verb:'Deliver',lede:'One street, one nig
   title(rec,r){const d=rec.hs.filter(h=>h[3]).length;return pick(r,['Midnight Round','Silent Run','Rooftop Round','Snowbound Run'])+', '+words(d)+' of '+words(rec.hs.length)+' Lit'},
   piece(c,w,h,rec,t,meta){pSky(c,w,h,this.pal,rec.seed,t,h,{stars:200,moon:[520,170,56]});const n=rec.hs.length,back=rec.hs.slice(0,Math.ceil(n/2)),front=rec.hs.slice(Math.ceil(n/2));
     const u=(t*.035)%1,fx=-80+u*900,fy=250-Math.sin(u*Math.PI)*90;for(let i=0;i<14;i++)glow(c,fx-30-i*16,fy+8+Math.sin(t*5+i)*4,8-i*.4,'#ffe0a0',.6-i*.04);skiff(c,fx,fy,t,.62);
-    for(const[row,y0,sc]of[[back,620,.58],[front,790,.78]]){let tw=0;row.forEach(q=>tw+=q[0]+14);c.save();c.translate(w/2-tw*sc/2,y0);c.scale(sc,sc);c.translate(0,-GY);c.fillStyle='#e9f0fc';c.fillRect(-300,GY-4,tw+600,60);let x=0;row.forEach((q,i)=>{const[cx,ct]=house(c,x,q,t,q[3]?.6:0,meta.rank==='Gilded'&&i%3===0);if(q[3]){c.strokeStyle='rgba(243,220,154,.35)';c.lineWidth=1.5/sc;c.setLineDash([4/sc,6/sc]);c.beginPath();c.moveTo(cx,ct-8);c.quadraticCurveTo(cx-40,ct-120,cx-110,ct-190);c.stroke();c.setLineDash([])}x+=q[0]+14});c.restore();
+    for(const[row,y0,sc]of[[back,620,.58],[front,790,.78]]){let tw=0;row.forEach(q=>tw+=q[0]+14);c.save();c.translate(w/2-tw*sc/2,y0);c.scale(sc,sc);c.translate(0,-GY);c.fillStyle='#e9f0fc';c.fillRect(-300,GY-4,tw+600,60);let x=0;row.forEach((q,i)=>{const[cx,ct]=house(c,x,q,t,q[3]?.6:0,/Gilded|Starlit/.test(meta.rank)&&i%3===0);if(q[3]){c.strokeStyle='rgba(243,220,154,.35)';c.lineWidth=1.5/sc;c.setLineDash([4/sc,6/sc]);c.beginPath();c.moveTo(cx,ct-8);c.quadraticCurveTo(cx-40,ct-120,cx-110,ct-190);c.stroke();c.setLineDash([])}x+=q[0]+14});c.restore();
       const gr=c.createLinearGradient(0,y0-4,0,y0+60);gr.addColorStop(0,'rgba(233,240,252,.0)');gr.addColorStop(1,'rgba(10,14,40,.85)');c.fillStyle=gr;c.fillRect(0,y0-4,w,70)}
     E.snow(100,.4,.8,c,360,480,t+50);c.save();c.translate(w/2,h/2);E.snow(90,.4,.8,c,360,480,t);c.restore()}});
+gl3d(ISLES[ISLES.length-1],11);
 })();

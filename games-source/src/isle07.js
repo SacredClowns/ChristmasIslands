@@ -18,8 +18,8 @@ function tableau(c,st,t,hw,gilt){for(let i=-3;i<=3;i++){c.fillStyle='#0a0a1c';c.
   for(let i=0;i<12;i++)candle(c,-385+i*70,i%2?128:176,st.order.includes(i),t,i)}
 const demoST=r=>({seats:[0,1,2,3,0,1].map(()=>Math.floor(r()*4)),pies:4+Math.floor(r()*3),cuts:10,order:[0,1,2,3,4,5,6,7,8,9,10,11],mood:[1,1,1,1,1,1]});
 
-ISLES.push({n:'The Long Table',c:'#ffb36b',verb:'Serve',lede:'A feast laid for everyone who ever sailed here. The kitchen is yours until midnight.',keep:'The table as you set it, candles lit.',
-  acts:[{t:'The Ovens',h:'Tap an oven when its ring reaches the gold. Too soon is raw, too late is burnt.'},{t:'Carve',h:'Swipe along each dotted line to carve a clean slice.'},{t:'Serve',h:'Pick a dish from the sideboard and take it to the guest who wants it.'},{t:'The Toast',h:'Press the taper and light all twelve candles in one stroke. Do not lift.'}],
+ISLES.push({n:'The Long Table',c:'#ffb36b',verb:'Serve',lede:'A feast laid for everyone who ever sailed here. The kitchen is yours until midnight.',keep:'The table as you set it: your dishes where they landed, candles lit, every sailor aglow.',
+  acts:[{t:'The Ovens',h:'Tap an oven when its ring reaches the gold. Too soon is raw, too late is burnt.'},{t:'Carve',h:'Swipe along each dotted line to carve a clean slice.'},{t:'Serve',h:'Flick each dish down the long table to stop on the plate of the guest who is calling.'},{t:'The Toast',h:'Light all twelve candles in one stroke, and every sailor raises a glass.'}],
   pal:{sky:['#03040e','#141a48','#4a3058'],sea:['#1c1c48','#05060f'],hz:-60,moon:[150,-380,34],moonc:'#ffe9c8',far:'#0b0c26',shim:'#ffcf9a'},mu:{root:65,bpm:112},
   make(E){const st={seats:[-1,-1,-1,-1,-1,-1],pies:0,cuts:0,order:[],mood:[0,0,0,0,0,0]},ov=[-330,-110,110,330].map((x,i)=>({x,t:i*.2,sp:.17+E.rnd()*.1,flash:0})),want=[-1,-1,-1,-1,-1,-1],pat=[0,0,0,0,0,0];
     let cut=null,cutN=0,cutT=.6,hold=-1,wishT=1,served=0,run=false,fuse=0,sl=[];const side=[-195,-65,65,195];
@@ -59,6 +59,7 @@ ISLES.push({n:'The Long Table',c:'#ffb36b',verb:'Serve',lede:'A feast laid for e
       rec(){const d=demoST(RNG(E.seed));return{seats:st.seats.map((v,i)=>v>=0?v:d.seats[i]),pies:st.pies||d.pies,cuts:st.cuts,order:st.order.length>=12?st.order.slice():d.order}}}},
   demo(r){const s=(r()*1e9)|0;return Object.assign(demoST(RNG(s)),{seed:s})},
   title(rec,r){const cnt=[0,0,0,0];rec.seats.forEach(k=>cnt[k]++);const fav=cnt.indexOf(Math.max.apply(0,cnt));return pick(r,['Midnight','Harbour','Twelfth-Night','Lantern'])+' Feast of '+words(rec.pies)+' Pies and '+DN[fav]},
-  piece(c,w,h,rec,t,meta){pSky(c,w,h,this.pal,rec.seed,t,420,{stars:140,moon:[520,140,26]});c.save();c.translate(w/2,470);c.scale(.66,.66);c.fillStyle='#07060c';c.fillRect(-560,300,1120,500);tableau(c,Object.assign({mood:[.5,.5,.5,.5,.5,.5]},rec),t,560,meta.rank==='Gilded');c.restore();glow(c,w/2,560,420,'#ffb85a',.2);
+  piece(c,w,h,rec,t,meta){pSky(c,w,h,this.pal,rec.seed,t,420,{stars:140,moon:[520,140,26]});c.save();c.translate(w/2,470);c.scale(.66,.66);c.fillStyle='#07060c';c.fillRect(-560,300,1120,500);tableau(c,Object.assign({mood:[.5,.5,.5,.5,.5,.5]},rec),t,560,/Gilded|Starlit/.test(meta.rank));c.restore();glow(c,w/2,560,420,'#ffb85a',.2);
     for(let i=0;i<18;i++){const u=(hsh(i)+t*.03*(1+hsh(i+2)))%1;glow(c,60+hsh(i+5)*600,700-u*520,5+hsh(i)*5,'#ffd27a',(1-u)*.5)}}});
+gl3d(ISLES[ISLES.length-1],7);
 })();

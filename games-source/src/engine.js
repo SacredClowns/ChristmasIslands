@@ -139,8 +139,8 @@ function renderPiece(c,is,rec,t,meta){const w=720,h=960;c.save();c.fillStyle='#0
   const v=c.createRadialGradient(w/2,h*.45,w*.32,w/2,h*.5,w*.9);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.62)');c.fillStyle=v;c.fillRect(22,22,w-44,h-44);
   const pg=c.createLinearGradient(0,h-210,0,h-22);pg.addColorStop(0,'rgba(3,4,12,0)');pg.addColorStop(.55,'rgba(3,4,12,.8)');pg.addColorStop(1,'rgba(3,4,12,.96)');c.fillStyle=pg;c.fillRect(22,h-210,w-44,188);
   c.globalAlpha=.08;c.globalCompositeOperation='overlay';c.drawImage(GRAIN,0,0,w,h);c.globalAlpha=1;c.globalCompositeOperation='source-over';
-  const gilt=meta.rank==='Gilded',fg=c.createLinearGradient(0,0,w,h);fg.addColorStop(0,gilt?'#6b5119':'#59606e');fg.addColorStop(.3,gilt?'#f3dc9a':meta.rank==='Silver'?'#e6ecf5':'#bfe6ff');fg.addColorStop(.5,'#fffaf0');fg.addColorStop(.7,gilt?'#d4af5a':meta.rank==='Silver'?'#aeb8c8':'#8fc6e8');fg.addColorStop(1,gilt?'#6b5119':'#59606e');
-  c.strokeStyle=fg;c.lineWidth=10;c.strokeRect(17,17,w-34,h-34);c.lineWidth=1.5;c.strokeStyle='rgba(243,220,154,.75)';c.strokeRect(32,32,w-64,h-64);
+  const star=meta.rank==='Starlit',gilt=meta.rank==='Gilded'||star,fg=c.createLinearGradient(0,0,w,h);fg.addColorStop(0,gilt?'#6b5119':'#59606e');fg.addColorStop(.3,gilt?'#f3dc9a':meta.rank==='Silver'?'#e6ecf5':'#bfe6ff');fg.addColorStop(.5,'#fffaf0');fg.addColorStop(.7,gilt?'#d4af5a':meta.rank==='Silver'?'#aeb8c8':'#8fc6e8');fg.addColorStop(1,gilt?'#6b5119':'#59606e');
+  c.strokeStyle=fg;c.lineWidth=10;c.strokeRect(17,17,w-34,h-34);if(star){c.save();const R=RNG((rec.seed||7)>>>0);for(let k=0;k<70;k++){const e=R()*4|0,u=R(),x=e<2?u*w:(e===2?17:w-17),y=e<2?(e?h-17:17):u*h,tw=.55+.45*Math.sin(t*2.2+k*1.7);c.globalAlpha=tw;c.fillStyle=k%5?'#fff6dc':'#bfe6ff';c.beginPath();c.arc(x+(R()-.5)*8,y+(R()-.5)*8,.8+R()*1.8,0,7);c.fill()}for(const[x,y]of[[17,17],[w-17,17],[17,h-17],[w-17,h-17]]){const a=.6+.4*Math.sin(t*1.6+x);c.globalAlpha=a;c.strokeStyle='#fffaf0';c.lineWidth=1.6;c.beginPath();c.moveTo(x-16,y);c.lineTo(x+16,y);c.moveTo(x,y-16);c.lineTo(x,y+16);c.stroke()}c.restore()}c.lineWidth=1.5;c.strokeStyle='rgba(243,220,154,.75)';c.strokeRect(32,32,w-64,h-64);
   c.textAlign='center';c.fillStyle='#fff3cc';c.font="italic 500 42px 'Cormorant Garamond',Georgia,serif";c.fillText(meta.name,w/2,h-98,w-110);
   c.font='600 13px Cinzel,Georgia,serif';c.fillStyle='rgba(243,220,154,.92)';try{c.letterSpacing='3px'}catch(e){}
   c.fillText('CHRISTMAS ISLANDS  ·  '+ROM[is.i]+'  ·  '+is.n.toUpperCase(),w/2,h-66,w-100);c.fillStyle='rgba(239,230,207,.7)';
@@ -173,13 +173,32 @@ function begin(){reset();const is=E.isle;E.seed=(Math.random()*2147483647)|0;E.r
 const AMB=['wind','sea','wind','sea','fire','wind','fire','wind','wind','fire','wind','sea'];
 function startAct(n){E.act=n;E.actT=0;E.prog=0;E.ending=false;const a=E.isle.acts[n];$('#h-act').textContent='Act '+ROM[n]+' · '+a.t;E.hint(a.h);banner('Act '+ROM[n],a.t);A.layers(n+1);E.G.act(n);hud()}
 function endAct(){E.ending=true;E.score+=500;hud();A.fanfare(E.act);A.bell(A.root-12,.7);E.puff(0,-80,60,E.isle.c,{sp:560,life:1.6,sz:13});E.puff(0,-80,30,'#fff3c8',{sp:300,life:1.2,sz:8});E.flash=.8;E.zoom=1.035;E.ring(0,-40,E.isle.c,2.4);E.ring(0,-40,'#fff3c8',1.6);E.pop(E.act<3?'Act '+ROM[E.act]+' complete':'The island is yours',0,-150,'#fff3c8',true);vib(40);const run=E.run;E.after(1.7,()=>{if(run!==E.run||E.mode!=='play')return;E.act<3?startAct(E.act+1):finale()})}
-function finale(){const is=E.isle,rec=E.G.rec();rec.seed=E.seed;const acc=E.hits/Math.max(1,E.hits+E.misses),rank=E.skipped?'Frost':acc>=.9?'Gilded':acc>=.72?'Silver':'Frost';
-  const meta={name:is.title(rec,RNG(E.seed)),rank,score:E.score,combo:E.maxCombo,no:E.preview?'PREVIEW':'№ — OF '+CFG.supply,at:Date.now()};ST.put(is.i,{rec,meta});try{const L=JSON.parse(localStorage.getItem('ci-log')||'{}');L.isl=L.isl||{};L.isl[is.i+1]=true;localStorage.setItem('ci-log',JSON.stringify(L))}catch(e){}A.layers(4);A.fanfare(3);A.bell(A.root-12,.9,.2);A.bell(A.root,.7,.5);A.bell(A.root+16,.5,.8);E.flash=1;reveal(is,rec,meta,true)}
+/* ---------- lore: every piece rolls its traits from how it was played (schema: lore/traits.json, CI_LORE) ---------- */
+const LORE_ADAPT=[
+  r=>{const h=r.h||[],lit=h.filter(Boolean).length,d=r.d||[],cov=d.length?(d.reduce((a,b)=>a+b,0)/d.length-10)/50:0;return[[0,5,9,12][lv(lit/Math.max(1,h.length))],null,cov]},
+  r=>{const s=r.s||{},q=r.q||'',a=[0,0,0,0],n=[0,0,0,0];for(const ch of q){const v=ch.charCodeAt(0)-256,k=(v>>5)&3;n[k]++;if(((v>>1)&3)<3)a[k]++}let b=0,bv=-1;for(let k=0;k<4;k++){const f=n[k]?a[k]/n[k]:-1;if(f>bv){bv=f;b=k}}return[s.streak||0,b]},
+  r=>{const b=(r.b||[]).filter(Boolean).length;return[b,null,(r.top||0)/46]},
+  r=>{const f=((r.r||0)/17+(r.k||0)/8)/2;return[[0,30,55,85][lv(f)],[0,3,2,1][r.tone|0]]},
+  r=>[(r.m||0)/100,[3,1,0,2][r.kind|0]],
+  r=>{const b=r.b||[],lit=b.filter(x=>x[3]).length,f=b.length?lit/b.length*.8+(r.star?.2:0):0;return[[0,30,60,90][lv(f)],r.star?2:r.lost?0:1]},
+  r=>{const n=[0,0,0];(r.d||[]).forEach(x=>n[x[0]|0]=(n[x[0]|0]||0)+1);const top=n.indexOf(Math.max.apply(0,n)),f=Math.min(1,(r.f||0)/12)*.7+Math.min(1,(r.c||0)/12)*.3;return[[0,14,20,24][lv(f)],[1,0,3][top]||0]},
+  r=>{const sm=a=>(a||[]).reduce((x,y)=>x+y,0),g=sm(r.g),v=sm(r.vi),f=Math.min(1,(r.bh||0)/30)*.6+Math.min(1,(r.sw||0)/12)*.4;return[[0,30,50,66][lv(f)],Math.abs(g-v)<.18*Math.max(g,v,1)?2:g>v?0:1]},
+  r=>{const sc=[(r.ln||0)/12,(r.fg||0)/14,(r.lp||0)/4,(r.fr||0)/24,(r.sp||0)/4],f=Math.min(1,sc[0])*.3+Math.min(1,sc[1])*.3+Math.min(1,(r.tk||0)/8)*.2+Math.min(1,sc[3])*.2;return[[0,40,70,100][lv(f)],sc.indexOf(Math.max.apply(0,sc))]},
+  r=>{const g=(r.bl||0)/Math.max(1,(r.bl||0)+(r.gm||0)),f=Math.min(1,(r.st||0)/8)*.3+g*.3+Math.min(1,(r.co||0)/18)*.25+Math.min(1,(r.fd||0)/6)*.15;return[[0,.4,.62,.8][lv(f)],[1,3,2,0][r.tone|0]]},
+  r=>{const d=r.d||0,m=r.m||0;return[d/Math.max(44,d+m),d>=44&&!m?4:(r.g||0)>=8?2:!m?1:(r.pf||0)>=4?3:0]},
+  r=>{const l=r.l||[],deg={};l.forEach(e=>{deg[e[0]]=(deg[e[0]]||0)+1;deg[e[1]]=(deg[e[1]]||0)+1});const md=Math.max(0,...Object.values(deg));return[l.length+(r.k||0)*2,md>=4?0:md<=2?1:2]}];
+function lv(f){return f>=.97?3:f>=.8?2:f>=.5?1:0}
+function loreRoll(i,rec,acc){const L=window.CI_LORE;if(!L||!LORE_ADAPT[i])return null;const[ev,si,sv]=LORE_ADAPT[i](rec||{});return L.roll(i,{acc,skipped:!!E.skipped,earnedValue:ev,styleIndex:si,styleValue:sv})}
+function lorePaint(meta){let el=$('#rv-traits');if(!el){const at=$('#rv-rank');const st=at&&at.closest('.stat');if(!st)return;el=document.createElement('div');el.id='rv-traits';st.after(el)}
+  const T=(meta.traits||[]).filter(t=>t.trait_type!=='Finish'),TC=['rgba(239,230,207,.75)','#bfe6ff','#f3dc9a','#ffd27a','#fffaf0'];el.innerHTML='';el.hidden=!T.length;
+  T.forEach(t=>{const d=document.createElement('span');d.className='tr t'+(t.tier|0);d.innerHTML='<small></small><b></b>';d.firstChild.textContent=t.trait_type;d.lastChild.textContent=t.value;d.style.setProperty('--tc',TC[t.tier|0]);el.appendChild(d)})}
+function finale(){const is=E.isle,rec=E.G.rec();rec.seed=E.seed;const acc=E.hits/Math.max(1,E.hits+E.misses),rank=E.skipped?'Frost':acc>=.97?'Starlit':acc>=.9?'Gilded':acc>=.72?'Silver':'Frost';
+  const meta={name:is.title(rec,RNG(E.seed)),rank,score:E.score,combo:E.maxCombo,no:E.preview?'PREVIEW':'№ — OF '+CFG.supply,at:Date.now()};try{const L=loreRoll(is.i,rec,acc);if(L){meta.traits=L.traits;meta.tier=L.tierName;meta.genes=L.genes}}catch(e){console.error('lore',e)}ST.put(is.i,{rec,meta});try{const L=JSON.parse(localStorage.getItem('ci-log')||'{}');L.isl=L.isl||{};L.isl[is.i+1]=true;localStorage.setItem('ci-log',JSON.stringify(L))}catch(e){}A.layers(4);A.fanfare(3);A.bell(A.root-12,.9,.2);A.bell(A.root,.7,.5);A.bell(A.root+16,.5,.8);E.flash=1;reveal(is,rec,meta,true)}
 function reveal(is,rec,meta,fresh){E.mode='reveal';E.rv={is,rec,meta,t0:E.t,fresh};document.body.classList.remove('cine');$('#pc').classList.remove('live');const i=is.i,st=stateOf(i);show('#hud',false);show('#card',false);
   $('#rv-k').textContent='Island '+ROM[i]+' · '+is.n+(fresh?' · complete':' · your piece');$('#rv-name').textContent=meta.name;$('#rv-score').textContent=(meta.score||0).toLocaleString('en-US');$('#rv-rank').textContent=meta.rank;$('#rv-combo').textContent='× '+(meta.combo||0);
-  $('#rv-text').textContent=is.keep+' It is drawn from what you did here, so no two are alike, and it keeps moving after the reveal.';
+  lorePaint(meta);$('#rv-text').textContent=is.keep+' It is drawn from what you did here, so no two are alike, and it keeps moving after the reveal.';
   const m=$('#rv-mint'),can=st==='open'&&!E.skipped&&meta.no!=='PREVIEW';m.disabled=!can;m.textContent=st==='sealed'?'Mint opens Dec '+(CFG.first+i)+' · midnight ET':st==='sailed'?'Mint window has closed':can?'Mint with your Ferry Ticket':'Play it through to mint';
-  $('#rv-note').textContent=st==='sealed'?'This is a preview piece. On its night the same island mints what you play, one per Ferry Ticket, 111 in all.':'Finish: Frost, Silver or Gilded, set by how cleanly you played. Gilded pieces carry gold leaf.';
+  $('#rv-note').textContent=st==='sealed'?'This is a preview piece. On its night the same island mints what you play, one per Ferry Ticket, 111 in all.':'Finish: Frost, Silver, Gilded or Starlit, set by how cleanly you played. Gilded pieces carry gold leaf; Starlit, the rarest, is lit by the stars themselves.';
   $('#rv-next').hidden=i>=11||!!CFG.island;show('#rev')}
 function leave(){reset();A.stop();A.ambOff();document.body.classList.remove('cine');E.zoom=1;E.G=null;E.isle=null;E.mode='chart';back=null;document.documentElement.style.setProperty('--c','#f3dc9a');show('#hud',false);show('#card',false);show('#rev',false);
   if(CFG.embed){try{parent.postMessage('ci-close','*')}catch(e){}buildChart();show('#chart');return}
@@ -202,6 +221,28 @@ function loop(ts){requestAnimationFrame(loop);const now=ts/1000;E.dt=cl(now-last
   if(E.mode==='play')$('#h-bar').style.width=(E.prog*100).toFixed(1)+'%';
   if(E.rv){renderPiece(pcx,E.rv.is,E.rv.rec,E.t-E.rv.t0+2.5,E.rv.meta);const u=E.t-E.rv.t0,pc=$('#pc');if(u<1.7){const v=sm(0,1.5,u);$('#rv-score').textContent=Math.round((E.rv.meta.score||0)*v).toLocaleString('en-US')}else if(!pc.classList.contains('live'))pc.classList.add('live');if(E.t-tiltT>2.5){pc.style.setProperty('--ry',(Math.sin(E.t*.6)*7).toFixed(2)+'deg');pc.style.setProperty('--rx',(Math.cos(E.t*.45)*3).toFixed(2)+'deg');pc.style.setProperty('--hx',(50+Math.sin(E.t*.6)*40).toFixed(1)+'%');pc.style.setProperty('--gx',(40+Math.sin(E.t*.6)*30).toFixed(1)+'%')}}
   P.hit=P.up=false}
+
+/* ---------- 3D islands: each ships its own bundle next to the pages, fetched only on that island ---------- */
+const I3DV=/*@@I3DV@@*/{};
+function i3dSrc(n){const f='i3d-'+String(n).padStart(2,'0')+'.js?v='+(I3DV[n]||0);return /\/islands\/\d+(\/|\/index\.html)?$/.test(location.pathname)?'../'+f:/\/islands\//.test(location.pathname)?f:'islands/'+f}
+const i3dP={};function i3dLoad(n){if(i3dP[n])return i3dP[n];return i3dP[n]=new Promise(res=>{if(window.I3D&&window.I3D[n])return res();const s=document.createElement('script');s.src=i3dSrc(n);s.async=true;s.onload=()=>res();s.onerror=()=>res();document.head.appendChild(s)})}
+/* wraps an island so it plays in 3D when it can and falls back to its 2D game when it cannot */
+function gl3d(is,n){const make2d=is.make.bind(is),piece2d=is.piece.bind(is),title2d=is.title.bind(is);
+  if(+window.CI_ISLAND===n||location.hash==='#isle-'+n)i3dLoad(n);
+  is.mu.own=1;is.gl=()=>!!(E.G&&E.G.is3d&&E.G.inner&&(!E.G.inner.gl||E.G.inner.gl()));
+  is.make=function(E){const P={is3d:false,inner:null,pend:null};
+    const use=()=>{if(P.inner)return;const M=window.I3D&&window.I3D[n];if(M&&M.ok){try{P.inner=M.make(E,{A,cv,hud,glow:E.glow});P.inner.proxy=P;P.is3d=true}catch(e){console.error('i3d',n,e);P.inner=null}}
+      if(!P.inner){P.inner=make2d(E);P.is3d=false}if(P.pend!=null)P.inner.act(P.pend)};
+    if(window.I3D&&window.I3D[n])use();else{i3dLoad(n).then(()=>{if(E.G===P)use()});setTimeout(()=>{if(!P.inner&&E.G===P)use()},9000)}
+    P.act=k=>{if(P.inner)P.inner.act(k);else P.pend=k};P.update=dt=>{if(P.inner)P.inner.update(dt)};
+    P.draw=g=>{if(P.inner)return P.inner.draw(g);g.font="italic 500 34px 'Cormorant Garamond',Georgia,serif";g.textAlign='center';g.fillStyle='rgba(255,243,200,'+(.5+.4*Math.sin(E.t*3))+')';g.fillText('The island is rising out of the sea…',0,0)};
+    P.rec=()=>P.inner?P.inner.rec():is.demo(RNG(E.seed));P.music=(k,dt,spb)=>{if(P.inner&&P.inner.music)P.inner.music(k,dt,spb)};return P};
+  const TK='ci_thumb_'+n,thumb={img:null,src:null};
+  is.piece=function(c,w,h,rec,t,meta){const G=E.G&&E.G.inner;if(G&&G.card&&E.isle===is&&G.card(c,w,h,rec,t,meta)){if(t>2&&!thumb.saved){thumb.saved=1;try{const k=document.createElement('canvas');k.width=240;k.height=320;k.getContext('2d').drawImage(c,0,0,240,320);localStorage.setItem(TK,k.toDataURL('image/jpeg',.72));thumb.src=null}catch(e){}}return}
+    if(rec&&rec.v===3){let u=null;try{u=localStorage.getItem(TK)}catch(e){}if(u){if(thumb.src!==u){thumb.src=u;thumb.img=new Image();thumb.img.src=u}if(thumb.img.complete&&thumb.img.naturalWidth){c.drawImage(thumb.img,0,0,w,h);return}}try{return piece2d(c,w,h,is.demo(RNG((rec.seed||7)>>>0)),t,meta)}catch(e){return}}
+    piece2d(c,w,h,rec,t,meta)};
+  is.title=(rec,r)=>rec&&rec.v===3&&window.I3D&&window.I3D[n]&&window.I3D[n].nameOf?window.I3D[n].nameOf(rec,rec.seed):title2d(rec,r);
+  return is}
 
 /* ---------- shared painting helpers for islands and their pieces ---------- */
 const WORDS=['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen','Twenty'],words=n=>WORDS[n]||String(n);
