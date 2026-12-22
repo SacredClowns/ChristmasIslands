@@ -475,9 +475,10 @@ const gold = new THREE.MeshStandardMaterial({ color: 0xffb545, metalness: 1, rou
 const silver = new THREE.MeshStandardMaterial({ color: 0xe4e8f2, metalness: 1, roughness: .24, envMapIntensity: .85 });
 const backMat = new THREE.MeshStandardMaterial({ color: 0xd8d4ea, metalness: .6, roughness: .4, envMapIntensity: .8 });
 const FRAME_KINDS = ['rect', 'oval', 'arch', 'rect', 'oval', 'arch'];
-const MAX_MINE = 13;
+const MAX_MINE = 24;
 const MINE = Array.from({ length: MAX_MINE }, (_, k) => ({ slug: 'yours-' + k, name: 'Your ornament', by: 'you', mine: true, k }));
-const LIST = [...PROJECTS, ...HOUSE, ...MINE];
+const TREE = [...PROJECTS, ...HOUSE];
+const LIST = [...TREE, ...MINE];
 const ornaments = [], hitMeshes = [];
 
 function tierCounts(n) {
@@ -489,30 +490,40 @@ function tierCounts(n) {
   while (sum < n) { c[0] += Math.min(2, n - sum); sum = c.reduce((a, b) => a + b, 0); }
   return ys.map((y, i) => ({ y, n: c[i] }));
 }
+// The tree carries only the partner and house frames, in four calm tiers with even spacing.
+// The player's ornaments stand in their own ring of light on the snow around the tree.
+const RING_R = 3.0, RING_Y = H * .74;
+const ringGroup = new THREE.Group(); scene.add(ringGroup);
 function layout() {
-  const tiers = tierCounts(LIST.length), slots = [];
+  const tiers = [{ y: .15 * H, n: 6 }, { y: .33 * H, n: 4 }, { y: .5 * H, n: 3 }, { y: .66 * H, n: 2 }], slots = [];
   tiers.forEach((t, ti) => {
-    const off = Math.PI / 2 + (ti === 1 ? 0 : Math.PI / t.n);
-    for (let k = 0; k < t.n; k++) slots.push({ ti, y: t.y, a: off + k * Math.PI * 2 / t.n, metal: (k + ti) % 2 ? 'silver' : 'gold', kind: FRAME_KINDS[ti % 6], size: [1.25, 1.12, .98, .84, .7, .58][ti] });
+    const off = Math.PI / 2 + (ti % 2 ? Math.PI / t.n : 0);
+    for (let k = 0; k < t.n; k++) slots.push({ ti, y: t.y, a: off + k * Math.PI * 2 / t.n, metal: (k + ti) % 2 ? 'silver' : 'gold', kind: FRAME_KINDS[ti % 6], size: [1.3, 1.15, 1.0, .86][ti] });
   });
   const front = s => Math.cos(s.a - Math.PI / 2);
   const free = slots.slice(), assign = new Map();
   const take = score => { let best = 0, bv = -1e9; free.forEach((s, i) => { const v = score(s); if (v > bv) { bv = v; best = i; } }); return free.splice(best, 1)[0]; };
-  assign.set(MINE[0], take(s => (s.ti === 1 ? 10 : 0) + front(s)));
   HOUSE.forEach(h => assign.set(h, take(s => (s.ti === 0 ? 10 : 0) - front(s))));
-  // partners take the most visible hooks (front first, lower tiers first); the player's hooks fill in around them
   PROJECTS.forEach(p => assign.set(p, take(s => front(s) * 1.6 - s.ti * .9)));
-  MINE.slice(1).forEach(m => assign.set(m, take(s => -s.ti)));
+  MINE.forEach((m, k) => {
+    const a = Math.PI / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI * 2 / MAX_MINE; // fill from the front outward
+    assign.set(m, { ring: true, ti: 0, y: RING_Y, r: RING_R, a, metal: k % 2 ? 'silver' : 'gold', kind: FRAME_KINDS[k % 3], size: .5 });
+  });
   return assign;
 }
 const SLOTS = layout();
+const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .35, .8).multiplyScalar(.05), transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false });
+const ringLine = new THREE.Mesh(new THREE.TorusGeometry(RING_R, .016, 6, 200), ringMat); ringLine.rotation.x = Math.PI / 2; ringLine.position.y = RING_Y + .05; ringGroup.add(ringLine);
+const ringLine2 = new THREE.Mesh(new THREE.TorusGeometry(RING_R, .006, 6, 200), ringMat); ringLine2.rotation.x = Math.PI / 2; ringLine2.position.y = RING_Y + .17;
+ringGroup.visible = false; // shows once the player has an ornament or opens the drawer
+const angOf = o => { const w = worldOf(o); return Math.atan2(w.z, w.x); };
 
 const hookMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uOn: { value: 0 } },
   vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   fragmentShader: `varying vec2 vU; uniform float uTime, uOn; void main(){ vec2 q = vU-.5; float r = length(q);
     float ring = exp(-pow((r-.3)*28., 2.)) * (.6+.4*sin(uTime*3.));
-    float plus = (exp(-abs(q.x)*60.)*step(abs(q.y),.12) + exp(-abs(q.y)*60.)*step(abs(q.x),.12));
+    float plus = 0.;
     float halo = exp(-r*r*18.)*.35;
     vec3 c = mix(vec3(1.,.3,.75), vec3(.3,.9,1.), .5+.5*sin(uTime*1.3));
     gl_FragColor = vec4(c*(ring*1.6 + plus*1.4 + halo)*uOn, 1.); }`,
@@ -521,9 +532,9 @@ const hookMat = new THREE.ShaderMaterial({
 function makeOrnament(p, idx) {
   const s = SLOTS.get(p), w = s.size, h = w * 1.25, b = w * .085;
   const pivot = new THREE.Group(), holder = new THREE.Group(), body = new THREE.Group(); pivot.add(holder); holder.add(body);
-  const r = rAt(s.y) * .97 + .12 + w * .1;
-  pivot.position.set(Math.cos(s.a) * r, s.y + h * .55, Math.sin(s.a) * r);
-  pivot.lookAt(pivot.position.x * 3, pivot.position.y, pivot.position.z * 3); pivot.rotateX(-.3);
+  const r = s.ring ? s.r : rAt(s.y) * .97 + .12 + w * .1;
+  pivot.position.set(Math.cos(s.a) * r, s.y + (s.ring ? .02 : h * .55), Math.sin(s.a) * r);
+  pivot.lookAt(pivot.position.x * 3, pivot.position.y, pivot.position.z * 3); pivot.rotateX(s.ring ? -.06 : -.3);
   const outer = shapeOf(s.kind, w + b * 2, h + b * 2); outer.holes.push(holeOf(s.kind, w, h));
   const fg = new THREE.ExtrudeGeometry(outer, { depth: .03, bevelEnabled: true, bevelThickness: .016, bevelSize: .014, bevelSegments: 3, curveSegments: 40 }); fg.translate(0, 0, -.015);
   const metal = s.metal === 'gold' ? gold : silver;
@@ -540,9 +551,9 @@ function makeOrnament(p, idx) {
   const rib = new THREE.Mesh(new THREE.BoxGeometry(.03, .22, .004), satin); rib.position.set(0, .08, -.02); rib.rotation.x = .2; body.add(rib);
   const mb = makeBow(); mb.scale.setScalar(.22 + w * .12); mb.position.set(0, -.05, .03); body.add(mb);
   let hook = null;
-  if (p.mine) { hook = new THREE.Mesh(new THREE.PlaneGeometry(w * .9, w * .9), hookMat); hook.position.set(0, -h / 2 - .06, .06); holder.add(hook); body.visible = false; }
+  if (p.mine) { hook = new THREE.Mesh(new THREE.PlaneGeometry(w * .55, w * .55), hookMat); hook.position.set(0, -h / 2 - .06, .06); holder.add(hook); body.visible = false; }
   const hit = new THREE.Mesh(new THREE.BoxGeometry(w + .25, h + .35, .3), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = -h / 2 - .06; holder.add(hit);
-  scene.add(pivot);
+  (s.ring ? ringGroup : scene).add(pivot);
   const o = { p, idx, slot: s, pivot, holder, body, frame, art, artMat, tex, cv, w, h, hook, pop: 0, popAt: 0, ph: Math.random() * 6.28, spin: 0, glow: 0, item: null };
   hit.userData.o = o; hitMeshes.push(hit);
   holder.scale.setScalar(.001);
@@ -608,6 +619,7 @@ let phase = 'title', lt = 0, clock = 0, selected = null, flickerAt = null, auraB
 function setNeon(k) {
   helices.forEach(m => m.material.color.copy(m.material.userData.col).multiplyScalar(.15 + 2.4 * k));
   giftRibbons.forEach(m => m.color.copy(m.userData.col).multiplyScalar(.1 + 1.4 * k));
+  ringMat.color.setRGB(1, .35, .8).multiplyScalar(.05 + 1.6 * k);
   neonLights.forEach(l => l.intensity = l.userData.k * k);
 }
 function setTopper(k) {
@@ -681,7 +693,7 @@ function buildRail() {
     if (!list.length && label !== 'Your ornaments') continue;
     const h = document.createElement('div'); h.className = 'rl'; h.textContent = label; rail.appendChild(h);
     if (label === 'Your ornaments' && !list.length) {
-      const b = document.createElement('button'); b.className = 'card add'; b.innerHTML = `<span class="ph"><i>+</i></span><b>Hang yours</b><i>from your wallet</i>`; b.onclick = openHang; rail.appendChild(b); continue;
+      const b = document.createElement('button'); b.className = 'card add'; b.innerHTML = `<span class="ph"><i>+</i></span><b>Add yours</b><i>up to 24</i>`; b.onclick = openHang; rail.appendChild(b); continue;
     }
     for (const o of list) {
       const b = document.createElement('button'); b.className = 'card' + (o.p.house ? ' house' : ''); b.dataset.i = o.idx;
@@ -691,17 +703,17 @@ function buildRail() {
   }
   progressUI();
 }
-const UNLOCKS = [[1, 'Butterflies + melody'], [3, 'Moonbow + drums'], [5, 'Shooting stars + sparkle'], [MAX_MINE, 'A full tree']];
+const UNLOCKS = [[1, 'Butterflies + melody'], [4, 'Moonbow + drums'], [8, 'Shooting stars + sparkle'], [MAX_MINE, 'A full ring of light']];
 function progressUI() {
   const n = filled().length;
   $('#prog').innerHTML = `<b>${n}<span>/${MAX_MINE}</span></b><div class="chips">${UNLOCKS.map(([k, t]) => `<span class="${n >= k ? 'on' : ''}">${n >= k ? '✦' : k}&nbsp;${t}</span>`).join('')}</div>`;
-  $('#wish').hidden = !n || guest; $('#decorate').textContent = n ? '+ Hang more' : '+ Decorate';
+  $('#wish').hidden = !n || guest; $('#decorate').textContent = n ? '+ Add more' : '+ Add yours';
   $('#guestBar').hidden = !guest;
 }
 function applyProgress(animate) {
   const n = filled().length;
-  score.layer('melody', n >= 1 ? 1 : 0); score.layer('hats', n >= 3 ? 1 : 0); score.layer('sparkle', n >= 5 ? 1 : 0);
-  auraBoost = Math.min(5, n) * .08;
+  score.layer('melody', n >= 1 ? 1 : 0); score.layer('hats', n >= 4 ? 1 : 0); score.layer('sparkle', n >= 8 ? 1 : 0);
+  auraBoost = Math.min(8, n) * .05;
   const unlocked = UNLOCKS.filter(([k]) => n >= k).length;
   if (animate && unlocked > (applyProgress.u || 0)) { const u = UNLOCKS[unlocked - 1]; toast(`Unlocked: ${u[1]} ✦`, 3200); score.shimmer(); }
   applyProgress.u = unlocked; progressUI();
@@ -716,7 +728,7 @@ function revealUI() {
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), ms); }
 
 function focusOn(o, dur = 1.3) {
-  const wp = worldOf(o), out = V(Math.cos(o.slot.a), .32, Math.sin(o.slot.a)).normalize();
+  const wp = worldOf(o), oa = o.slot.ring ? angOf(o) : o.slot.a, out = V(Math.cos(oa), .32, Math.sin(oa)).normalize();
   const d = 2.4 + o.w * 2.8 + (camera.aspect < .7 ? 1.8 : 0);
   const drop = d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < .7 ? .3 : .38);
   return flyP(wp.clone().addScaledVector(out, d).add(V(0, .12 - drop, 0)), wp.clone().add(V(0, -drop, 0)), dur, .3);
@@ -811,7 +823,7 @@ async function lookup(a) {
     renderChips(); renderGrid();
   });
   const n = assets.filter(x => x.kind === 'nft').length;
-  msg(n ? `Found ${n} piece${n === 1 ? '' : 's'} from the KiSS Tree collections. Tap the ones you want on the tree.` : `None of the KiSS Tree collections turned up in this wallet. Pieces from ${PROJECTS.map(p => p.name).join(', ')} can be hung here.`);
+  msg(n ? `Found ${n} piece${n === 1 ? '' : 's'} from the KiSS Tree collections. Pick up to ${MAX_MINE} for your ring of light.` : `None of the KiSS Tree collections turned up in this wallet. Pieces from ${PROJECTS.map(p => p.name).join(', ')} can join your ring of light.`);
 }
 function renderChips() {
   const all = [{ id: 'all', name: 'All' }, ...CHAINS];
@@ -828,15 +840,15 @@ function renderGrid() {
   g.querySelectorAll('img').forEach(im => im.onerror = function () { const src = this.getAttribute('src'); if (!src.startsWith('https://images.weserv.nl') && !src.startsWith('data:')) this.src = proxied(src, 240); else this.onerror = null; });
   g.querySelectorAll('.nft').forEach(b => b.onclick = () => {
     const k = b.dataset.k, room = freeSlots().length;
-    if (picks.has(k)) picks.delete(k); else if (picks.size < room) picks.add(k); else return toast(room ? `Your tree has ${room} free hook${room === 1 ? '' : 's'}` : 'Your tree is full. Take one down to make room.');
+    if (picks.has(k)) picks.delete(k); else if (picks.size < room) picks.add(k); else return toast(room ? `Your ring has ${room} free place${room === 1 ? '' : 's'}` : 'Your ring is full. Take one down to make room.');
     b.classList.toggle('sel', picks.has(k)); countUI();
   });
   countUI();
 }
 function countUI() {
   const room = freeSlots().length, n = picks.size;
-  $('#dHang').disabled = !n; $('#dHang').textContent = n ? `Hang ${n} on the tree ✦` : 'Pick pieces to hang';
-  $('#dRoom').textContent = `${room} of ${MAX_MINE} hooks free`;
+  $('#dHang').disabled = !n; $('#dHang').textContent = n ? `Add ${n} to my ring ✦` : 'Pick your ornaments';
+  $('#dRoom').textContent = `${room} of ${MAX_MINE} places free`;
 }
 $('#dHang').addEventListener('click', async () => {
   const chosen = assets.filter(x => picks.has(x.key)); if (!chosen.length) return;
@@ -848,11 +860,12 @@ $('#dHang').addEventListener('click', async () => {
   }
   targetSlot = null; saveMine(); buildRail(); applyProgress(true);
   if (chosen.length > 4) flyTo(overCam(Math.atan2(camera.position.z, camera.position.x)), OVER_T.clone(), 1.4, .4);
-  setTimeout(() => { if (phase === 'explore' && filled().length) toast(filled().length >= MAX_MINE ? 'Your tree is full. Make a wish ✦' : 'Make a wish when your tree is ready ✦', 3200); }, 1800);
+  setTimeout(() => { if (phase === 'explore' && filled().length) toast(filled().length >= MAX_MINE ? 'Your ring is full. Make a wish ✦' : 'Make a wish when your tree is ready ✦', 3200); }, 1800);
 });
 function nearestFree() {
   const az = Math.atan2(camera.position.z, camera.position.x);
-  return freeSlots().sort((a, b) => Math.abs(Math.atan2(Math.sin(a.slot.a - az), Math.cos(a.slot.a - az))) + a.slot.ti * .25 - Math.abs(Math.atan2(Math.sin(b.slot.a - az), Math.cos(b.slot.a - az))) - b.slot.ti * .25)[0];
+  const d = o => { const a = angOf(o); return Math.abs(Math.atan2(Math.sin(a - az), Math.cos(a - az))); };
+  return freeSlots().sort((a, b) => d(a) - d(b))[0];
 }
 async function hang(x, o, flyEach) {
   const el = await loadImage(x.img);
@@ -1084,6 +1097,8 @@ function frame(now) {
     if (o.hook) o.hook.visible = !o.item && lit;
   }
   const fa = clock * .022 + 2.2, fr = 25; ferry.position.set(Math.cos(fa) * fr, -.1 + Math.sin(clock * 1.3) * .04, Math.sin(fa) * fr); ferry.rotation.y = -fa; ferry.rotation.z = Math.sin(clock * 1.1) * .03;
+  ringGroup.visible = lit && (filled().length > 0 || document.querySelector('#drawer').classList.contains('on'));
+  if (!selected && phase !== 'rec' && !(fly)) ringGroup.rotation.y += dt * .05;
   stepBurst(dt);
   if (!fly && phase !== 'rec' && phase !== 'title') controls.update();
   composer.render();
