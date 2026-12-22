@@ -1,5 +1,5 @@
-// The KiSS Tree: a white Christmas tree under the aurora, neon accents, silver garland, a pink neon KiSS + satin bow
-// topper, and gold/silver picture-frame ornaments, one per partner project. Players hang an NFT from their wallet.
+// The KiSS Tree: a giant white Christmas tree under the aurora, neon accents, silver garland, a pink neon KiSS + satin bow
+// topper, gold/silver picture-frame ornaments for the partner projects, and up to 13 of the player's own NFTs.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -7,10 +7,11 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { PROJECTS, HOUSE } from './projects.js';
 import { drawProject, drawEmptySlot, drawNft, AW, AH } from './art.js';
 import { Score } from './audio.js';
-import { connectWallet, walletNfts, tokenInstance, loadImage, CHAIN_NAME } from './wallet.js';
+import { CHAINS, chainById, connectWallet, allNfts, tokenInstance, loadImage, proxied } from './wallet.js';
 
 const $ = s => document.querySelector(s);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -22,7 +23,7 @@ const params = new URLSearchParams(location.search);
 const TS = () => window.__treeScale || 1;
 
 // ---------------- tree silhouette ----------------
-const H = 6.2, R0 = 2.55, TIERS = 7;
+const H = 9.6, R0 = 3.6, TIERS = 9;
 function rAt(y) { y = clamp(y, 0, H); const t = y / H, k = t * TIERS, f = k - Math.floor(k); return R0 * Math.pow(1 - t, 1.05) * (.8 + .24 * Math.pow(1 - f, 2)); }
 
 // ---------------- renderer ----------------
@@ -34,13 +35,21 @@ const DPR = Math.min(window.devicePixelRatio || 1, 1.75);
 renderer.setPixelRatio(DPR);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.9;
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x0d0824, .008);
+scene.fog = new THREE.FogExp2(0x0d0824, .0065);
 const camera = new THREE.PerspectiveCamera(38, 1, .1, 500);
 const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: DPR > 1.4 ? 2 : 4 });
 const composer = new EffectComposer(renderer, rt);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .5, .18, .85);
-composer.addPass(bloom); composer.addPass(new OutputPass());
+composer.addPass(bloom);
+// cinematic grade: soft vignette, a little warmth in the highlights and fine film grain
+const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: .55 } },
+  vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVig; varying vec2 vU;
+  float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+  void main(){ vec4 c = texture2D(tDiffuse, vU); vec2 d = vU-.5; float v = 1. - uVig*dot(d,d)*1.6;
+    c.rgb *= v; c.rgb += (h(vU*1000. + fract(uTime)*91.) - .5) * .012; gl_FragColor = c; }` });
+composer.addPass(grade); composer.addPass(new OutputPass());
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = .07; controls.enablePan = false;
 controls.minPolarAngle = .55; controls.maxPolarAngle = Math.PI * .54; controls.rotateSpeed = .6; controls.zoomSpeed = .7;
@@ -49,7 +58,7 @@ controls.autoRotateSpeed = .35; controls.enabled = false;
 // ---------------- sky: aurora, stars, moon ----------------
 const SKY_VS = `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position = p.xyww; }`;
 const SKY_FS = `
-varying vec3 vDir; uniform float uTime, uAur, uFlare;
+varying vec3 vDir; uniform float uTime, uAur, uFlare, uBow, uStars;
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float h31(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
@@ -83,9 +92,23 @@ void main(){
     ac += cc * prof * rays * mask;
   }
   col += ac * uAur * (.26 + uFlare*.7) * smoothstep(-.02,.06,h);
+  // moonbow: a faint rainbow arc behind the tree
+  vec3 bc = normalize(vec3(0.,-.32,-1.)); float ba = acos(clamp(dot(d, bc), -1., 1.));
+  float bx = (ba - .74) / .055; float bw = exp(-bx*bx*.5);
+  vec3 rb = clamp(abs(mod(bx*.55 + vec3(0.,4.,2.), 6.) - 3.) - 1., 0., 1.);
+  col += rb * bw * uBow * .22 * smoothstep(0., .12, h);
+  // shooting stars
+  for (int i=0;i<2;i++){
+    float fi = float(i); float per = 7. + fi*4.3; float tt = mod(uTime + fi*3.1, per); float k = floor((uTime + fi*3.1)/per);
+    vec2 s0 = vec2(-2.2 + 4.4*fract(sin(k*12.7+fi)*437.5), .35 + .3*fract(sin(k*7.3+fi)*91.7));
+    vec2 dir = normalize(vec2(1., -.35)); vec2 p = vec2(az, h); vec2 head = s0 + dir*tt*1.4;
+    vec2 q = p - head; float al = dot(q, -dir); float pr = length(q + dir*al);
+    float tail = step(0., al) * exp(-al*6.) * exp(-pr*pr*40000.);
+    col += vec3(1.,.85,1.) * tail * uStars * smoothstep(1.2, 0., tt) * 3.;
+  }
   gl_FragColor = vec4(col, 1.);
 }`;
-function skyMaterial() { return new THREE.ShaderMaterial({ vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 }, uAur: { value: .35 }, uFlare: { value: 0 } } }); }
+function skyMaterial() { return new THREE.ShaderMaterial({ vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 }, uAur: { value: .35 }, uFlare: { value: 0 }, uBow: { value: 0 }, uStars: { value: 0 } } }); }
 const skyMat = skyMaterial();
 const sky = new THREE.Mesh(new THREE.SphereGeometry(200, 48, 24), skyMat); sky.renderOrder = -10; scene.add(sky);
 
@@ -103,8 +126,8 @@ const hemi = new THREE.HemisphereLight(0xc9c0ff, 0x1b2448, .2); scene.add(hemi);
 const moon = new THREE.DirectionalLight(0xdfe6ff, .38); moon.position.set(-6, 9, -4); scene.add(moon);
 const front = new THREE.DirectionalLight(0xffeef8, .08); front.position.set(2, 4, 9); scene.add(front);
 const neonLights = [
-  [0xff3cac, V(4.2, 2.4, 3.0), 3], [0x2ee6ff, V(-4.2, 1.8, 2.8), 3], [0x9a5bff, V(0, 4.8, -3.8), 2.6], [0xff3cac, V(0, H + .8, 1.0), .8], [0x6bffcf, V(2.8, .7, -2.8), 1.4],
-].map(([c, p, k]) => { const l = new THREE.PointLight(c, 0, 14, 2); l.position.copy(p); l.userData.k = k; scene.add(l); return l; });
+  [0xff3cac, V(6, 3.6, 4.3), 6.5], [0x2ee6ff, V(-6, 2.6, 4), 6.5], [0x9a5bff, V(0, 7, -5.5), 5.5], [0xff3cac, V(0, H + 1.2, 1.5), 1.8], [0x6bffcf, V(4, 1, -4), 3], [0xff7ad9, V(0, 4.5, 6.5), 2.5],
+].map(([c, p, k]) => { const l = new THREE.PointLight(c, 0, 20, 2); l.position.copy(p); l.userData.k = k; scene.add(l); return l; });
 
 // ---------------- island + sea ----------------
 {
@@ -116,7 +139,7 @@ const neonLights = [
   }
   g.computeVertexNormals();
   const isl = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xeef0ff, roughness: .92, envMapIntensity: .2 }));
-  isl.scale.set(8.5, .5, 8.5); isl.position.y = -.47; scene.add(isl);
+  isl.scale.set(11, .55, 11); isl.position.y = -.47; scene.add(isl);
   const sea = window.__sea = new THREE.Mesh(new THREE.CircleGeometry(220, 64), new THREE.MeshStandardMaterial({ color: 0x05040f, metalness: .9, roughness: .14, envMapIntensity: .18 }));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -.12; scene.add(sea);
 }
@@ -137,14 +160,14 @@ const treeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .78
   const tip = new THREE.ConeGeometry(.03, .3, 4, 1, true); tip.rotateZ(-Math.PI / 2); tip.translate(1.08, 0, 0); parts.push(tip);
   const tuft = mergeGeometries(parts.map(p => p.toNonIndexed ? (p.index ? p.toNonIndexed() : p) : p));
   tuft.computeVertexNormals();
-  const N = 2600, im = new THREE.InstancedMesh(tuft, treeMat, N);
+  const N = 5600, im = new THREE.InstancedMesh(tuft, treeMat, N);
   const tints = [new THREE.Color(1, 1, 1), new THREE.Color(1, .9, .97), new THREE.Color(.92, .95, 1), new THREE.Color(.95, .92, 1)];
   const c = new THREE.Color(), dir = new THREE.Vector3(), X = V(1, 0, 0);
   let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < N; i++) {
     const u = R(); let y = H * (1 - Math.sqrt(u)); y = clamp(y, .25, H - .12);
     const a = R() * Math.PI * 2, d = .62 + .38 * Math.sqrt(R());
-    const len = (.32 + .55 * (1 - y / H)) * (.8 + .4 * R());
+    const len = (.42 + .78 * (1 - y / H)) * (.8 + .4 * R());
     const rad = Math.max(.04, rAt(y) * d - len * .82);
     dir.set(Math.cos(a), -.18 - .22 * R() + (y > H - .6 ? .5 : 0), Math.sin(a)).normalize();
     q.setFromUnitVectors(X, dir); const roll = new THREE.Quaternion().setFromAxisAngle(dir, R() * 6.28); q.premultiply(roll);
@@ -160,14 +183,14 @@ const treeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .78
 // ---------------- neon helix accents ----------------
 const helices = [];
 for (const [col, ph] of [[PINK, 0], [CYAN, Math.PI]]) {
-  const pts = []; for (let i = 0; i <= 500; i++) { const t = i / 500, y = .35 + t * (H - 1.0), a = ph + t * 5.5 * Math.PI * 2, r = rAt(y) * .97 + .05; pts.push(V(Math.cos(a) * r, y, Math.sin(a) * r)); }
-  const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 1200, .021, 6);
+  const pts = []; for (let i = 0; i <= 500; i++) { const t = i / 500, y = .45 + t * (H - 1.3), a = ph + t * 8 * Math.PI * 2, r = rAt(y) * .97 + .05; pts.push(V(Math.cos(a) * r, y, Math.sin(a) * r)); }
+  const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 2000, .026, 6);
   const mt = new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(.15) }); mt.userData.col = col;
   const mesh = new THREE.Mesh(g, mt); g.setDrawRange(0, 0); scene.add(mesh); helices.push(mesh);
 }
 
 // ---------------- fairy bulbs ----------------
-const BULBS = 380;
+const BULBS = 720;
 const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), BULBS);
 const bulbData = [];
 {
@@ -191,7 +214,7 @@ const garlandMat = new THREE.MeshStandardMaterial({ color: 0xe6eaf4, metalness: 
   garlandMat.bumpMap = t; garlandMat.bumpScale = 4; garlandMat.roughnessMap = t;
 }
 const glintPos = [];
-for (const yt of [.75, 1.75, 2.75, 3.65, 4.45, 5.1]) {
+for (const yt of [.1, .23, .36, .48, .59, .69, .78, .86].map(f => f * H)) {
   const r0 = rAt(yt), n = Math.max(5, Math.round(r0 * 3.6)), sag = .14 + r0 * .08, pts = [];
   const off = yt * 1.3;
   for (let k = 0; k < n; k++) for (let j = 0; j < 12; j++) {
@@ -199,7 +222,7 @@ for (const yt of [.75, 1.75, 2.75, 3.65, 4.45, 5.1]) {
     const r = rAt(y) * .98 + .08; pts.push(V(Math.cos(a) * r, y, Math.sin(a) * r));
   }
   const curve = new THREE.CatmullRomCurve3(pts, true);
-  scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, n * 40, .045, 8, true), garlandMat));
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, n * 40, .055, 8, true), garlandMat));
   for (let i = 0; i < n * 22; i++) { const p = curve.getPoint(Math.random()); p.x += (Math.random() - .5) * .08; p.y += (Math.random() - .5) * .08; p.z += (Math.random() - .5) * .08; glintPos.push(p.x, p.y, p.z); }
 }
 const GLINT_VS = `attribute float aSeed; uniform float uTime, uOn, uSize; varying vec3 vC; varying float vB;
@@ -219,7 +242,7 @@ const glintMat = pointsMat(GLINT_VS, GLINT_FS);
 }
 
 // ---------------- topper: neon KiSS + satin bow ----------------
-const topper = new THREE.Group(); topper.position.set(0, H - .12, 0); topper.scale.setScalar(1.3); scene.add(topper);
+const topper = new THREE.Group(); topper.position.set(0, H - .15, 0); topper.scale.setScalar(1.8); scene.add(topper);
 const neonMat = new THREE.MeshBasicMaterial({ color: 0x220812 });
 const haloMat = new THREE.MeshBasicMaterial({ color: 0x07121a });
 function ribbonGeo(curve, width, segs, taper = 0) {
@@ -271,7 +294,7 @@ glow.position.set(0, .4, -.3); topper.add(glow);
 const giftMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .25, metalness: .25, iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessRange: [180, 820], envMapIntensity: 1.2 });
 const giftRibbons = [];
 {
-  const spots = [[.3, 3.05, .62], [.75, 3.25, .45], [1.25, 3.0, .52], [2.0, 3.2, .4], [2.6, 3.0, .58], [3.35, 3.3, .46], [4.1, 3.0, .55], [4.8, 3.3, .42], [5.5, 3.05, .5]];
+  const spots = [[.3, 4.1, .72], [.72, 4.45, .5], [1.2, 4.05, .6], [1.65, 4.6, .44], [2.05, 4.2, .66], [2.6, 4.05, .5], [3.1, 4.5, .58], [3.6, 4.1, .48], [4.1, 4.3, .64], [4.6, 4.05, .46], [5.1, 4.45, .56], [5.7, 4.1, .52]];
   const cols = [PINK, CYAN, VIOLET, MINT];
   spots.forEach(([a, r, s], i) => {
     const g = new THREE.Group(); const h = s * (.75 + (i % 3) * .15);
@@ -319,10 +342,10 @@ void main(){ vec3 p = position; float sp = .25 + aSeed*.45; p.y = mod(p.y - uTim
 const SNOW_FS = `varying vec3 vC; varying float vA; void main(){ float d = length(gl_PointCoord-.5); float a = smoothstep(.5,.05,d); gl_FragColor = vec4(vC*a*vA, 1.); }`;
 const snowMat = pointsMat(SNOW_VS, SNOW_FS);
 {
-  const N = 1800, p = [], s = []; for (let i = 0; i < N; i++) { p.push((Math.random() - .5) * 34, Math.random() * 16, (Math.random() - .5) * 34); s.push(Math.random()); }
+  const N = 2600, p = [], s = []; for (let i = 0; i < N; i++) { p.push((Math.random() - .5) * 46, Math.random() * 16, (Math.random() - .5) * 46); s.push(Math.random()); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aSeed', new THREE.Float32BufferAttribute(s, 1));
   const pts = new THREE.Points(g, snowMat); pts.frustumCulled = false; scene.add(pts);
-  const gp = [], gs = []; for (let i = 0; i < 700; i++) { const a = Math.random() * 6.28, r = 2.6 + Math.sqrt(Math.random()) * 5.5, y = Math.max(0, .03 + .5 * Math.sqrt(Math.max(0, 1 - (r / 8.5) ** 2)) - .47); gp.push(Math.cos(a) * r, y + .01, Math.sin(a) * r); gs.push(Math.random()); }
+  const gp = [], gs = []; for (let i = 0; i < 1100; i++) { const a = Math.random() * 6.28, r = 3.9 + Math.sqrt(Math.random()) * 6.5, y = Math.max(0, .03 + .55 * Math.sqrt(Math.max(0, 1 - (r / 11) ** 2)) - .47); gp.push(Math.cos(a) * r, y + .01, Math.sin(a) * r); gs.push(Math.random()); }
   const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); g2.setAttribute('aSeed', new THREE.Float32BufferAttribute(gs, 1));
   scene.add(new THREE.Points(g2, glintMat));
 }
@@ -355,6 +378,86 @@ function stepBurst(dt) {
   burstG.attributes.position.needsUpdate = true; burstG.attributes.color.needsUpdate = true;
 }
 
+
+// ---------------- holographic baubles ----------------
+{
+  const N = 240, m = new THREE.Matrix4(), cols = [new THREE.Color(1, .75, .92), new THREE.Color(.72, .95, 1), new THREE.Color(.85, .78, 1), new THREE.Color(.78, 1, .9), new THREE.Color(1, 1, 1)];
+  const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .12, metalness: .55, iridescence: 1, iridescenceIOR: 1.8, iridescenceThicknessRange: [220, 900], envMapIntensity: 1.1, clearcoat: 1, clearcoatRoughness: .1 });
+  const baubles = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 20, 14), mat, N);
+  let s = 99; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < N; i++) {
+    const y = clamp(H * (1 - Math.sqrt(R())), .5, H - .5), a = R() * 6.28, r = rAt(y) * .93 + .04, sc = .08 + .07 * R() * (1 - y / H * .5);
+    m.compose(V(Math.cos(a) * r, y, Math.sin(a) * r), new THREE.Quaternion(), V(sc, sc, sc)); baubles.setMatrixAt(i, m); baubles.setColorAt(i, cols[(R() * cols.length) | 0]);
+  }
+  scene.add(baubles);
+}
+
+// ---------------- neon butterflies ----------------
+const FLY = 48;
+const flyMat = new THREE.ShaderMaterial({
+  side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { uTime: { value: 0 }, uOn: { value: 0 } },
+  vertexShader: `attribute vec4 aOrb; attribute vec3 aC1; attribute vec3 aC2; attribute float aSeed; uniform float uTime, uOn;
+  varying vec2 vU; varying vec3 vC1; varying vec3 vC2; varying float vF;
+  void main(){
+    vU = uv; vC1 = aC1; vC2 = aC2;
+    float t = uTime; float ang = aOrb.x + t*aOrb.z; float rad = aOrb.y + sin(t*.37 + aSeed*20.)*.8;
+    float y = aOrb.w + sin(t*.6 + aSeed*11.)*.9;
+    vec3 c = vec3(cos(ang)*rad, y, sin(ang)*rad);
+    vec3 f = normalize(vec3(-sin(ang), .15*cos(t*.6+aSeed*11.), cos(ang)) * sign(aOrb.z));
+    vec3 up = vec3(0.,1.,0.); vec3 rt = normalize(cross(f, up)); up = cross(rt, f);
+    float flap = sin(t*(11. + aSeed*5.) + aSeed*30.)*.95 + .25;
+    float side = sign(position.x); float ax = abs(position.x);
+    vec3 lp = vec3(side*ax*cos(flap), ax*sin(flap), position.z);
+    float sc = (.22 + aSeed*.14) * uOn; vF = flap;
+    vec3 w = c + (rt*lp.x + up*lp.y + f*lp.z) * sc;
+    gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
+  }`,
+  fragmentShader: `varying vec2 vU; varying vec3 vC1; varying vec3 vC2; varying float vF;
+  float el(vec2 p, vec2 c, vec2 r){ vec2 d = (p-c)/r; return 1. - dot(d,d); }
+  void main(){
+    vec2 q = vec2(abs(vU.x-.5)*2., vU.y-.5);
+    float up = el(q, vec2(.52,.16), vec2(.5,.34)), lo = el(q, vec2(.4,-.24), vec2(.36,.24));
+    float inside = max(up, lo); float body = step(q.x, .05) * step(abs(q.y), .3);
+    if (inside < 0. && body < .5) discard;
+    float edge = smoothstep(0., .18, inside);
+    vec3 col = mix(vC2, vC1, smoothstep(.9, .1, q.x));
+    col = mix(col*1.9, vec3(1.), .15*smoothstep(.6,.9,1.-length(q-vec2(.6,.18))*4.));
+    float spot = smoothstep(.2,.0,length(q-vec2(.62,.2))) + smoothstep(.13,.0,length(q-vec2(.45,-.24)));
+    col = mix(col, vec3(1.6), spot*.6);
+    col *= mix(.35, 1., edge) ; col = mix(vec3(.05,.0,.08), col, max(edge, .2));
+    if (body > .5) col = vec3(.08,.02,.1);
+    gl_FragColor = vec4(col * (1.15 + .25*vF), .95);
+  }`,
+});
+{
+  const base = new THREE.PlaneGeometry(2, 1.4, 2, 1); base.rotateX(-Math.PI / 2);
+  const g = new THREE.InstancedBufferGeometry(); g.index = base.index; g.attributes.position = base.attributes.position; g.attributes.uv = base.attributes.uv; g.instanceCount = FLY;
+  const orb = [], c1 = [], c2 = [], sd = [];
+  const pal = [[1, .25, .7], [.2, .9, 1], [.65, .35, 1], [1, .85, .25], [.35, 1, .6], [1, .5, .3]];
+  for (let i = 0; i < FLY; i++) {
+    const y = 1 + Math.random() * (H + 1); orb.push(Math.random() * 6.28, rAt(Math.min(y, H)) + 1.3 + Math.random() * 3.5, (.12 + Math.random() * .22) * (Math.random() < .5 ? -1 : 1), y);
+    const a = pal[(Math.random() * 6) | 0], b = pal[(Math.random() * 6) | 0]; c1.push(...a); c2.push(...b); sd.push(Math.random());
+  }
+  g.setAttribute('aOrb', new THREE.InstancedBufferAttribute(new Float32Array(orb), 4));
+  g.setAttribute('aC1', new THREE.InstancedBufferAttribute(new Float32Array(c1), 3));
+  g.setAttribute('aC2', new THREE.InstancedBufferAttribute(new Float32Array(c2), 3));
+  g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(new Float32Array(sd), 1));
+  const flies = new THREE.Mesh(g, flyMat); flies.frustumCulled = false; flies.renderOrder = 5; scene.add(flies);
+}
+
+// ---------------- the tree's light on the water ----------------
+const waterGlow = new THREE.Mesh(new THREE.PlaneGeometry(9, 60, 1, 1), new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uOn: { value: 0 } },
+  vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `varying vec2 vU; uniform float uTime, uOn;
+  void main(){ float x = (vU.x-.5)*2.; float d = 1. - vU.y;
+    float bands = .5 + .5*sin(d*140. - uTime*2.2 + sin(d*37.+uTime)*2.);
+    float w = exp(-x*x*(3. + d*6.)) * bands * smoothstep(1., .25, d) * smoothstep(0.,.05,d);
+    vec3 c = mix(vec3(1.,.25,.7), vec3(.2,.85,1.), .5+.5*sin(d*9.+x*2.+uTime*.3));
+    gl_FragColor = vec4(c * w * .55 * uOn, 1.); }`,
+}));
+waterGlow.rotation.x = -Math.PI / 2; waterGlow.position.set(0, -.1, 30); const waterRig = new THREE.Group(); waterRig.add(waterGlow); scene.add(waterRig);
+
 // ---------------- picture-frame ornaments ----------------
 function shapeOf(kind, w, h) {
   const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
@@ -363,7 +466,7 @@ function shapeOf(kind, w, h) {
   else { const r = Math.min(w, h) * .12; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); }
   return s;
 }
-function holeOf(kind, w, h) { const sh = shapeOf(kind, w, h); const p = new THREE.Path(sh.getPoints(48).reverse()); return p; }
+function holeOf(kind, w, h) { return new THREE.Path(shapeOf(kind, w, h).getPoints(48).reverse()); }
 function artGeo(kind, w, h) {
   const g = new THREE.ShapeGeometry(shapeOf(kind, w, h), 32); const p = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + w / 2) / w, (p.getY(i) + h / 2) / h); return g;
@@ -371,17 +474,18 @@ function artGeo(kind, w, h) {
 const gold = new THREE.MeshStandardMaterial({ color: 0xffb545, metalness: 1, roughness: .26, envMapIntensity: .9 });
 const silver = new THREE.MeshStandardMaterial({ color: 0xe4e8f2, metalness: 1, roughness: .24, envMapIntensity: .85 });
 const backMat = new THREE.MeshStandardMaterial({ color: 0xd8d4ea, metalness: .6, roughness: .4, envMapIntensity: .8 });
-const FRAME_KINDS = ['rect', 'oval', 'arch', 'rect'];
-const MINE = { slug: 'yours', name: 'Your ornament', by: 'you', motif: 'plus', pal: ['#2a1458', '#173a6b'], mine: true };
-const LIST = [...PROJECTS, ...HOUSE, MINE];
+const FRAME_KINDS = ['rect', 'oval', 'arch', 'rect', 'oval', 'arch'];
+const MAX_MINE = 13;
+const MINE = Array.from({ length: MAX_MINE }, (_, k) => ({ slug: 'yours-' + k, name: 'Your ornament', by: 'you', mine: true, k }));
+const LIST = [...PROJECTS, ...HOUSE, ...MINE];
 const ornaments = [], hitMeshes = [];
 
 function tierCounts(n) {
-  const ys = n <= 16 ? [1.2, 2.35, 3.45] : [1.05, 2.05, 3.0, 3.95];
+  const ys = (n <= 18 ? [.14, .32, .5] : n <= 30 ? [.13, .28, .43, .57, .7] : [.11, .24, .37, .5, .62, .73]).map(f => f * H);
   const r = ys.map(rAt), tot = r.reduce((a, b) => a + b, 0);
-  let c = r.map(x => Math.max(2, Math.round(n * x / tot / 2) * 2));
+  const c = r.map(x => Math.max(2, Math.round(n * x / tot / 2) * 2));
   let sum = c.reduce((a, b) => a + b, 0);
-  while (sum > n) { let k = c.indexOf(Math.max(...c)); c[k] -= sum - n >= 2 ? 2 : 1; sum = c.reduce((a, b) => a + b, 0); }
+  while (sum > n) { const k = c.indexOf(Math.max(...c)); c[k] -= sum - n >= 2 ? 2 : 1; sum = c.reduce((a, b) => a + b, 0); }
   while (sum < n) { c[0] += Math.min(2, n - sum); sum = c.reduce((a, b) => a + b, 0); }
   return ys.map((y, i) => ({ y, n: c[i] }));
 }
@@ -389,53 +493,66 @@ function layout() {
   const tiers = tierCounts(LIST.length), slots = [];
   tiers.forEach((t, ti) => {
     const off = Math.PI / 2 + (ti === 1 ? 0 : Math.PI / t.n);
-    for (let k = 0; k < t.n; k++) slots.push({ ti, y: t.y, a: off + k * Math.PI * 2 / t.n, metal: (k + ti) % 2 ? 'silver' : 'gold', kind: FRAME_KINDS[ti % 4], size: [.92, .8, .64, .5][ti] });
+    for (let k = 0; k < t.n; k++) slots.push({ ti, y: t.y, a: off + k * Math.PI * 2 / t.n, metal: (k + ti) % 2 ? 'silver' : 'gold', kind: FRAME_KINDS[ti % 6], size: [1.25, 1.12, .98, .84, .7, .58][ti] });
   });
-  const front = s => Math.cos(s.a - Math.PI / 2); // 1 = facing the opening camera
-  const free = slots.slice();
-  const take = pred => { let best = -1, bv = -9; free.forEach((s, i) => { const v = pred(s); if (v > bv) { bv = v; best = i; } }); return free.splice(best, 1)[0]; };
-  const assign = new Map();
-  assign.set(MINE, take(s => (s.ti === 1 ? 10 : 0) + front(s)));
+  const front = s => Math.cos(s.a - Math.PI / 2);
+  const free = slots.slice(), assign = new Map();
+  const take = score => { let best = 0, bv = -1e9; free.forEach((s, i) => { const v = score(s); if (v > bv) { bv = v; best = i; } }); return free.splice(best, 1)[0]; };
+  assign.set(MINE[0], take(s => (s.ti === 1 ? 10 : 0) + front(s)));
   HOUSE.forEach(h => assign.set(h, take(s => (s.ti === 0 ? 10 : 0) - front(s))));
-  PROJECTS.forEach(p => assign.set(p, take(s => -s.ti * 3 + front(s) * 1.5)));
+  // partners take the most visible hooks (front first, lower tiers first); the player's hooks fill in around them
+  PROJECTS.forEach(p => assign.set(p, take(s => front(s) * 1.6 - s.ti * .9)));
+  MINE.slice(1).forEach(m => assign.set(m, take(s => -s.ti)));
   return assign;
 }
 const SLOTS = layout();
 
+const hookMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uOn: { value: 0 } },
+  vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `varying vec2 vU; uniform float uTime, uOn; void main(){ vec2 q = vU-.5; float r = length(q);
+    float ring = exp(-pow((r-.3)*28., 2.)) * (.6+.4*sin(uTime*3.));
+    float plus = (exp(-abs(q.x)*60.)*step(abs(q.y),.12) + exp(-abs(q.y)*60.)*step(abs(q.x),.12));
+    float halo = exp(-r*r*18.)*.35;
+    vec3 c = mix(vec3(1.,.3,.75), vec3(.3,.9,1.), .5+.5*sin(uTime*1.3));
+    gl_FragColor = vec4(c*(ring*1.6 + plus*1.4 + halo)*uOn, 1.); }`,
+});
+
 function makeOrnament(p, idx) {
   const s = SLOTS.get(p), w = s.size, h = w * 1.25, b = w * .085;
-  const pivot = new THREE.Group(); const holder = new THREE.Group(); pivot.add(holder);
-  const r = rAt(s.y) * .97 + .1 + w * .1;
+  const pivot = new THREE.Group(), holder = new THREE.Group(), body = new THREE.Group(); pivot.add(holder); holder.add(body);
+  const r = rAt(s.y) * .97 + .12 + w * .1;
   pivot.position.set(Math.cos(s.a) * r, s.y + h * .55, Math.sin(s.a) * r);
-  pivot.lookAt(pivot.position.x * 3, pivot.position.y, pivot.position.z * 3);
-  pivot.rotateX(-.3);
+  pivot.lookAt(pivot.position.x * 3, pivot.position.y, pivot.position.z * 3); pivot.rotateX(-.3);
   const outer = shapeOf(s.kind, w + b * 2, h + b * 2); outer.holes.push(holeOf(s.kind, w, h));
   const fg = new THREE.ExtrudeGeometry(outer, { depth: .03, bevelEnabled: true, bevelThickness: .016, bevelSize: .014, bevelSegments: 3, curveSegments: 40 }); fg.translate(0, 0, -.015);
   const metal = s.metal === 'gold' ? gold : silver;
-  const frame = new THREE.Mesh(fg, metal); frame.position.y = -h / 2 - b - .06; holder.add(frame);
-  // thin inner fillet in the other metal, for the "encased" look
+  const frame = new THREE.Mesh(fg, metal); frame.position.y = -h / 2 - b - .06; body.add(frame);
   const lip = shapeOf(s.kind, w + b * .55, h + b * .55); lip.holes.push(holeOf(s.kind, w, h));
   const lipG = new THREE.ExtrudeGeometry(lip, { depth: .012, bevelEnabled: true, bevelThickness: .006, bevelSize: .005, bevelSegments: 2, curveSegments: 40 }); lipG.translate(0, 0, .02);
-  const lipM = new THREE.Mesh(lipG, metal === gold ? silver : gold); frame.add(lipM);
+  frame.add(new THREE.Mesh(lipG, metal === gold ? silver : gold));
   const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const artMat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(.45, .45, .45) });
+  const artMat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(.3, .3, .3) });
   const art = new THREE.Mesh(artGeo(s.kind, w, h), artMat); art.position.z = .004; frame.add(art);
   const back = new THREE.Mesh(new THREE.ShapeGeometry(shapeOf(s.kind, w + b * 2, h + b * 2), 24), backMat); back.position.z = -.032; back.rotation.y = Math.PI; frame.add(back);
-  // hanger: ring, ribbon and a little satin bow
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(.035, .008, 8, 20), metal); ring.position.y = -.035; holder.add(ring);
-  const rib = new THREE.Mesh(new THREE.BoxGeometry(.03, .22, .004), satin); rib.position.set(0, .08, -.02); rib.rotation.x = .2; holder.add(rib);
-  const mb = makeBow(); mb.scale.setScalar(.22 + w * .12); mb.position.set(0, -.05, .03); holder.add(mb);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.035, .008, 8, 20), metal); ring.position.y = -.035; body.add(ring);
+  const rib = new THREE.Mesh(new THREE.BoxGeometry(.03, .22, .004), satin); rib.position.set(0, .08, -.02); rib.rotation.x = .2; body.add(rib);
+  const mb = makeBow(); mb.scale.setScalar(.22 + w * .12); mb.position.set(0, -.05, .03); body.add(mb);
+  let hook = null;
+  if (p.mine) { hook = new THREE.Mesh(new THREE.PlaneGeometry(w * .9, w * .9), hookMat); hook.position.set(0, -h / 2 - .06, .06); holder.add(hook); body.visible = false; }
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(w + .25, h + .35, .3), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = -h / 2 - .06; holder.add(hit);
   scene.add(pivot);
-  const o = { p, idx, slot: s, pivot, holder, frame, art, artMat, tex, cv, w, h, pop: 0, popAt: 0, ph: Math.random() * 6.28, spin: 0, glow: 0 };
-  frame.userData.o = o; art.userData.o = o; hitMeshes.push(frame, art);
+  const o = { p, idx, slot: s, pivot, holder, body, frame, art, artMat, tex, cv, w, h, hook, pop: 0, popAt: 0, ph: Math.random() * 6.28, spin: 0, glow: 0, item: null };
+  hit.userData.o = o; hitMeshes.push(hit);
   holder.scale.setScalar(.001);
   ornaments.push(o); return o;
 }
 LIST.forEach((p, i) => makeOrnament(p, i));
-const mineO = ornaments.find(o => o.p.mine);
+const mineOs = ornaments.filter(o => o.p.mine);
+const filled = () => mineOs.filter(o => o.item);
 function paint(o) {
-  if (o.p.mine) { if (o.nftImg !== undefined) drawNft(o.cv, o.nftImg, o.mineData && o.mineData.kind === 'upload' ? '' : o.nftTitle); else drawEmptySlot(o.cv); }
+  if (o.p.mine) { if (o.item) drawNft(o.cv, o.item.el, o.item.kind === 'upload' ? '' : o.item.name); else drawEmptySlot(o.cv); }
   else drawProject(o.cv, o.p);
   o.tex.needsUpdate = true; o.thumb = null;
 }
@@ -444,37 +561,34 @@ function thumb(o) {
   const c = document.createElement('canvas'); c.width = 192; c.height = 240; c.getContext('2d').drawImage(o.cv, 0, 0, 192, 240);
   return (o.thumb = c.toDataURL('image/jpeg', .82));
 }
-// pop order: bottom to top, front first
 const popOrder = ornaments.slice().sort((a, b) => a.slot.y - b.slot.y || Math.cos(b.slot.a - Math.PI / 2) - Math.cos(a.slot.a - Math.PI / 2));
-popOrder.forEach((o, k) => o.popAt = 3.0 + k * .2);
+popOrder.forEach((o, k) => o.popAt = 3.0 + k * .12);
+function worldOf(o) { return o.frame.getWorldPosition(new THREE.Vector3()); }
 
 // ---------------- camera framing ----------------
-let baseDist = 12, W = 1, HH = 1;
-const OVER_T = V(0, 3.3, 0);
+let baseDist = 20, W = 1, HH = 1, wide = false;
+const OVER_T = V(0, H * .5, 0);
 function resize() {
-  W = window.innerWidth; HH = window.innerHeight;
-  renderer.setSize(W, HH, false); composer.setSize(W, HH); composer.setPixelRatio(DPR);
+  W = window.innerWidth; HH = window.innerHeight; wide = W >= 900;
+  renderer.setPixelRatio(DPR); renderer.setSize(W, HH, false); composer.setPixelRatio(DPR); composer.setSize(W, HH);
   camera.aspect = W / HH; camera.updateProjectionMatrix();
   const vf = THREE.MathUtils.degToRad(camera.fov) / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
-  // keep the tree in the part of the screen the title and the ornament dock leave free
-  const wide = W >= 900, dock = $('#dock'), topH = wide ? 150 : 105, botH = wide ? 30 : (dock ? dock.offsetHeight : 260), sideW = wide ? 460 : 0;
+  const dock = $('#dock'), lit = document.body.classList.contains('lit');
+  const topH = wide ? 120 : 100, botH = !lit ? 40 : wide ? 30 : (dock ? dock.offsetHeight : 260), sideW = wide && lit ? 460 : 0;
   const free = Math.max(.35, (HH - topH - botH) / HH);
   camera.setViewOffset(W, HH, sideW / 2, (botH - topH) / 2, W, HH);
   const hfree = Math.atan(Math.tan(hf) * (W - sideW) / W);
-  baseDist = Math.max(8.4 / (2 * Math.tan(vf) * free), 2.9 / Math.tan(hfree));
-  controls.maxDistance = baseDist * 1.35; controls.minDistance = 2.2;
+  baseDist = Math.max((H + 2.6) / (2 * Math.tan(vf) * free), (R0 * .82) / Math.tan(hfree));
+  controls.maxDistance = baseDist * 1.35; controls.minDistance = 2.5;
   const px = HH * DPR; snowMat.uniforms.uSize.value = px * .045; glintMat.uniforms.uSize.value = px * .05; burstMat.uniforms.uSize.value = px * .09;
 }
-window.addEventListener('resize', resize); resize();
-const introCam = () => V(Math.cos(.95) * baseDist * .8, 1.3, Math.sin(.95) * baseDist * .8);
-const overCam = (az = Math.PI / 2) => V(Math.cos(az) * baseDist, 4.0, Math.sin(az) * baseDist);
-camera.position.copy(introCam()); controls.target.set(0, 3.4, 0); camera.lookAt(controls.target);
+window.addEventListener('resize', () => { if (phase !== 'rec') resize(); });
+const overCam = (az = Math.PI / 2) => V(Math.cos(az) * baseDist, H * .62, Math.sin(az) * baseDist);
 
 let fly = null;
 function flyTo(pos, target, dur = 1.5, arc = .5) { fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: target, s: 0, d: dur, arc }; controls.enabled = false; }
 function stepFly(dt) {
   if (!fly) return; fly.s = Math.min(1, fly.s + dt / fly.d); const e = ease(fly.s);
-  // travel around the tree's axis (cylindrical) so moves read as a crane/orbit, never cutting through it
   const r0 = Math.hypot(fly.p0.x, fly.p0.z), r1 = Math.hypot(fly.p1.x, fly.p1.z);
   const a0 = Math.atan2(fly.p0.z, fly.p0.x); let da = Math.atan2(fly.p1.z, fly.p1.x) - a0; da = Math.atan2(Math.sin(da), Math.cos(da));
   const r = r0 + (r1 - r0) * e, a = a0 + da * e;
@@ -482,296 +596,518 @@ function stepFly(dt) {
   controls.target.lerpVectors(fly.t0, fly.t1, e); camera.lookAt(controls.target);
   if (fly.s >= 1) { const f = fly; fly = null; if (phase === 'explore') controls.enabled = true; f.done && f.done(); }
 }
-function flyP(pos, target, dur, arc) { return new Promise(r => { flyTo(pos, target, dur, arc); fly.done = r; }); }
+const flyP = (pos, target, dur, arc) => new Promise(r => { flyTo(pos, target, dur, arc); fly.done = r; });
+const wait = ms => new Promise(r => setTimeout(r, ms / TS()));
 
 // ---------------- sound ----------------
 const score = new Score();
 $('#mute').addEventListener('click', () => { score.resume(); score.setMuted(!score.muted); $('#mute').classList.toggle('off', score.muted); $('#mute').setAttribute('aria-pressed', score.muted); });
 
 // ---------------- state ----------------
-let phase = 'intro', lt = 0, clock = 0, selected = null, flickerAt = -1;
+let phase = 'title', lt = 0, clock = 0, selected = null, flickerAt = null, auraBoost = 0;
 function setNeon(k) {
   helices.forEach(m => m.material.color.copy(m.material.userData.col).multiplyScalar(.15 + 2.4 * k));
   giftRibbons.forEach(m => m.color.copy(m.userData.col).multiplyScalar(.1 + 1.4 * k));
   neonLights.forEach(l => l.intensity = l.userData.k * k);
 }
 function setTopper(k) {
-  neonMat.color.setRGB(.15 + 1 * 4.5 * k, .03 + .2 * 4.5 * k, .08 + .62 * 4.5 * k);
-  haloMat.color.setRGB(.03 + .25 * 2.2 * k, .05 + .8 * 2.2 * k, .07 + 1 * 2.2 * k);
+  neonMat.color.setRGB(.15 + 4.5 * k, .03 + .9 * k, .08 + 2.8 * k);
+  haloMat.color.setRGB(.03 + .55 * k, .05 + 1.76 * k, .07 + 2.2 * k);
   glow.material.uniforms.uOn.value = k;
 }
 setNeon(0); setTopper(0);
 
-function lightUp(fast) {
-  if (phase !== 'intro') return; phase = 'lighting'; lt = fast ? 8 : 0;
-  score.resume(); score.whoosh(.1);
-  $('#intro').classList.add('gone');
-  flyTo(overCam(Math.PI / 2 + .35), OVER_T.clone(), fast ? .01 : 8.2, .8);
-  if (!fast) setTimeout(() => score.startMusic(), 3200);
+// ---------------- story ----------------
+const STORY = [
+  { text: 'North of the Christmas Islands, past the last lighthouse, the northern lights come down to touch the sea.', from: V(-3, 3.2, 62), to: V(4, 3, 40), at: V(0, 5, 0), d: 6.5 },
+  { text: 'Where they touch, a tree grows. White as first snow, a little taller every winter.', to: V(15, 2.6, 21), at: V(0, H * .55, 0), d: 6 },
+  { text: 'All year its branches wait for frames to fill, with the worlds that artists and collectors bring it.', to: V(8.5, 1.5, 11), at: V(0, 3.2, 0), d: 6 },
+  { text: 'It only wakes one way.', to: V(2.6, H + 3.4, 8), at: V(0, H + .7, 0), d: 5.5 },
+];
+let storyRun = 0;
+function caption(t, cls = '') { const c = $('#caption'); c.classList.remove('on'); setTimeout(() => { c.textContent = t; c.className = cls; if (t) c.classList.add('on'); }, 450); }
+async function playStory() {
+  phase = 'story'; const run = ++storyRun; document.body.classList.add('story');
+  score.resume(); score.startMusic();
+  for (let i = 0; i < STORY.length; i++) {
+    const b = STORY[i]; if (run !== storyRun) return;
+    caption(b.text); if (i === 3) score.bell(84, .4, .3);
+    await flyP(b.to.clone(), b.at.clone(), b.d, i === 3 ? 1.5 : .3);
+    if (run !== storyRun) return;
+  }
+  readyToLight();
 }
-$('#light').addEventListener('click', () => lightUp(false));
+function readyToLight() {
+  storyRun++; phase = 'ready'; document.body.classList.remove('story'); document.body.classList.add('ready-kiss');
+  caption('It only wakes one way.', 'big');
+  if (fly) { fly = null; }
+  const b = STORY[3]; camera.position.copy(b.to); controls.target.copy(b.at); camera.lookAt(b.at);
+}
+$('#begin').addEventListener('click', () => { score.resume(); $('#titleCard').classList.add('gone'); playStory(); });
+$('#skipStory').addEventListener('click', () => { score.resume(); score.startMusic(); $('#titleCard').classList.add('gone'); readyToLight(); });
+$('#skip2').addEventListener('click', readyToLight);
+$('#kiss').addEventListener('click', () => lightUp(false));
 
+function lightUp(fast) {
+  if (phase === 'lighting' || phase === 'explore') return;
+  phase = 'lighting'; lt = fast ? 9 : 0; storyRun++;
+  score.resume(); score.startMusic(); score.layer('bells', 1);
+  document.body.classList.remove('ready-kiss', 'story'); $('#titleCard').classList.add('gone'); caption('');
+  if (fast) { camera.position.copy(overCam(Math.PI / 2 + .3)); controls.target.copy(OVER_T); flickerAt = clock - 3; }
+  else { flickerAt = clock; score.buzz(1.0); setTimeout(() => flyTo(overCam(Math.PI / 2 + .3), OVER_T.clone(), 7.2, 1.0), 1100 / TS()); }
+}
 function stepLighting(dt) {
   lt += dt;
-  const neon = clamp((lt - .6) / 3.2);
+  const neon = clamp((lt - 1.4) / 3.2);
   helices.forEach(m => { const n = m.geometry.index.count; m.geometry.setDrawRange(0, Math.floor(n * ease(neon) / 6) * 6); });
-  setNeon(clamp((lt - .4) / 2.4));
+  setNeon(clamp((lt - 1.2) / 2.6));
   skyMat.uniforms.uAur.value = .35 + .65 * clamp(lt / 5);
-  glintMat.uniforms.uOn.value = clamp((lt - 2) / 2);
-  ornaments.forEach(o => { if (!o.popped && lt >= o.popAt) { o.popped = true; o.pop = 0.0001; score.bell(score.noteFor(popOrder.indexOf(o)), 0, .35); burst(worldOf(o), 30, 1.2); } });
-  if (lt >= 6.6 && flickerAt < 0) { flickerAt = clock; score.buzz(1.0); }
-  if (lt >= 7.7 && !stepLighting.flared) {
-    stepLighting.flared = true; score.chord(0, 0, .55); burst(topper.position.clone().add(V(0, .45, 0)), 420, 4.2);
-  }
-  if (lt >= 8.3) { phase = 'explore'; setNeon(1); revealUI(); }
+  glintMat.uniforms.uOn.value = clamp((lt - 2.5) / 2);
+  flyMat.uniforms.uOn.value = .55 * clamp((lt - 5) / 2); waterGlow.material.uniforms.uOn.value = clamp((lt - 2) / 3);
+  ornaments.forEach(o => { if (!o.popped && lt >= o.popAt) { o.popped = true; o.pop = .0001; if (!o.p.mine || o.item) { score.bell(score.noteFor(popOrder.indexOf(o)), 0, .25); burst(worldOf(o), 24, 1.2); } } });
+  if (lt >= 1.0 && !stepLighting.b1) { stepLighting.b1 = true; score.chord(0, 0, .5); burst(topper.position.clone().add(V(0, .8, 0)), 380, 4.5); }
+  if (lt >= 7.4 && !stepLighting.b2) { stepLighting.b2 = true; score.chord(2, 0, .45); score.layer('beat', 1); skyMat.uniforms.uFlare.value = 1; }
+  if (lt >= 8.4) { phase = 'explore'; setNeon(1); revealUI(); }
 }
-function worldOf(o) { return o.frame.getWorldPosition(new THREE.Vector3()); }
 
 // ---------------- UI ----------------
 const rail = $('#rail');
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function buildRail() {
   rail.innerHTML = '';
-  const order = [...ornaments.filter(o => !o.p.house && !o.p.mine), ...ornaments.filter(o => o.p.house), mineO];
-  for (const o of order) {
-    const b = document.createElement('button'); b.className = 'card' + (o.p.mine ? ' mine' : '') + (o.p.house ? ' house' : ''); b.dataset.i = o.idx;
-    b.innerHTML = `<span class="ph ${o.slot.metal}"><img alt="" src="${thumb(o)}"></span><b>${o.p.mine && o.nftTitle ? esc(o.nftTitle) : esc(o.p.name)}</b><i>${o.p.mine ? (o.nftImg !== undefined ? 'hung by you' : 'hang yours') : esc(o.p.by)}</i>`;
-    b.addEventListener('click', () => o.p.mine && o.nftImg === undefined ? openHang() : select(o));
-    rail.appendChild(b);
+  const mine = filled();
+  const groups = [['Your ornaments', mine], ['The projects', ornaments.filter(o => !o.p.house && !o.p.mine)], ['Christmas Islands', ornaments.filter(o => o.p.house)]];
+  for (const [label, list] of groups) {
+    if (!list.length && label !== 'Your ornaments') continue;
+    const h = document.createElement('div'); h.className = 'rl'; h.textContent = label; rail.appendChild(h);
+    if (label === 'Your ornaments' && !list.length) {
+      const b = document.createElement('button'); b.className = 'card add'; b.innerHTML = `<span class="ph"><i>+</i></span><b>Hang yours</b><i>from your wallet</i>`; b.onclick = openHang; rail.appendChild(b); continue;
+    }
+    for (const o of list) {
+      const b = document.createElement('button'); b.className = 'card' + (o.p.house ? ' house' : ''); b.dataset.i = o.idx;
+      b.innerHTML = `<span class="ph ${o.slot.metal}"><img alt="" src="${thumb(o)}"></span><b>${esc(o.item ? o.item.name : o.p.name)}</b><i>${esc(o.item ? (o.item.collection || 'yours') : o.p.by)}</i>`;
+      b.onclick = () => select(o); rail.appendChild(b);
+    }
   }
+  progressUI();
 }
-function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+const UNLOCKS = [[1, 'Butterflies + melody'], [3, 'Moonbow + drums'], [5, 'Shooting stars + sparkle'], [MAX_MINE, 'A full tree']];
+function progressUI() {
+  const n = filled().length;
+  $('#prog').innerHTML = `<b>${n}<span>/${MAX_MINE}</span></b><div class="chips">${UNLOCKS.map(([k, t]) => `<span class="${n >= k ? 'on' : ''}">${n >= k ? '✦' : k}&nbsp;${t}</span>`).join('')}</div>`;
+  $('#wish').hidden = !n || guest; $('#decorate').textContent = n ? '+ Hang more' : '+ Decorate';
+  $('#guestBar').hidden = !guest;
+}
+function applyProgress(animate) {
+  const n = filled().length;
+  score.layer('melody', n >= 1 ? 1 : 0); score.layer('hats', n >= 3 ? 1 : 0); score.layer('sparkle', n >= 5 ? 1 : 0);
+  auraBoost = Math.min(5, n) * .08;
+  const unlocked = UNLOCKS.filter(([k]) => n >= k).length;
+  if (animate && unlocked > (applyProgress.u || 0)) { const u = UNLOCKS[unlocked - 1]; toast(`Unlocked: ${u[1]} ✦`, 3200); score.shimmer(); }
+  applyProgress.u = unlocked; progressUI();
+}
 function revealUI() {
   document.body.classList.add('lit'); resize();
   controls.enabled = true; controls.autoRotate = true;
-  buildRail();
+  buildRail(); applyProgress(false);
   const o = params.get('o'); if (o) { const t = ornaments.find(x => x.p.slug === o); if (t) setTimeout(() => select(t), 400); }
-  if (guestPending) setTimeout(() => select(mineO), 400);
+  if (guest) setTimeout(() => toast('A friend decorated this tree for you ✦', 3600), 600);
 }
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), ms); }
 
+function focusOn(o, dur = 1.3) {
+  const wp = worldOf(o), out = V(Math.cos(o.slot.a), .32, Math.sin(o.slot.a)).normalize();
+  const d = 2.4 + o.w * 2.8 + (camera.aspect < .7 ? 1.8 : 0);
+  const drop = d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < .7 ? .3 : .38);
+  return flyP(wp.clone().addScaledVector(out, d).add(V(0, .12 - drop, 0)), wp.clone().add(V(0, -drop, 0)), dur, .3);
+}
 function select(o) {
   if (phase !== 'explore') return;
+  if (o.p.mine && !o.item) { if (guest) return; return openHang(o); }
   selected = o; controls.autoRotate = false; score.resume(); score.whoosh(.07);
-  const wp = worldOf(o), out = V(Math.cos(o.slot.a), .32, Math.sin(o.slot.a)).normalize();
-  const d = 2.2 + o.w * 2.6 + (camera.aspect < .7 ? 1.6 : 0);
-  const drop = d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < .7 ? .3 : .38);
-  flyTo(wp.clone().addScaledVector(out, d).add(V(0, .12 - drop, 0)), wp.clone().add(V(0, -drop, 0)), 1.3, .3);
-  o.spin = 1; o.glow = 1;
+  focusOn(o); o.spin = 1;
   setTimeout(() => score.bell(score.noteFor(o.idx) + 12, 0, .4), 900);
   document.querySelectorAll('#rail .card').forEach(c => c.classList.toggle('sel', +c.dataset.i === o.idx));
   const card = rail.querySelector(`[data-i="${o.idx}"]`); card && card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-  const p = o.p, P = $('#panel');
+  const p = o.p, it = o.item;
   $('#pThumb').src = thumb(o); $('#pThumb').parentElement.className = 'ph ' + o.slot.metal;
-  $('#pKicker').textContent = p.house ? 'Christmas Islands' : p.mine ? (o.guest ? 'A friend\'s ornament' : 'Your ornament') : `${o.slot.metal === 'gold' ? 'Gold' : 'Silver'} frame · ornament ${PROJECTS.indexOf(p) + 1} of ${PROJECTS.length}`;
-  $('#pName').textContent = p.mine && o.nftTitle ? o.nftTitle : p.name;
-  $('#pBy').textContent = p.mine ? (o.nftSub || 'Hang an NFT from your wallet on the tree') : (p.house ? p.by : 'by ' + p.by);
-  $('#pBlurb').textContent = p.blurb || (p.mine ? (o.nftImg !== undefined ? (o.guest ? 'Someone hung this on the KiSS Tree and sent it to you. Hang one of your own.' : 'It\'s hanging on the KiSS Tree. Make a postcard and share it.') : 'Pick a piece from your wallet, choose a gold or silver frame, and it hangs here for you.') : `One of the projects lighting up the KiSS Tree this Christmas.`);
+  $('#pKicker').textContent = p.house ? 'Christmas Islands' : p.mine ? (guest ? 'Hung by a friend' : 'Your ornament') + ` · ${o.slot.metal} frame` : `${o.slot.metal === 'gold' ? 'Gold' : 'Silver'} frame · project ${PROJECTS.indexOf(p) + 1} of ${PROJECTS.length}`;
+  $('#pName').textContent = it ? it.name : p.name;
+  $('#pBy').textContent = it ? [it.collection, it.chain ? chainById(it.chain).name : ''].filter(Boolean).join(' · ') || 'Uploaded by you' : (p.house ? p.by : 'by ' + p.by);
+  $('#pBlurb').textContent = p.blurb || (it ? (guest ? 'A friend hung this on their KiSS Tree and sent it to you.' : 'Hanging on your KiSS Tree next to the projects that lit it.') : 'One of the projects lighting up the KiSS Tree this Christmas.');
   const cta = $('#pCta');
-  if (p.house) { cta.textContent = p.cta[0]; cta.onclick = () => location.href = p.cta[1]; cta.hidden = false; }
-  else if (p.url) { cta.textContent = 'Visit ' + p.name; cta.onclick = () => window.open(p.url, '_blank', 'noopener'); cta.hidden = false; }
-  else if (p.mine) { cta.textContent = o.nftImg !== undefined && !o.guest ? 'Make my postcard' : 'Hang your ornament'; cta.onclick = () => (o.nftImg !== undefined && !o.guest) ? postcard() : openHang(); cta.hidden = false; }
+  cta.hidden = false;
+  if (p.house) { cta.textContent = p.cta[0]; cta.onclick = () => location.href = p.cta[1]; }
+  else if (p.url) { cta.textContent = 'Visit ' + p.name; cta.onclick = () => window.open(p.url, '_blank', 'noopener'); }
+  else if (it && !guest) { cta.textContent = 'Take it down'; cta.onclick = () => takeDown(o); }
+  else if (guest) { cta.textContent = 'Decorate your own'; cta.onclick = startOwn; }
   else cta.hidden = true;
-  $('#pShare').hidden = p.mine && o.nftImg === undefined;
-  P.classList.add('on');
+  $('#panel').classList.add('on');
 }
 function deselect() {
   if (!selected) return; selected = null; $('#panel').classList.remove('on');
   document.querySelectorAll('#rail .card').forEach(c => c.classList.remove('sel'));
   const az = Math.atan2(camera.position.z, camera.position.x);
-  flyTo(overCam(az), OVER_T.clone(), 1.4, .3); setTimeout(() => { if (!selected) controls.autoRotate = true; }, 4000);
+  flyTo(overCam(az), OVER_T.clone(), 1.4, .3); setTimeout(() => { if (!selected && phase === 'explore') controls.autoRotate = true; }, 4000);
 }
 $('#pClose').addEventListener('click', deselect);
 $('#pShare').addEventListener('click', () => {
   const o = selected; if (!o) return;
-  if (o.p.mine) return shareMine();
-  const url = `${location.origin}${location.pathname}?o=${o.p.slug}`;
-  const text = o.p.house ? `${o.p.name} hangs on the KiSS Tree 💋🎄` : `${o.p.name} by ${o.p.by} is an ornament on the KiSS Tree 💋🎄 a neon white Christmas under the northern lights`;
-  share(text, url);
+  if (o.p.mine) return shareTree();
+  share(o.p.house ? `${o.p.name} hangs on the KiSS Tree 💋🎄` : `${o.p.name} by ${o.p.by} is an ornament on the KiSS Tree 💋🎄`, `${location.origin}${location.pathname}?o=${o.p.slug}`);
 });
 async function share(text, url, file) {
-  if (file && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: text + ' ' + url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  if (!file && navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank', 'noopener');
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: text + (url ? ' ' + url : '') }); return true; } catch (e) { if (e.name === 'AbortError') return true; } }
+  if (!file && navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ text, url }); return true; } catch (e) { if (e.name === 'AbortError') return true; } }
+  if (!file) window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank', 'noopener');
+  return !file;
 }
 
 // picking
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
-canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; controls.autoRotate = false; });
+canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; if (phase === 'explore') controls.autoRotate = false; });
 canvas.addEventListener('pointerup', e => {
   if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null;
-  if (phase === 'intro') return lightUp(false);
   if (phase !== 'explore' || moved > 8 || dt > 500) return;
   const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  const h = ray.intersectObjects([...hitMeshes, ferryHit], false)[0];
+  const h = ray.intersectObjects([...hitMeshes, ferryHit], false).find(x => x.object === ferryHit || x.object.userData.o.holder.scale.x > .5);
   if (!h) return deselect();
   if (h.object === ferryHit) return select(ornaments.find(o => o.p.slug === 'midnight-ferry'));
   select(h.object.userData.o);
 });
-window.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(); closePost(); deselect(); } });
+window.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(); closeVid(); deselect(); } });
 
-// ---------------- hang your ornament ----------------
-const D = $('#drawer'); let picked = null, metal = 'gold', nextPage = null, curAddr = '';
-function openHang() { score.resume(); D.classList.add('on'); $('#panel').classList.remove('on'); showStep('connect'); }
+// ---------------- decorate: pull up your assets and hang them ----------------
+const D = $('#drawer'); let assets = [], picks = new Set(), chainFilter = 'all', targetSlot = null, lookups = {};
+function freeSlots() { return mineOs.filter(o => !o.item); }
+function openHang(slot) {
+  if (guest) return startOwn();
+  score.resume(); targetSlot = slot && slot.p ? slot : null;
+  D.classList.add('on'); $('#panel').classList.remove('on');
+  if (!assets.length) showStep('connect'); else { showStep('pick'); renderGrid(); }
+}
 function closeDrawer() { D.classList.remove('on'); }
 function showStep(s) { D.dataset.step = s; }
-$('#hangBtn').addEventListener('click', openHang);
+function msg(t) { $('#dMsg').textContent = t; }
+$('#decorate').addEventListener('click', () => openHang());
 $('#dClose').addEventListener('click', closeDrawer);
+$('#dBack').addEventListener('click', () => showStep('connect'));
 $('#dConnect').addEventListener('click', async () => {
   try { const a = await connectWallet(); $('#dAddr').value = a; lookup(a); }
-  catch (e) { msg(e.message === 'nowallet' ? 'No wallet in this browser. Paste your address below, or open this page in your wallet app.' : 'Wallet connection was cancelled.'); }
+  catch (e) { msg(e.message === 'nowallet' ? 'No wallet in this browser. Paste your address, or open this page inside your wallet app.' : 'Wallet connection was cancelled.'); }
 });
 $('#dLook').addEventListener('click', () => lookup($('#dAddr').value.trim()));
 $('#dAddr').addEventListener('keydown', e => { if (e.key === 'Enter') lookup($('#dAddr').value.trim()); });
-function msg(t) { $('#dMsg').textContent = t; }
-async function lookup(a, more) {
+async function lookup(a) {
   if (!/^0x[0-9a-fA-F]{40}$/.test(a)) return msg('That doesn\'t look like a wallet address (0x… with 40 characters).');
-  if (!more) { curAddr = a; $('#dGrid').innerHTML = ''; nextPage = null; }
-  msg(`Looking through your ${CHAIN_NAME} wallet…`); showStep('pick');
-  try {
-    const r = await walletNfts(a, more ? nextPage : null); nextPage = r.next;
-    for (const it of r.items) {
-      const b = document.createElement('button'); b.className = 'nft';
-      b.innerHTML = `<img loading="lazy" alt="" referrerpolicy="no-referrer" src="${esc(it.img)}"><span>${esc(it.name)}</span>`;
-      b.querySelector('img').onerror = function () { this.src = `https://images.weserv.nl/?url=${encodeURIComponent(it.img.replace(/^https?:\/\//, ''))}&w=240&h=240&fit=cover`; this.onerror = null; };
-      b.addEventListener('click', () => { picked = { ...it, kind: 'nft' }; document.querySelectorAll('.nft').forEach(x => x.classList.toggle('sel', x === b)); $('#dHang').disabled = false; });
-      $('#dGrid').appendChild(b);
-    }
-    $('#dMore').hidden = !nextPage;
-    const n = $('#dGrid').children.length;
-    msg(n ? `Pick the piece you want on the tree (${n}${nextPage ? '+' : ''} found).` : `No NFTs with images found for this wallet on ${CHAIN_NAME}. You can upload an image instead.`);
-  } catch (e) { msg(`Couldn't reach the ${CHAIN_NAME} explorer just now. Try again, or upload an image.`); }
+  assets = assets.filter(x => x.kind === 'upload'); picks.clear(); lookups = {}; chainFilter = 'all';
+  showStep('pick'); renderGrid(); msg('Looking through your wallet on every chain…');
+  for (const c of CHAINS) lookups[c.id] = 'loading';
+  renderChips();
+  await allNfts(a, (c, items, err) => {
+    lookups[c.id] = err ? 'error' : items.length;
+    if (items) assets.push(...items.map(x => ({ ...x, key: `${x.chain}:${x.contract}:${x.id}` })));
+    renderChips(); renderGrid();
+  });
+  const n = assets.filter(x => x.kind === 'nft').length;
+  msg(n ? `Found ${n} piece${n === 1 ? '' : 's'}. Tap the ones you want on the tree.` : 'No NFTs with pictures turned up on these chains. You can upload images instead.');
 }
-$('#dMore').addEventListener('click', () => lookup(curAddr, true));
-$('#dUpload').addEventListener('change', e => {
-  const f = e.target.files[0]; if (!f) return;
-  const rd = new FileReader(); rd.onload = () => { picked = { kind: 'upload', img: rd.result, name: 'My ornament', collection: '' }; showStep('pick'); $('#dGrid').innerHTML = `<button class="nft sel"><img alt="" src="${rd.result}"><span>${esc(picked.name)}</span></button>`; $('#dMore').hidden = true; $('#dHang').disabled = false; msg('Ready to hang.'); };
-  rd.readAsDataURL(f);
-});
-document.querySelectorAll('[data-metal]').forEach(b => b.addEventListener('click', () => { metal = b.dataset.metal; document.querySelectorAll('[data-metal]').forEach(x => x.classList.toggle('sel', x === b)); }));
-$('#dHang').addEventListener('click', async () => {
-  if (!picked) return; $('#dHang').disabled = true; msg('Hanging it on the tree…');
-  try {
-    const img = await loadImage(picked.img);
-    let src = picked.img;
-    if (picked.kind === 'upload') { const c = document.createElement('canvas'); drawNft(c, img, ''); src = c.toDataURL('image/jpeg', .85); }
-    const mine = { kind: picked.kind, img: src, name: picked.name, collection: picked.collection || '', contract: picked.contract || '', id: picked.id || '', metal };
-    try { localStorage.setItem('kiss-tree-mine', JSON.stringify(mine)); } catch (e) { }
-    closeDrawer(); await hangMine(mine, img, false, true);
-  } catch (e) { msg('That image wouldn\'t load into the frame. Try another piece, or upload the image.'); $('#dHang').disabled = false; }
-});
-async function hangMine(m, img, guest, animate) {
-  const o = mineO; o.nftImg = img; o.nftTitle = m.name; o.nftSub = m.collection ? `from ${m.collection}` : (guest ? 'hung by a friend' : 'hung by you'); o.guest = guest; o.mineData = m;
-  const mt = m.metal === 'silver' ? silver : gold;
-  o.frame.material = mt; o.frame.children[0].material = mt === gold ? silver : gold; o.slot.metal = m.metal;
-  paint(o); buildRail();
-  if (animate && phase === 'explore') {
-    selected = null; $('#panel').classList.remove('on');
-    const wp = worldOf(o), out = V(Math.cos(o.slot.a), .3, Math.sin(o.slot.a)).normalize();
-    await flyP(wp.clone().addScaledVector(out, 2.6 + (camera.aspect < .7 ? 1 : 0)), wp, 1.3, .3);
-    o.pop = 0.0001; o.drop = 1; score.chord(1, 0, .5); burst(wp, 260, 2.6);
-    setTimeout(() => { select(o); toast('Your ornament is on the KiSS Tree ✦'); }, 1300);
+function renderChips() {
+  const all = [{ id: 'all', name: 'All' }, ...CHAINS];
+  $('#dChains').innerHTML = all.map(c => {
+    const st = c.id === 'all' ? assets.length : lookups[c.id];
+    const lab = st === 'loading' ? '…' : st === 'error' ? '!' : st ?? '';
+    return `<button data-c="${c.id}" class="${chainFilter === c.id ? 'sel' : ''}">${esc(c.name)}${lab !== '' ? ` <i>${lab}</i>` : ''}</button>`;
+  }).join('');
+  $('#dChains').querySelectorAll('button').forEach(b => b.onclick = () => { chainFilter = b.dataset.c; renderChips(); renderGrid(); });
+}
+function renderGrid() {
+  const g = $('#dGrid'); const list = assets.filter(x => chainFilter === 'all' || x.chain === chainFilter);
+  g.innerHTML = list.map((x, i) => `<button class="nft ${picks.has(x.key) ? 'sel' : ''}" data-k="${esc(x.key)}"><img loading="lazy" alt="" referrerpolicy="no-referrer" src="${esc(x.img)}"><span>${esc(x.name)}</span>${x.chain ? `<em>${esc(chainById(x.chain).name)}</em>` : ''}</button>`).join('');
+  g.querySelectorAll('img').forEach(im => im.onerror = function () { const src = this.getAttribute('src'); if (!src.startsWith('https://images.weserv.nl') && !src.startsWith('data:')) this.src = proxied(src, 240); else this.onerror = null; });
+  g.querySelectorAll('.nft').forEach(b => b.onclick = () => {
+    const k = b.dataset.k, room = freeSlots().length;
+    if (picks.has(k)) picks.delete(k); else if (picks.size < room) picks.add(k); else return toast(room ? `Your tree has ${room} free hook${room === 1 ? '' : 's'}` : 'Your tree is full. Take one down to make room.');
+    b.classList.toggle('sel', picks.has(k)); countUI();
+  });
+  countUI();
+}
+function countUI() {
+  const room = freeSlots().length, n = picks.size;
+  $('#dHang').disabled = !n; $('#dHang').textContent = n ? `Hang ${n} on the tree ✦` : 'Pick pieces to hang';
+  $('#dRoom').textContent = `${room} of ${MAX_MINE} hooks free`;
+}
+$('#dUpload').addEventListener('change', async e => {
+  const files = [...e.target.files].slice(0, freeSlots().length || 1); e.target.value = '';
+  for (const f of files) {
+    const url = await new Promise(r => { const rd = new FileReader(); rd.onload = () => r(rd.result); rd.readAsDataURL(f); });
+    try { const im = await loadImage(url); const c = document.createElement('canvas'); drawNft(c, im, ''); const small = c.toDataURL('image/jpeg', .84);
+      const key = 'up:' + Math.random().toString(36).slice(2); assets.unshift({ kind: 'upload', key, name: 'My ornament', collection: '', img: small }); if (picks.size < freeSlots().length) picks.add(key); } catch (er) { }
   }
+  showStep('pick'); renderChips(); renderGrid(); msg('Ready to hang.');
+});
+$('#dHang').addEventListener('click', async () => {
+  const chosen = assets.filter(x => picks.has(x.key)); if (!chosen.length) return;
+  picks.clear(); closeDrawer(); selected = null; $('#panel').classList.remove('on'); controls.autoRotate = false;
+  let first = true;
+  for (const x of chosen) {
+    const slot = (first && targetSlot && !targetSlot.item) ? targetSlot : nearestFree(); first = false; if (!slot) break;
+    try { await hang(x, slot, chosen.length <= 4); } catch (e) { toast(`Couldn't load "${x.name}". Skipped it.`); }
+  }
+  targetSlot = null; saveMine(); buildRail(); applyProgress(true);
+  if (chosen.length > 4) flyTo(overCam(Math.atan2(camera.position.z, camera.position.x)), OVER_T.clone(), 1.4, .4);
+  setTimeout(() => { if (phase === 'explore' && filled().length) toast(filled().length >= MAX_MINE ? 'Your tree is full. Make a wish ✦' : 'Make a wish when your tree is ready ✦', 3200); }, 1800);
+});
+function nearestFree() {
+  const az = Math.atan2(camera.position.z, camera.position.x);
+  return freeSlots().sort((a, b) => Math.abs(Math.atan2(Math.sin(a.slot.a - az), Math.cos(a.slot.a - az))) + a.slot.ti * .25 - Math.abs(Math.atan2(Math.sin(b.slot.a - az), Math.cos(b.slot.a - az))) - b.slot.ti * .25)[0];
 }
-let guestPending = false;
-(function restore() {
-  const h = params.get('hang');
-  if (h && /^0x[0-9a-fA-F]{40}-\d+$/.test(h)) {
-    guestPending = true; const [c, id] = h.split('-');
-    tokenInstance(c, id).then(it => loadImage(it.img).then(img => hangMine({ ...it, metal: params.get('m') === 's' ? 'silver' : 'gold' }, img, true, false))).catch(() => { guestPending = false; });
+async function hang(x, o, flyEach) {
+  const el = await loadImage(x.img);
+  o.item = { ...x, el }; paint(o); o.body.visible = true;
+  if (phase !== 'explore' && phase !== 'lighting') { o.pop = o.popped ? 1 : 0; return; }
+  if (flyEach) await focusOn(o, 1.0);
+  o.pop = .0001; o.drop = 1; o.popped = true;
+  score.bell(score.noteFor(filled().length + 3) + 12, 0, .5); score.bell(score.noteFor(filled().length + 5) + 12, .12, .35);
+  setTimeout(() => burst(worldOf(o), 160, 2.4), 450);
+  await wait(flyEach ? 900 : 350);
+}
+function takeDown(o) {
+  o.item = null; paint(o); o.body.visible = false; burst(worldOf(o), 60, 1.6); score.whoosh(.06, .5);
+  $('#panel').classList.remove('on'); selected = null; saveMine(); buildRail(); applyProgress(false);
+}
+
+// persistence + share links
+const KEY = 'kiss-tree-v2';
+function saveMine() {
+  if (guest) return;
+  const items = mineOs.filter(o => o.item).map(o => { const { el, ...it } = o.item; return { k: o.p.k, ...it }; });
+  try { localStorage.setItem(KEY, JSON.stringify({ items })); } catch (e) { try { localStorage.setItem(KEY, JSON.stringify({ items: items.filter(i => i.kind === 'nft') })); } catch (e2) { } }
+}
+function treeCode() {
+  return mineOs.filter(o => o.item && o.item.kind === 'nft').map(o => `${o.item.chain}.${o.item.contract.replace(/^0x/, '')}.${o.item.id}.${o.p.k}`).join('~');
+}
+function treeLink() { const c = treeCode(); return location.origin + location.pathname + (c ? '?d=' + c : ''); }
+function shareTree() { share(`I decorated the KiSS Tree 💋🎄 come hang yours`, treeLink()); }
+let guest = false;
+async function restore() {
+  const d = params.get('d');
+  if (d) {
+    guest = true;
+    const parts = d.split('~').slice(0, MAX_MINE).map(s => s.split('.')).filter(p => p.length === 4 && /^[0-9a-f]{40}$/i.test(p[1]));
+    await Promise.all(parts.map(async ([chain, c, id, k]) => {
+      try { const it = await tokenInstance(chain, '0x' + c, id); const o = mineOs[+k] && !mineOs[+k].item ? mineOs[+k] : freeSlots()[0]; if (o) await hang({ ...it, key: chain + c + id }, o, false); } catch (e) { }
+    }));
     return;
   }
-  try { const m = JSON.parse(localStorage.getItem('kiss-tree-mine') || 'null'); if (m && m.img) loadImage(m.img).then(img => hangMine(m, img, false, false)).catch(() => { }); } catch (e) { }
-})();
-
-// ---------------- postcard ----------------
-function shareLink(m) { const base = location.origin + location.pathname; return m && m.contract && m.id ? `${base}?hang=${m.contract}-${m.id}&m=${m.metal === 'silver' ? 's' : 'g'}` : base; }
-function shareMine() { const m = mineO.mineData; share(`I hung ${m ? m.name : 'my ornament'} on the KiSS Tree 💋🎄 come hang yours`, shareLink(m)); }
-async function postcard() {
-  const o = mineO; if (o.nftImg === undefined) return openHang();
-  $('#panel').classList.remove('on'); controls.autoRotate = false;
-  const wp = worldOf(o), out = V(Math.cos(o.slot.a), .5, Math.sin(o.slot.a)).normalize();
-  camera.clearViewOffset(); camera.aspect = 1080 / 1350; camera.updateProjectionMatrix();
-  await flyP(wp.clone().addScaledVector(out, 6.6).add(V(0, .9, 0)), wp.clone().add(V(0, 1.15, 0)), 1.1, .2);
-  renderer.setSize(540, 675, false); composer.setSize(540, 675); composer.render();
-  const W2 = 1080, H2 = 1350, c = document.createElement('canvas'); c.width = W2; c.height = H2; const x = c.getContext('2d');
-  const src = renderer.domElement, r = Math.max(W2 / src.width, H2 / src.height);
-  x.drawImage(src, (W2 - src.width * r) / 2, (H2 - src.height * r) / 2, src.width * r, src.height * r);
-  let g = x.createLinearGradient(0, H2 * .62, 0, H2); g.addColorStop(0, 'rgba(12,5,34,0)'); g.addColorStop(1, 'rgba(12,5,34,.92)'); x.fillStyle = g; x.fillRect(0, 0, W2, H2);
-  g = x.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, 'rgba(12,5,34,.75)'); g.addColorStop(1, 'rgba(12,5,34,0)'); x.fillStyle = g; x.fillRect(0, 0, W2, 260);
-  x.textAlign = 'center'; x.fillStyle = '#fff'; x.shadowColor = '#ff3cac'; x.shadowBlur = 30;
-  x.font = '120px Neonderthaw, cursive'; x.fillText('The KiSS Tree', W2 / 2, 150);
-  x.shadowBlur = 0; x.font = '600 30px Fredoka, sans-serif'; x.fillStyle = 'rgba(255,255,255,.8)'; x.fillText('a neon white Christmas under the northern lights', W2 / 2, 200);
-  x.shadowColor = '#ff3cac'; x.shadowBlur = 18; x.fillStyle = '#fff'; x.font = '700 56px Fredoka, sans-serif';
-  x.fillText(o.mineData && o.mineData.kind === 'upload' ? 'I hung my ornament' : `I hung ${o.nftTitle.length > 24 ? o.nftTitle.slice(0, 23) + '…' : o.nftTitle}`, W2 / 2, H2 - 175);
-  x.shadowBlur = 0; x.font = '600 32px Fredoka, sans-serif'; x.fillStyle = 'rgba(255,255,255,.85)';
-  x.fillText(`with ${PROJECTS.slice(0, 4).map(p => p.name).join(', ')} and friends`, W2 / 2, H2 - 118);
-  x.fillStyle = '#f3dc9a'; x.font = '600 30px Fredoka, sans-serif'; x.fillText('christmasislands.co/tree', W2 / 2, H2 - 58);
-  const url = c.toDataURL('image/png'); resize();
-  $('#postImg').src = url; $('#post').classList.add('on');
-  $('#postDl').href = url;
-  $('#postShare').onclick = async () => { const blob = await (await fetch(url)).blob(); const file = new File([blob], 'kiss-tree-postcard.png', { type: 'image/png' }); const m = o.mineData; share(`I hung ${m ? m.name : 'my ornament'} on the KiSS Tree 💋🎄 come hang yours`, shareLink(m), file); };
-  $('#postX').onclick = shareMine;
-  $('#postCopy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(shareLink(o.mineData)).then(() => toast('Link copied')); };
-  controls.enabled = true;
+  let data = null; try { data = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { }
+  if (!data) { try { const m = JSON.parse(localStorage.getItem('kiss-tree-mine') || 'null'); if (m && m.img) data = { items: [{ ...m, chain: m.contract ? 'rh' : '', k: 0 }] }; } catch (e) { } }
+  if (data && data.items) await Promise.all(data.items.map(async it => { const o = mineOs[it.k] && !mineOs[it.k].item ? mineOs[it.k] : freeSlots()[0]; if (o) { try { await hang(it, o, false); } catch (e) { } } }));
 }
-function closePost() { $('#post').classList.remove('on'); }
-$('#postClose').addEventListener('click', () => { closePost(); select(mineO); });
+function startOwn() {
+  guest = false; mineOs.forEach(o => { o.item = null; paint(o); o.body.visible = false; });
+  history.replaceState(null, '', location.pathname);
+  restore().then(() => { buildRail(); applyProgress(false); $('#panel').classList.remove('on'); toast('This is your tree now ✦'); });
+}
+$('#guestOwn').addEventListener('click', startOwn);
+
+// ---------------- make a wish ----------------
+const HEART = []; for (let i = 0; i < 160; i++) { const t = i / 160 * Math.PI * 2; HEART.push([16 * Math.pow(Math.sin(t), 3), 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)]); }
+function heartBurst(at, scale = .09) {
+  for (const [x, y] of HEART) {
+    const i = burstHead; burstHead = (burstHead + 1) % BURST;
+    bP.set([at.x, at.y, at.z], i * 3);
+    const az = Math.atan2(camera.position.x - at.x, camera.position.z - at.z), cx = Math.cos(az), sx = Math.sin(az);
+    bV.set([x * scale * cx, y * scale + 1.8, -x * scale * sx], i * 3); bL[i] = 1.6 + Math.random() * .4;
+    const c = Math.random() < .7 ? PINK : new THREE.Color(1, 1, 1); bC.set([c.r * 3.2, c.g * 3.2, c.b * 3.2], i * 3);
+  }
+}
+async function wish() {
+  if (phase !== 'explore') return;
+  phase = 'wish'; selected = null; $('#panel').classList.remove('on'); document.body.classList.add('cine'); controls.enabled = false; controls.autoRotate = false;
+  score.whoosh(.1, 1.4);
+  const az = Math.atan2(camera.position.z, camera.position.x);
+  await flyP(V(Math.cos(az) * 7, H + 2.2, Math.sin(az) * 7), V(0, H + .6, 0), 2.2, .6);
+  caption('Make a wish…', 'big'); score.buzz(.5);
+  await wait(1600);
+  heartBurst(topper.position.clone().add(V(0, 1, 0))); score.chord(0, 0, .6); score.shimmer(); skyMat.uniforms.uFlare.value = 1.2;
+  await wait(700);
+  caption(''); flyTo(overCam(az + .9), OVER_T.clone(), 5, 2);
+  for (let i = 0; i < 6; i++) setTimeout(() => burst(V((Math.random() - .5) * 6, 2 + Math.random() * (H - 2), (Math.random() - .5) * 6), 120, 3), 600 * i / TS());
+  await wait(5200);
+  caption('Merry KiSSmas', 'big'); score.chord(3, 0, .5);
+  await wait(2400);
+  caption(''); phase = 'explore'; document.body.classList.remove('cine'); controls.enabled = true; controls.autoRotate = true;
+  $('#recAsk').classList.add('on');
+}
+$('#wish').addEventListener('click', wish);
+$('#recAskGo').addEventListener('click', () => { $('#recAsk').classList.remove('on'); record(); });
+$('#recAskNo').addEventListener('click', () => $('#recAsk').classList.remove('on'));
+
+// ---------------- record + share a video ----------------
+const REC_LEN = 13, RW = 720, RH = 1280;
+let rec = null;
+function pickMime() {
+  const opts = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  return opts.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+}
+async function record() {
+  if (phase !== 'explore') return;
+  const rc = $('#recView');
+  if (!window.MediaRecorder || !rc.captureStream) { toast('This browser can\'t record video. Saving a postcard instead.'); return postcard(); }
+  score.resume(); selected = null; $('#panel').classList.remove('on'); closeDrawer();
+  phase = 'rec'; document.body.classList.add('recording'); controls.enabled = false; controls.autoRotate = false; fly = null;
+  rc.width = RW; rc.height = RH;
+  renderer.setPixelRatio(1); renderer.setSize(RW, RH, false); composer.setPixelRatio(1); composer.setSize(RW, RH);
+  camera.clearViewOffset(); camera.aspect = RW / RH; camera.updateProjectionMatrix();
+  const stream = rc.captureStream(30);
+  if (score.rec) score.rec.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+  const mime = pickMime(), chunks = [];
+  let mr; try { mr = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8e6 } : { videoBitsPerSecond: 8e6 }); }
+  catch (e) { endRec(); toast('Recording isn\'t available here. Saving a postcard instead.'); return postcard(); }
+  mr.ondataavailable = e => e.data && e.data.size && chunks.push(e.data);
+  mr.onstop = () => { const type = mr.mimeType || mime || 'video/webm'; showVid(new Blob(chunks, { type }), type); };
+  rec = { t: 0, mr, a0: Math.atan2(camera.position.z, camera.position.x), wished: false, ctx: rc.getContext('2d') };
+  $('#recDot').classList.add('on');
+  mr.start(250);
+}
+function endRec() {
+  phase = 'explore'; document.body.classList.remove('recording'); $('#recDot').classList.remove('on');
+  resize(); controls.enabled = true; camera.position.copy(overCam(rec ? rec.a0 : Math.PI / 2)); controls.target.copy(OVER_T); rec = null;
+}
+function stepRec(dt) {
+  rec.t += dt; const t = rec.t, k = clamp(t / 9);
+  if (t < 9) {
+    const a = rec.a0 + ease(k) * Math.PI * 1.6, r = baseDist * (1.05 - .3 * k) * 1.05, y = 2.2 + ease(k) * 4.5;
+    camera.position.set(Math.cos(a) * r, y, Math.sin(a) * r); controls.target.set(0, H * .45 + k * 1.5, 0);
+  } else {
+    const e = ease(clamp((t - 9) / 3)), a = rec.a0 + Math.PI * 1.6 + e * .6, r = baseDist * .78 * (1 - e * .55), y = 6.7 + e * (H - 4.2);
+    camera.position.set(Math.cos(a) * r, y, Math.sin(a) * r); controls.target.set(0, H * .45 + 1.5 + e * (H * .55 - .8), 0);
+    if (t > 10.6 && !rec.wished) { rec.wished = true; heartBurst(topper.position.clone().add(V(0, 1, 0))); score.chord(0, 0, .55); score.shimmer(); skyMat.uniforms.uFlare.value = 1; }
+  }
+  camera.lookAt(controls.target);
+}
+function compositeRec() {
+  const x = rec.ctx, t = rec.t;
+  x.drawImage(renderer.domElement, 0, 0, RW, RH);
+  const fadeIn = clamp(t / .6), fadeOut = clamp((REC_LEN - t) / .6);
+  if (fadeIn < 1 || fadeOut < 1) { x.fillStyle = `rgba(8,3,22,${1 - Math.min(fadeIn, fadeOut)})`; x.fillRect(0, 0, RW, RH); }
+  const ta = clamp((t - .4) / 1) * clamp((7.5 - t) / 1);
+  let g = x.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, 'rgba(10,4,30,.55)'); g.addColorStop(1, 'rgba(10,4,30,0)'); x.fillStyle = g; x.fillRect(0, 0, RW, 260);
+  x.textAlign = 'center'; x.save(); x.globalAlpha = Math.max(ta, clamp((t - 11.2) / .8));
+  x.shadowColor = '#ff3cac'; x.shadowBlur = 26; x.fillStyle = '#fff'; x.font = '92px Neonderthaw, cursive'; x.fillText('The KiSS Tree', RW / 2, 128);
+  x.shadowBlur = 0; x.font = '600 24px Fredoka, sans-serif'; x.fillStyle = 'rgba(255,255,255,.85)';
+  const n = filled().length; x.fillText(n ? `decorated with ${n} of my own ornament${n === 1 ? '' : 's'}` : 'a neon white Christmas under the northern lights', RW / 2, 172);
+  x.restore();
+  g = x.createLinearGradient(0, RH - 220, 0, RH); g.addColorStop(0, 'rgba(10,4,30,0)'); g.addColorStop(1, 'rgba(10,4,30,.75)'); x.fillStyle = g; x.fillRect(0, RH - 220, RW, 220);
+  x.font = '600 22px Fredoka, sans-serif'; x.fillStyle = 'rgba(255,255,255,.8)';
+  x.fillText(`with ${PROJECTS.slice(0, 3).map(p => p.name).join(', ')} and ${PROJECTS.length - 3} more`, RW / 2, RH - 92);
+  x.fillStyle = '#f3dc9a'; x.font = '700 28px Fredoka, sans-serif'; x.fillText('christmasislands.co/tree', RW / 2, RH - 52);
+  if (t > 11.3) { x.save(); x.globalAlpha = clamp((t - 11.3) / .6); x.shadowColor = '#ff3cac'; x.shadowBlur = 30; x.fillStyle = '#fff'; x.font = '110px Neonderthaw, cursive'; x.fillText('Merry KiSSmas', RW / 2, RH * .5); x.restore(); }
+}
+let vidBlob = null, vidUrl = '';
+function showVid(blob, type) {
+  endRec(); vidBlob = blob; if (vidUrl) URL.revokeObjectURL(vidUrl); vidUrl = URL.createObjectURL(blob);
+  const ext = type.includes('mp4') ? 'mp4' : 'webm';
+  const v = $('#vid'); v.src = vidUrl; v.play().catch(() => { });
+  $('#vidDl').href = vidUrl; $('#vidDl').download = `kiss-tree.${ext}`;
+  $('#vidShare').onclick = async () => { const f = new File([blob], `kiss-tree.${ext}`, { type: type.split(';')[0] }); const ok = await share('I decorated the KiSS Tree 💋🎄 come hang yours', treeLink(), f); if (!ok) { $('#vidDl').click(); toast('Saved. Post it anywhere ✦'); } };
+  $('#vidX').onclick = shareTree;
+  $('#vidCopy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(treeLink()).then(() => toast('Link copied'));
+  $('#vidBox').classList.add('on');
+}
+function closeVid() { $('#vidBox').classList.remove('on'); const v = $('#vid'); v.pause(); }
+$('#vidClose').addEventListener('click', closeVid);
+$('#vidAgain').addEventListener('click', () => { closeVid(); record(); });
+$('#vidPhoto').addEventListener('click', () => { closeVid(); postcard(); });
+$('#recBtn').addEventListener('click', record);
+
+// ---------------- postcard (still) ----------------
+async function postcard() {
+  if (phase !== 'explore') return;
+  $('#panel').classList.remove('on'); controls.autoRotate = false;
+  const az = Math.atan2(camera.position.z, camera.position.x);
+  camera.clearViewOffset(); camera.aspect = 1080 / 1350; camera.updateProjectionMatrix();
+  await flyP(V(Math.cos(az) * baseDist * .95, H * .55, Math.sin(az) * baseDist * .95), V(0, H * .52, 0), 1.1, .2);
+  renderer.setPixelRatio(1); renderer.setSize(1080, 1350, false); composer.setPixelRatio(1); composer.setSize(1080, 1350); composer.render();
+  const W2 = 1080, H2 = 1350, c = document.createElement('canvas'); c.width = W2; c.height = H2; const x = c.getContext('2d');
+  x.drawImage(renderer.domElement, 0, 0, W2, H2);
+  let g = x.createLinearGradient(0, H2 * .72, 0, H2); g.addColorStop(0, 'rgba(12,5,34,0)'); g.addColorStop(1, 'rgba(12,5,34,.9)'); x.fillStyle = g; x.fillRect(0, 0, W2, H2);
+  g = x.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, 'rgba(12,5,34,.7)'); g.addColorStop(1, 'rgba(12,5,34,0)'); x.fillStyle = g; x.fillRect(0, 0, W2, 260);
+  x.textAlign = 'center'; x.fillStyle = '#fff'; x.shadowColor = '#ff3cac'; x.shadowBlur = 30; x.font = '120px Neonderthaw, cursive'; x.fillText('The KiSS Tree', W2 / 2, 150);
+  x.shadowBlur = 0; x.font = '600 32px Fredoka, sans-serif'; x.fillStyle = 'rgba(255,255,255,.85)';
+  const n = filled().length; x.fillText(n ? `I hung ${n} ornament${n === 1 ? '' : 's'} on it` : 'a neon white Christmas under the northern lights', W2 / 2, H2 - 110);
+  x.fillStyle = '#f3dc9a'; x.font = '700 32px Fredoka, sans-serif'; x.fillText('christmasislands.co/tree', W2 / 2, H2 - 56);
+  const url = c.toDataURL('image/png'); resize();
+  const blob = await (await fetch(url)).blob(); const file = new File([blob], 'kiss-tree.png', { type: 'image/png' });
+  const v = $('#vid'); v.removeAttribute('src'); $('#vidBox').classList.add('on', 'photo'); $('#vidImg').src = url; $('#vidDl').href = url; $('#vidDl').download = 'kiss-tree.png';
+  $('#vidShare').onclick = async () => { const ok = await share('I decorated the KiSS Tree 💋🎄 come hang yours', treeLink(), file); if (!ok) $('#vidDl').click(); };
+  $('#vidX').onclick = shareTree; $('#vidCopy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(treeLink()).then(() => toast('Link copied'));
+}
+$('#vidBox').addEventListener('transitionend', () => { if (!$('#vidBox').classList.contains('on')) $('#vidBox').classList.remove('photo'); });
 
 // ---------------- frame loop ----------------
-const tmpC = new THREE.Color();
+const tmpC = new THREE.Color(), STORY0 = STORY[0];
 let last = performance.now();
+camera.position.copy(STORY0.from); controls.target.copy(STORY0.at); camera.lookAt(STORY0.at);
 function frame(now) {
   requestAnimationFrame(frame);
-  let dt = Math.min(.05, (now - last) / 1000) * TS(); last = now; clock += dt;
-  skyMat.uniforms.uTime.value = clock; snowMat.uniforms.uTime.value = clock; glintMat.uniforms.uTime.value = clock;
+  const raw = (now - last) / 1000; last = now; let dt = phase === "rec" ? Math.min(.25, raw) : Math.min(.05, raw) * TS(); clock += dt;
+  for (const m of [skyMat, snowMat, glintMat, flyMat, hookMat, waterGlow.material]) m.uniforms.uTime.value = clock; grade.uniforms.uTime.value = clock;
   if (phase === 'lighting') stepLighting(dt);
-  else if (phase === 'intro') { camera.position.copy(introCam()).add(V(Math.sin(clock * .2) * .3, Math.sin(clock * .3) * .1, 0)); controls.target.set(0, 3.4, 0); }
-  stepFly(dt);
-  // topper faces the camera's side of the tree
-  const az = Math.atan2(camera.position.x, camera.position.z); topper.rotation.y += (az - topper.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI > 0 ? 0 : 0;
-  topper.rotation.y = az; topper.position.y = H - .12 + Math.sin(clock * 1.2) * .02;
-  if (flickerAt >= 0) {
+  if (phase === 'title') { camera.position.copy(STORY0.from).add(V(Math.sin(clock * .15) * 1.5, Math.sin(clock * .2) * .3, 0)); camera.lookAt(STORY0.at); }
+  if (phase === 'rec') stepRec(dt); else stepFly(dt);
+  const lit = phase === 'explore' || phase === 'wish' || phase === 'rec';
+  if (lit) {
+    skyMat.uniforms.uAur.value += ((1 + auraBoost) - skyMat.uniforms.uAur.value) * Math.min(1, dt);
+    const n = filled().length;
+    flyMat.uniforms.uOn.value += ((n >= 1 ? 1 : .55) - flyMat.uniforms.uOn.value) * Math.min(1, dt * .8);
+    skyMat.uniforms.uBow.value += ((n >= 3 ? 1 : 0) - skyMat.uniforms.uBow.value) * Math.min(1, dt * .5);
+    skyMat.uniforms.uStars.value = n >= 5 ? 1 : 0;
+    hookMat.uniforms.uOn.value += ((guest ? 0 : D.classList.contains('on') ? 1.4 : .75) - hookMat.uniforms.uOn.value) * Math.min(1, dt * 3);
+  }
+  skyMat.uniforms.uFlare.value *= Math.pow(.6, dt);
+  const az = Math.atan2(camera.position.x, camera.position.z);
+  topper.rotation.y = az; topper.position.y = H - .15 + Math.sin(clock * 1.2) * .03; waterRig.rotation.y = az;
+  if (flickerAt !== null) {
     const f = clock - flickerAt;
     const k = f < 1.1 ? ((Math.sin(f * 90) > .2 && Math.random() > .35) ? 1 : .08) * clamp(f / .4 + .3) : 1;
-    const pulse = .92 + .08 * Math.sin(clock * 2.1);
-    setTopper(k * pulse); bow.scale.setScalar(Math.min(1, easeOutBack(clamp(f / .9))));
-    if (phase === 'lighting') skyMat.uniforms.uFlare.value = Math.max(0, 1 - Math.abs(f - 1.3) / 1.4);
-    else skyMat.uniforms.uFlare.value *= .98;
-  } else bow.scale.setScalar(phase === 'intro' ? 1 : 1);
-  // bulbs
-  const on = phase === 'intro' ? -1 : lt;
+    setTopper(k * (.92 + .08 * Math.sin(clock * 2.1))); bow.scale.setScalar(Math.min(1, easeOutBack(clamp(f / .9))));
+  }
+  const on = phase === 'title' || phase === 'story' || phase === 'ready' ? -1 : (phase === 'lighting' ? lt : 99);
   for (let i = 0; i < BULBS; i++) {
-    const b = bulbData[i], start = 1.0 + (b.y / H) * 3.2; let k = on < start ? 0 : clamp((on - start) * 4);
+    const b = bulbData[i], start = 1.6 + (b.y / H) * 3.4; let k = on < start ? 0 : clamp((on - start) * 4);
     k *= .55 + .45 * Math.sin(clock * b.sp + b.ph) ** 2;
     tmpC.copy(b.col).multiplyScalar(k * 2.5 + (on < start ? .35 : 0)); bulbs.setColorAt(i, tmpC);
   }
   bulbs.instanceColor.needsUpdate = true;
-  // ornaments
   for (const o of ornaments) {
-    if (o.pop > 0 && o.pop < 1) { o.pop = Math.min(1, o.pop + dt / .7); }
-    const s = o.pop > 0 ? easeOutBack(o.pop) : .001; o.holder.scale.setScalar(Math.max(.001, s));
-    if (o.drop) { o.drop = Math.max(0, o.drop - dt / .8); o.holder.position.y = ease(o.drop) * 1.2; }
+    if (o.pop > 0 && o.pop < 1) o.pop = Math.min(1, o.pop + dt / .7);
+    o.holder.scale.setScalar(Math.max(.001, o.pop > 0 ? easeOutBack(o.pop) : .001));
+    if (o.drop) { o.drop = Math.max(0, o.drop - dt / .8); o.holder.position.y = ease(o.drop) * 1.6; }
     o.holder.rotation.z = Math.sin(clock * .9 + o.ph) * .035;
-    if (o.spin > 0) { o.spin = Math.max(0, o.spin - dt / 1.1); o.holder.rotation.y = (1 - ease(1 - o.spin)) * 0 + ease(1 - o.spin) * Math.PI * 2; if (o.spin === 0) o.holder.rotation.y = 0; }
+    if (o.spin > 0) { o.spin = Math.max(0, o.spin - dt / 1.1); o.holder.rotation.y = o.spin ? ease(1 - o.spin) * Math.PI * 2 : 0; }
     const sel = selected === o ? 1 : 0; o.glow += (sel - o.glow) * Math.min(1, dt * 3);
-    const base = o.p.mine && o.nftImg === undefined ? .24 + .08 * Math.sin(clock * 2.5) : .27;
-    o.artMat.color.setScalar(base + o.glow * (.06 + .03 * Math.sin(clock * 3)));
+    o.artMat.color.setScalar(.27 + o.glow * (.06 + .03 * Math.sin(clock * 3)));
+    if (o.hook) o.hook.visible = !o.item && lit;
   }
-  // ferry sails around the island
-  const fa = clock * .028 + 2.2, fr = 19; ferry.position.set(Math.cos(fa) * fr, -.1 + Math.sin(clock * 1.3) * .04, Math.sin(fa) * fr); ferry.rotation.y = -fa; ferry.rotation.z = Math.sin(clock * 1.1) * .03;
+  const fa = clock * .022 + 2.2, fr = 25; ferry.position.set(Math.cos(fa) * fr, -.1 + Math.sin(clock * 1.3) * .04, Math.sin(fa) * fr); ferry.rotation.y = -fa; ferry.rotation.z = Math.sin(clock * 1.1) * .03;
   stepBurst(dt);
-  if (!fly) controls.update();
+  if (!fly && phase !== 'rec' && phase !== 'title') controls.update();
   composer.render();
+  if (phase === 'rec' && rec) { compositeRec(); if (rec.t >= REC_LEN && rec.mr.state === 'recording') rec.mr.stop(); }
 }
 
 // ---------------- boot ----------------
 const fontsReady = Promise.race([Promise.all(['700 60px Fredoka', '600 26px Fredoka', '80px Neonderthaw'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]);
-fontsReady.then(() => {
+resize();
+fontsReady.then(async () => {
   ornaments.forEach(paint);
   document.body.classList.add('ready');
   requestAnimationFrame(t => { last = t; frame(t); });
-  if (params.get('o') || params.get('hang') || params.get('skip')) lightUp(true);
+  restore().then(() => { if (phase === 'explore') { buildRail(); applyProgress(false); } });
+  if (params.get('o') || params.get('d') || params.get('skip')) lightUp(true);
 });
 $('#count').textContent = PROJECTS.length;
-window.__tree = { bloom, renderer, scene, skyMat, setNeon, setTopper, lightUp, select: i => select(ornaments[i]), ornaments, deselect, postcard, hangMine, get phase() { return phase; }, camera, controls, render: () => composer.render() };
+window.__tree = { bloom, renderer, scene, skyMat, lightUp, readyToLight, select: i => select(ornaments[i]), ornaments, mineOs, hang, deselect, postcard, record, wish, get phase() { return phase; }, camera, controls, assets, renderGrid, renderChips, showStep, lookup };
