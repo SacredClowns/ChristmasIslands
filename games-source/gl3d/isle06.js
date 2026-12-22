@@ -6,7 +6,7 @@
    IV  Dress the Tree       drag along the boughs to string the lights, then tap the top to crown it,
                             and the tree rises into the sky, lights climbing it, the star igniting the night
    The piece is your tree, its boughs where you chose them, dressed and lit on the hill. */
-import { THREE, TAU, cl, lerp, ease, sm, rnd, rng, fbm, hexA, touch, radialTex, makeStage, runLoop, makeCoach, drawFinger, wirePointer, webgl } from './kit.js';
+import { THREE, TAU, cl, lerp, ease, sm, rnd, rng, fbm, hexA, touch, radialTex, makeStage, runLoop, makeCoach, drawFinger, wirePointer, webgl, firGeo, peakGeo } from './kit.js';
 import { kit } from '../bell3d/band.js';
 
 const IDX = 5, ROOT = 67, CHORDS = [[0, 0], [7, 0], [9, 1], [5, 0]], PEN = [0, 2, 4, 7, 9], WATER = 420, BOUGHS = 16, STORM = 48, MAXB = 28, BULBS = 9;
@@ -14,19 +14,19 @@ const BULBC = [[2.2, .5, .3], [2.2, 1.6, .4], [.5, 1.6, 2.4], [.6, 2, .8], [2.2,
 let S = null, W = null, CUR = null;
 
 function build() {
-  S = makeStage({ fog: 0x050a16, fogD: .012, exposure: 1.7, bloom: .6, bloomR: .45, bloomT: 1.0, hemi: .34, hemiSky: 0x6a8ab8, moonI: .7, moon: [-160, 140, -260], moonGlow: .15, skyHor: 0x0a1428, skyMid: 0x050a1c, skyTop: 0x010206, stars: 2600 });
+  S = makeStage({ isle: 6, fog: 0x050a16, fogD: .012, exposure: 1.7, bloom: .6, bloomR: .45, bloomT: 1.0, hemi: .34, hemiSky: 0x6a8ab8, moonI: .7, moon: [-160, 140, -260], moonGlow: .15, skyHor: 0x0a1428, skyMid: 0x050a1c, skyTop: 0x010206, stars: 2600 });
   const { scene, glowT } = S;
   /* the hill, snow on it, and a ring of far mountains */
   const gg = new THREE.PlaneGeometry(160, 160, 120, 120); gg.rotateX(-Math.PI / 2); { const P = gg.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z); P.setY(i, -Math.pow(r / 14, 2) * 2.2 * (1 - sm(20, 60, r) * .6) + (fbm(x * .1, z * .1) - .5) * 1.2 * sm(3, 10, r) - sm(30, 70, r) * 8); } gg.computeVertexNormals(); }
   const ground = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ color: 0x8a94b4, roughness: .95, envMapIntensity: .25 })); scene.add(ground);
-  const mtM = new THREE.MeshStandardMaterial({ color: 0x3a4466, roughness: 1, flatShading: true, envMapIntensity: .2 }), mr = rng(66);
-  for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + mr() * .2, r = 120 + mr() * 40, h = 18 + mr() * 30, m = new THREE.Mesh(new THREE.ConeGeometry(h * .9, h, 6), mtM); m.position.set(Math.cos(a) * r, h / 2 - 14, Math.sin(a) * r); m.rotation.y = mr() * 3; scene.add(m); }
+  const mtM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, envMapIntensity: .2 }), mr = rng(66);
+  for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + mr() * .2, r = 120 + mr() * 40, h = 18 + mr() * 30, m = new THREE.Mesh(peakGeo(h * .9, h, i + 1, 0x1c2644, 0xc4d2f4), mtM); m.position.set(Math.cos(a) * r, h / 2 - 14, Math.sin(a) * r); m.rotation.y = mr() * 3; scene.add(m); }
   /* the tree: trunk, leader, boughs, bulbs, star */
   const barkM = new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: .95, envMapIntensity: .2 }), needleM = new THREE.MeshStandardMaterial({ color: 0x1c4a30, roughness: .85, envMapIntensity: .35, flatShading: true }), snowM = new THREE.MeshStandardMaterial({ color: 0xc8d2ea, roughness: .9, envMapIntensity: .3 });
   const tree = new THREE.Group(); scene.add(tree);
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.06, .22, 1, 10, 1), barkM); tree.add(trunk);
-  const core = new THREE.Group(); for (let k = 0; k < 9; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 9), needleM); c.rotation.y = k * .7; core.add(c); } tree.add(core);
-  const leader = new THREE.Group(); { for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(.5 - k * .13, .8, 8), needleM); c.position.y = .3 + k * .35; leader.add(c); } } tree.add(leader);
+  const core = new THREE.Group(); for (let k = 0; k < 9; k++) { const c = new THREE.Mesh(firGeo(1, 1, 9, .12), needleM); c.rotation.y = k * .7; core.add(c); } tree.add(core);
+  const leader = new THREE.Group(); { for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(firGeo(.5 - k * .13, .8, 8, .12), needleM); c.position.y = .3 + k * .35; leader.add(c); } } tree.add(leader);
   const boughs = []; for (let i = 0; i < MAXB; i++) { const g = new THREE.Group(), arm = new THREE.Group(); g.add(arm);
     const br = new THREE.Mesh(new THREE.CylinderGeometry(.025, .05, 1, 6), barkM); br.rotation.z = -Math.PI / 2; br.position.x = .5; arm.add(br);
     const fol = []; for (let k = 0; k < 4; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(.42 - k * .07, .95, 7), needleM); c.rotation.z = -Math.PI / 2; c.scale.set(1, 1, .55); arm.add(c); fol.push(c); }

@@ -7,7 +7,7 @@
    IV  The Lamplighter   the shore lamps call one by one; hold the cloud on each until it lights
    Finale: the lighthouse wakes, the aurora opens and a glass globe closes over the village you made.
    The piece is that globe, rendered live in 3D on the card. */
-import { THREE, TAU, cl, lerp, ease, sm, rnd, rng, fbm, hexA, touch, radialTex, ringTex, makeStage, runLoop, makeCoach, drawFinger, wirePointer, webgl } from './kit.js';
+import { THREE, TAU, cl, lerp, ease, sm, rnd, rng, fbm, hexA, touch, radialTex, ringTex, makeStage, runLoop, makeCoach, drawFinger, wirePointer, webgl, firGeo } from './kit.js';
 import { kit } from '../bell3d/band.js';
 
 const IDX = 0, N = 81, SIZE = 13, HALF = SIZE / 2, CELL = SIZE / (N - 1), FL = 2200, AMB = 700, ROOF = 34;
@@ -22,7 +22,7 @@ let S = null, W = null, CUR = null;
 
 /* ---------- the world (built once) ---------- */
 function build() {
-  S = makeStage({ fog: 0x060a1e, fogD: .011, exposure: 1.9, bloom: .6, bloomR: .45, bloomT: 1.0, shadows: true, shadowSize: 7.5, hemi: .38, moonI: .8, moon: [-120, 80, -300], skyHor: 0x0c1234, skyMid: 0x050a1e, skyTop: 0x010205 });
+  S = makeStage({ isle: 1, fog: 0x060a1e, fogD: .011, exposure: 1.9, bloom: .6, bloomR: .45, bloomT: 1.0, shadows: true, shadowSize: 7.5, hemi: .38, moonI: .8, moon: [-120, 80, -300], skyHor: 0x0c1234, skyMid: 0x050a1e, skyTop: 0x010205 });
   const { scene } = S, glowT = S.glowT, R = rng(1113);
   S.moonL.position.set(-8, 14, -5);
   const warm = new THREE.PointLight(0xffb36b, 0, 16, 1.6); warm.position.set(0, 3, 0); scene.add(warm);
@@ -96,8 +96,8 @@ function build() {
     const s = .55 + R() * .6, g = new THREE.Group(); g.position.set(x, y - .05, z);
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(.05 * s, .07 * s, .3 * s, 6), trunkM); tr.position.y = .15 * s; g.add(tr);
     const caps = []; for (let k = 0; k < 3; k++) { const r = (.5 - k * .13) * s, h = (.6 - k * .1) * s, yy = (.3 + k * .32) * s;
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), pineM); cone.position.y = yy + h / 2; cone.castShadow = true; g.add(cone);
-      const cp = new THREE.Mesh(new THREE.ConeGeometry(r * .88, h * .5, 7), snowM); cp.position.y = yy + h * .78; cp.scale.setScalar(.001); g.add(cp); caps.push(cp); }
+      const cone = new THREE.Mesh(firGeo(r, h, 7), pineM); cone.position.y = yy + h / 2; cone.castShadow = true; g.add(cone);
+      const cp = new THREE.Mesh(firGeo(r * .88, h * .5, 7, .2), snowM); cp.position.y = yy + h * .78; cp.scale.setScalar(.001); g.add(cp); caps.push(cp); }
     g.rotation.y = R() * TAU; isle.add(g); trees.push({ x, z, caps, snow: 0 });
   }
 

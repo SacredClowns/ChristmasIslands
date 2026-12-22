@@ -26,7 +26,7 @@ function target(kind, u) {
 }
 
 function build() {
-  S = makeStage({ fog: 0x0a0814, fogD: .006, exposure: 1.5, bloom: .55, bloomR: .4, bloomT: 1.0, hemi: .22, hemiSky: 0x5a6ab8, moonI: .35, moon: [140, 120, -320], moonGlow: .15, skyHor: 0x101830, skyMid: 0x060a1c, skyTop: 0x010205, stars: 2200 });
+  S = makeStage({ isle: 5, fog: 0x0a0814, fogD: .006, exposure: 1.5, bloom: .55, bloomR: .4, bloomT: 1.0, hemi: .22, hemiSky: 0x5a6ab8, moonI: .35, moon: [140, 120, -320], moonGlow: .15, skyHor: 0x101830, skyMid: 0x060a1c, skyTop: 0x010205, stars: 2200 });
   const { scene, glowT } = S;
   /* the workshop: a back wall with a window onto the cove, a furnace, shelves of finished ornaments */
   const wallM = new THREE.MeshStandardMaterial({ color: 0x2a1e1c, roughness: .95, envMapIntensity: .2 }), woodM = new THREE.MeshStandardMaterial({ color: 0x3a2418, roughness: .8, envMapIntensity: .25 });

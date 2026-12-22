@@ -19,7 +19,7 @@ const halfW = z => 8.5 + Math.sin(z * .019 + .7) * 1.8;
 function cliffY(side, z, h) { return h; }
 
 function build() {
-  S = makeStage({ fog: 0x04071a, fogD: .016, exposure: 1.6, bloom: .7, bloomR: .5, bloomT: .95, hemi: .5, hemiSky: 0x5a6ab8, moonI: .9, moon: [-150, 120, -340], moonGlow: .3, skyHor: 0x070a24, skyMid: 0x03061a, skyTop: 0x010205, stars: 2600 });
+  S = makeStage({ isle: 3, fog: 0x04071a, fogD: .016, exposure: 1.6, bloom: .7, bloomR: .5, bloomT: .95, hemi: .5, hemiSky: 0x5a6ab8, moonI: .9, moon: [-150, 120, -340], moonGlow: .3, skyHor: 0x070a24, skyMid: 0x03061a, skyTop: 0x010205, stars: 2600 });
   const { scene } = S, glowT = S.glowT;
   const rock = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .92, envMapIntensity: .45, vertexColors: true, side: THREE.DoubleSide });
 

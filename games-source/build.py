@@ -14,6 +14,8 @@ def make(cfg_prefix=""):
     bell = root / "dist" / "islands" / "bell3d.js"  # built by bell3d/build.sh; the version busts caches when it changes
     out = out.replace("@@BELLV@@", hashlib.md5(bell.read_bytes()).hexdigest()[:8] if bell.exists() else "0")
     i3d = {int(p.name[4:6]): hashlib.md5(p.read_bytes()).hexdigest()[:8] for p in sorted((root / "dist" / "islands").glob("i3d-*.js"))}  # built by gl3d/build.sh
+    heir = root / "dist" / "islands" / "heirlooms.js"  # built by heirlooms/build.sh
+    out = out.replace("@@HEIRV@@", hashlib.md5(heir.read_bytes()).hexdigest()[:8] if heir.exists() else "0")
     return out.replace("/*@@I3DV@@*/{}", json.dumps(i3d))
 dist = root / "dist"
 dist.mkdir(exist_ok=True)

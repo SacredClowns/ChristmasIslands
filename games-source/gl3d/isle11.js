@@ -20,7 +20,7 @@ function houseAt(seed, i) { const r = rng((seed * 7919 + i * 104729) >>> 0); con
 const WALLS = [0x2a3050, 0x3a2a3c, 0x24364a, 0x3c3028, 0x2c2a44];
 
 function build() {
-  S = makeStage({ fog: 0x0a0c22, fogD: .016, exposure: 1.3, bloom: .75, bloomR: .5, bloomT: .9, hemi: .3, hemiSky: 0x5a64a8, hemiGround: 0x101020, moonI: .55, moonGlow: .35, moon: [80, 90, -260], skyHor: 0x2a2450, skyMid: 0x0e1236, skyTop: 0x02030c, stars: 2600 });
+  S = makeStage({ isle: 11, fog: 0x0a0c22, fogD: .016, exposure: 1.3, bloom: .75, bloomR: .5, bloomT: .9, hemi: .3, hemiSky: 0x5a64a8, hemiGround: 0x101020, moonI: .55, moonGlow: .35, moon: [80, 90, -260], skyHor: 0x2a2450, skyMid: 0x0e1236, skyTop: 0x02030c, stars: 2600 });
   const { scene, glowT } = S;
   /* the street: snow on the cobbles, lamps along the front */
   const snowM = new THREE.MeshStandardMaterial({ color: 0xdfe6f8, roughness: .9, envMapIntensity: .25 });

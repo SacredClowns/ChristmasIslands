@@ -125,9 +125,13 @@ E.gain=v=>{if(E.mode==='play')E.prog=Math.min(1,E.prog+v)};
 E.set=v=>{if(E.mode==='play')E.prog=cl(Math.max(E.prog,v))};
 
 /* ---------- the midnight law: one clock for everything ---------- */
-const nowMs=()=>window.CI_NOW||Date.now(),opensAt=i=>Date.UTC(CFG.year,11,CFG.first+i,5,0,0),
-  stateOf=i=>{const o=opensAt(i),t=nowMs();return t<o?'sealed':t<o+864e5?'open':'sailed'},
-  whenOf=i=>{const s=stateOf(i);return s==='open'?'Open tonight · mint window is live':s==='sailed'?'Sailed · open to visit':'Opens December '+(CFG.first+i)+' · midnight ET'},
+/* CFG.whole: the whole island opens at one moment (CFG.opens, or already open when that is empty) and stays open until CFG.closes if one is set.
+   Without CFG.whole the old law holds: one island a night from December CFG.first, each for 24 hours. */
+const nowMs=()=>window.CI_NOW||Date.now(),WH=!!CFG.whole,T0=WH&&CFG.opens?Date.parse(CFG.opens):0,T1=WH&&CFG.closes?Date.parse(CFG.closes):Infinity,
+  dayOf=ms=>new Date(ms).toLocaleString('en-US',{timeZone:'America/New_York',month:'long',day:'numeric'}),
+  opensAt=i=>WH?T0:Date.UTC(CFG.year,11,CFG.first+i,5,0,0),
+  stateOf=i=>{const o=opensAt(i),t=nowMs();return t<o?'sealed':t<(WH?T1:o+864e5)?'open':'sailed'},
+  whenOf=i=>{const s=stateOf(i);return WH?(s==='open'?'Open now · the whole island is ashore':s==='sailed'?'Sailed · open to visit':'Opens with the whole island · '+dayOf(T0)):s==='open'?'Open tonight · mint window is live':s==='sailed'?'Sailed · open to visit':'Opens December '+(CFG.first+i)+' · midnight ET'},
   fmt=ms=>{const s=Math.max(0,ms/1000|0),d=s/86400|0,p=n=>String(n).padStart(2,'0');return(d?d+'d ':'')+p(s%86400/3600|0)+':'+p(s%3600/60|0)+':'+p(s%60)};
 
 /* ---------- what you keep ---------- */
@@ -154,20 +158,20 @@ function buildChart(){const gr=$('#grid'),held=ST.get();gr.innerHTML='';
     b.onclick=()=>{A.init();arrive(i)};gr.appendChild(b);
     const x=b.querySelector('canvas').getContext('2d');x.setTransform(192/720,0,0,256/960,0,0);const rec=k?k.rec:is.demo(RNG(i*7919+13)),meta=k?k.meta:{name:is.n,rank:'Frost',no:'UNPLAYED'};renderPiece(x,is,rec,2.5,meta)});
   $('#st-kept').textContent=Object.keys(held).length+' / 12';$('#st-score').textContent=Object.values(held).reduce((a,k)=>a+((k.meta&&k.meta.score)||0),0).toLocaleString('en-US');chartClock();
-  $('#ch-foot').textContent='Islands open one per night at midnight ET, December '+CFG.first+' to '+(CFG.first+11)+', each for 24 hours. Before its night, an island plays in preview: every act is open and the piece is yours to look at, but it cannot be minted. 111 pieces per island, one per Ferry Ticket.'}
-function chartClock(){let nx=-1,to='Harbor Day';for(let i=0;i<12;i++){const s=stateOf(i);if(s==='open')to=ROM[i]+' · '+ISLES[i].n;if(s==='sealed'&&nx<0)nx=i}$('#st-night').textContent=to;$('#st-next').textContent=nx<0?'All twelve have sailed':fmt(opensAt(nx)-nowMs())}
+  $('#ch-foot').textContent=WH?(stateOf(0)==='sealed'?'The whole island opens at once: all twelve, '+dayOf(T0)+', midnight ET. Until then every island plays in preview: every act is open and the piece is yours to look at, but it cannot be minted. 111 pieces per island, one per Ferry Ticket.':'The whole island is open: all twelve, in any order, as often as you like. Play an island through and the piece you make is yours to keep. 111 pieces per island, one per Ferry Ticket.'):'Islands open one per night at midnight ET, December '+CFG.first+' to '+(CFG.first+11)+', each for 24 hours. Before its night, an island plays in preview: every act is open and the piece is yours to look at, but it cannot be minted. 111 pieces per island, one per Ferry Ticket.'}
+function chartClock(){if(WH){const s=stateOf(0);$('#st-night').previousElementSibling.textContent='The island';$('#st-next').previousElementSibling.textContent=s==='sealed'?'The whole island opens in':s==='open'&&T1<Infinity?'Open for':'Mint window';$('#st-night').textContent=s==='sealed'?'Harbor Day':s==='open'?'All twelve open':'All twelve have sailed';$('#st-next').textContent=s==='sealed'?fmt(T0-nowMs()):s==='open'&&T1<Infinity?fmt(T1-nowMs()):'Open now';return}let nx=-1,to='Harbor Day';for(let i=0;i<12;i++){const s=stateOf(i);if(s==='open')to=ROM[i]+' · '+ISLES[i].n;if(s==='sealed'&&nx<0)nx=i}$('#st-night').textContent=to;$('#st-next').textContent=nx<0?'All twelve have sailed':fmt(opensAt(nx)-nowMs())}
 setInterval(()=>{if(E.mode==='chart')chartClock()},1000);
 
 /* ---------- island flow ---------- */
 function reset(){E.run++;TM.length=0;PT.length=0;POP.length=0;E.rv=null;E.ending=false;show('#banner',false)}
-function arrive(i){reset();const is=E.isle=ISLES[i];E.mode='intro';E.seed=(Math.random()*2147483647)|0;E.rnd=RNG(E.seed);back=null;E.preview=stateOf(i)!=='open';document.documentElement.style.setProperty('--c',is.c);
+function arrive(i){HEIR.stop();$('#pc').classList.remove('heir');$('#piece').style.visibility='';reset();const is=E.isle=ISLES[i];E.mode='intro';E.seed=(Math.random()*2147483647)|0;E.rnd=RNG(E.seed);back=null;E.preview=stateOf(i)!=='open';document.documentElement.style.setProperty('--c',is.c);
   E.act=0;E.prog=0;E.actT=0;E.G=is.make(E);E.G.act(0);const held=ST.get()[i];
-  $('#cd-no').textContent='Island '+ROM[i]+' · December '+(CFG.first+i);$('#cd-name').textContent=is.n;$('#cd-lede').textContent=is.lede;$('#cd-verb').textContent='You will '+is.verb.toLowerCase();
+  $('#cd-no').textContent=WH?'Island '+ROM[i]+' of XII':'Island '+ROM[i]+' · December '+(CFG.first+i);$('#cd-name').textContent=is.n;$('#cd-lede').textContent=is.lede;$('#cd-verb').textContent='You will '+is.verb.toLowerCase();
   $('#cd-acts').innerHTML=is.acts.map((a,n)=>'<li><b>'+ROM[n]+'</b><span><em></em> · <i></i></span></li>').join('');document.querySelectorAll('#cd-acts li').forEach((li,n)=>{li.querySelector('em').textContent=is.acts[n].t;li.querySelector('i').textContent=is.acts[n].h});
   $('#cd-keep').innerHTML='<b>What you keep:</b> ';$('#cd-keep').append(is.keep);$('#cd-go').textContent=E.preview?'Preview the island':'Go ashore';$('#cd-when').textContent=whenOf(i)+' · about four minutes · 111 pieces';$('#cd-piece').hidden=!held;
   show('#chart',false);show('#rev',false);show('#hud',false);show('#card');try{if(!CFG.island)location.hash='isle-'+(i+1)}catch(e){}}
-function begin(){reset();const is=E.isle;E.seed=(Math.random()*2147483647)|0;E.rnd=RNG(E.seed);E.G=is.make(E);E.mode='play';E.score=E.combo=E.maxCombo=E.hits=E.misses=0;E.skipped=false;
-  $('#h-isle').textContent='Island '+ROM[is.i]+' · '+is.n;$('#h-skip').hidden=!E.preview;show('#card',false);show('#rev',false);A.init();A.play({root:is.mu.root,dia:is.mu.minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11],pen:is.mu.minor?[0,3,5,7,10]:[0,2,4,7,9],bpm:is.mu.bpm});A.layers(1);A.amb(AMB[is.i]);
+function begin(){HEIR.stop();$('#pc').classList.remove('heir');$('#piece').style.visibility='';reset();const is=E.isle;E.seed=(Math.random()*2147483647)|0;E.rnd=RNG(E.seed);E.G=is.make(E);E.mode='play';E.score=E.combo=E.maxCombo=E.hits=E.misses=0;E.skipped=false;
+  $('#h-isle').textContent='Island '+ROM[is.i]+' · '+is.n;$('#h-skip').hidden=false;show('#card',false);show('#rev',false);A.init();A.play({root:is.mu.root,dia:is.mu.minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11],pen:is.mu.minor?[0,3,5,7,10]:[0,2,4,7,9],bpm:is.mu.bpm});A.layers(1);A.amb(AMB[is.i]);
   shown=0;$('#h-score').textContent='0';E.mode='intro';E.G.act(0);E.zoom=1.16;document.body.classList.add('cine');banner('Island '+ROM[is.i],is.n,2.5);A.bell(is.mu.root,.8);A.bell(is.mu.root+7,.5,.15);A.bell(is.mu.root+12,.4,.3);
   const run=E.run;E.after(2.6,()=>{if(run!==E.run)return;document.body.classList.remove('cine');E.mode='play';show('#hud');startAct(0)})}
 const AMB=['wind','sea','wind','sea','fire','wind','fire','wind','wind','fire','wind','sea'];
@@ -194,19 +198,48 @@ function lorePaint(meta){let el=$('#rv-traits');if(!el){const at=$('#rv-rank');c
   T.forEach(t=>{const d=document.createElement('span');d.className='tr t'+(t.tier|0);d.innerHTML='<small></small><b></b>';d.firstChild.textContent=t.trait_type;d.lastChild.textContent=t.value;d.style.setProperty('--tc',TC[t.tier|0]);el.appendChild(d)})}
 function finale(){const is=E.isle,rec=E.G.rec();rec.seed=E.seed;const acc=E.hits/Math.max(1,E.hits+E.misses),rank=E.skipped?'Frost':acc>=.97?'Starlit':acc>=.9?'Gilded':acc>=.72?'Silver':'Frost';
   const meta={name:is.title(rec,RNG(E.seed)),rank,score:E.score,combo:E.maxCombo,no:E.preview?'PREVIEW':'№ — OF '+CFG.supply,at:Date.now()};try{const L=loreRoll(is.i,rec,acc);if(L){meta.traits=L.traits;meta.tier=L.tierName;meta.genes=L.genes}}catch(e){console.error('lore',e)}ST.put(is.i,{rec,meta});try{const L=JSON.parse(localStorage.getItem('ci-log')||'{}');L.isl=L.isl||{};L.isl[is.i+1]=true;localStorage.setItem('ci-log',JSON.stringify(L))}catch(e){}A.layers(4);A.fanfare(3);A.bell(A.root-12,.9,.2);A.bell(A.root,.7,.5);A.bell(A.root+16,.5,.8);E.flash=1;reveal(is,rec,meta,true)}
-function reveal(is,rec,meta,fresh){E.mode='reveal';E.rv={is,rec,meta,t0:E.t,fresh};document.body.classList.remove('cine');$('#pc').classList.remove('live');const i=is.i,st=stateOf(i);show('#hud',false);show('#card',false);
+function reveal(is,rec,meta,fresh){E.mode='reveal';E.rv={is,rec,meta,t0:E.t,fresh};heirSide(false);{const hb=$('#rv-heir');if(hb){hb.hidden=!HEIR.can();hb.disabled=false}}if(HEIR.can())HEIR.load();document.body.classList.remove('cine');$('#pc').classList.remove('live');const i=is.i,st=stateOf(i);show('#hud',false);show('#card',false);
   $('#rv-k').textContent='Island '+ROM[i]+' · '+is.n+(fresh?' · complete':' · your piece');$('#rv-name').textContent=meta.name;$('#rv-score').textContent=(meta.score||0).toLocaleString('en-US');$('#rv-rank').textContent=meta.rank;$('#rv-combo').textContent='× '+(meta.combo||0);
   lorePaint(meta);$('#rv-text').textContent=is.keep+' It is drawn from what you did here, so no two are alike, and it keeps moving after the reveal.';
-  const m=$('#rv-mint'),can=st==='open'&&!E.skipped&&meta.no!=='PREVIEW';m.disabled=!can;m.textContent=st==='sealed'?'Mint opens Dec '+(CFG.first+i)+' · midnight ET':st==='sailed'?'Mint window has closed':can?'Mint with your Ferry Ticket':'Play it through to mint';
-  $('#rv-note').textContent=st==='sealed'?'This is a preview piece. On its night the same island mints what you play, one per Ferry Ticket, 111 in all.':'Finish: Frost, Silver, Gilded or Starlit, set by how cleanly you played. Gilded pieces carry gold leaf; Starlit, the rarest, is lit by the stars themselves.';
+  const m=$('#rv-mint'),can=st==='open'&&!E.skipped&&meta.no!=='PREVIEW';m.disabled=!can;m.textContent=st==='sealed'?(WH?'Mint opens with the whole island · '+dayOf(T0):'Mint opens Dec '+(CFG.first+i)+' · midnight ET'):st==='sailed'?'Mint window has closed':can?'Mint with your Ferry Ticket':'Play it through to mint';
+  $('#rv-note').textContent=st==='sealed'?(WH?'This is a preview piece. When the whole island opens, the same island mints what you play, one per Ferry Ticket, 111 in all.':'This is a preview piece. On its night the same island mints what you play, one per Ferry Ticket, 111 in all.'):'Finish: Frost, Silver, Gilded or Starlit, set by how cleanly you played. Gilded pieces carry gold leaf; Starlit, the rarest, is lit by the stars themselves.';
   $('#rv-next').hidden=i>=11||!!CFG.island;show('#rev')}
-function leave(){reset();A.stop();A.ambOff();document.body.classList.remove('cine');E.zoom=1;E.G=null;E.isle=null;E.mode='chart';back=null;document.documentElement.style.setProperty('--c','#f3dc9a');show('#hud',false);show('#card',false);show('#rev',false);
+function leave(){HEIR.stop();$('#pc').classList.remove('heir');$('#piece').style.visibility='';reset();A.stop();A.ambOff();document.body.classList.remove('cine');E.zoom=1;E.G=null;E.isle=null;E.mode='chart';back=null;document.documentElement.style.setProperty('--c','#f3dc9a');show('#hud',false);show('#card',false);show('#rev',false);
   if(CFG.embed){try{parent.postMessage('ci-close','*')}catch(e){}buildChart();show('#chart');return}
   if(CFG.island&&CFG.chartHref){location.href=CFG.chartHref;return}buildChart();show('#chart');try{location.hash='chart'}catch(e){}}
 
+
+/* ---------- heirlooms: the art behind each island. One playable jeweller's object per island, in the finish you earned.
+   One viewer and one canvas, moved to wherever it is shown (the reveal, the collection). Its bundle is fetched only when first needed. ---------- */
+const HEIR_SRC=(/\/islands\/\d+(\/|\/index\.html)?$/.test(location.pathname)?'../':/\/islands\//.test(location.pathname)?'':'islands/')+'heirlooms.js?v=@@HEIRV@@';
+const HEIR={v:null,cv:null,p:null,gl:null,
+  can(){if(HEIR.gl==null){try{const c=document.createElement('canvas');HEIR.gl=!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){HEIR.gl=false}}return HEIR.gl},
+  load(){if(HEIR.p)return HEIR.p;return HEIR.p=new Promise(res=>{if(window.Heirlooms)return res(true);const s=document.createElement('script');s.src=HEIR_SRC;s.async=true;s.onload=()=>res(!!window.Heirlooms);s.onerror=()=>{HEIR.p=null;res(false)};document.head.appendChild(s)})},
+  on:()=>!!(HEIR.cv&&HEIR.cv.isConnected&&HEIR.v),
+  fin:r=>{r=String(r||'frost').toLowerCase();return r==='starlit'||r==='gilded'||r==='silver'?r:'frost'},
+  show(host,i,finish,seed){if(!window.Heirlooms)return null;if(!HEIR.cv){HEIR.cv=document.createElement('canvas');HEIR.cv.id='heir';HEIR.cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:6px;touch-action:none;z-index:3'}host.appendChild(HEIR.cv);
+    try{if(!HEIR.v)HEIR.v=Heirlooms.create(HEIR.cv,{n:i,finish,seed});else{HEIR.v.pause(false);HEIR.v.resize();HEIR.v.show(i,finish,seed)}HEIR.v.mute(!A.on)}catch(e){console.error('heirloom',e);HEIR.cv.remove();return null}return HEIR.v},
+  wind(){if(!HEIR.v)return;HEIR.v.mute(!A.on);try{if(A.m&&A.ac&&A.on){const t=A.ac.currentTime,gn=A.m.gain;gn.cancelScheduledValues(t);gn.setTargetAtTime(.1,t,.12);gn.setTargetAtTime(.85,t+4.5,.5)}}catch(e){}HEIR.v.wind()},
+  stop(){if(HEIR.v)HEIR.v.pause(true);if(HEIR.cv)HEIR.cv.remove()}};
+/* at the reveal: the card is the piece you made; the heirloom is what the island gives you for it. One button turns the card over. */
+function heirSide(on){const rv=E.rv,b=$('#rv-heir'),pc=$('#pc');if(!rv||!b)return;
+  if(!on){HEIR.stop();pc.classList.remove('heir');$('#piece').style.visibility='';$('#rv-wind').hidden=true;b.textContent='See its heirloom ›';return}
+  b.textContent='The heirloom is being brought up…';b.disabled=true;const run=E.run,is=rv.is;
+  HEIR.load().then(ok=>{b.disabled=false;if(run!==E.run||E.rv!==rv)return;const v=ok&&HEIR.show(pc,is.i,HEIR.fin(rv.meta.rank),(rv.rec&&rv.rec.seed)||E.seed||7);
+    if(!v){b.textContent='See its heirloom ›';toast('This device could not show the heirloom in 3D.');return}
+    pc.classList.add('heir');pc.style.setProperty('--rx','0deg');pc.style.setProperty('--ry','0deg');$('#piece').style.visibility='hidden';$('#rv-wind').hidden=false;b.textContent='‹ Back to your piece';
+    $('#rv-text').textContent=window.Heirlooms.LIST[is.i][0]+', the heirloom of '+is.n+', in the '+rv.meta.rank+' finish you earned. Drag to turn it, tap it to play it, and wind the key to hear its song.'})}
+/* the collection: all twelve heirlooms in one room; the ones you hold wear the finish you earned */
+const COLL={i:0,fin:'gilded',open(i){COLL.i=i==null?COLL.i:i;if(!HEIR.can()){toast('This device cannot show the heirlooms in 3D.');return}show('#chart',false);show('#coll');E.mode='coll';$('#co-nm').textContent='The heirlooms are being brought up…';$('#co-ln').textContent='';
+    HEIR.load().then(ok=>{if(E.mode!=='coll')return;if(!ok){toast('The heirlooms could not be loaded. Check the connection and try again.');COLL.close();return}COLL.sel(COLL.i)})},
+  close(){HEIR.stop();show('#coll',false);E.mode='chart';buildChart();show('#chart')},
+  sel(i){COLL.i=i;const held=ST.get()[i],fin=held&&held.meta&&held.meta.rank?HEIR.fin(held.meta.rank):COLL.fin,L=Heirlooms.LIST[i];HEIR.show($('#co-mat'),i,fin,(held&&held.rec&&held.rec.seed)||7+i*13);
+    $('#co-nm').textContent=L[0];$('#co-ln').textContent='Heirloom '+ROM[i]+' · '+ISLES[i].n+' · '+(held?held.meta.rank+' · yours':'not yet earned · sample');$('#co-fin').hidden=!!held;
+    [].forEach.call($('#co-isl').children,(b,k)=>{b.className='chip'+(k===i?' on':'')+(ST.get()[k]?' held':'')});[].forEach.call($('#co-fin').children,b=>{b.className='chip'+(b.dataset.f===COLL.fin?' on':'')})}};
+
 /* ---------- frame ---------- */
 let last=0,tiltT=-9;const pcx=$('#piece').getContext('2d');
-$('#rev').addEventListener('pointermove',e=>{const pc=$('#pc'),r=pc.getBoundingClientRect(),x=cl((e.clientX-r.left)/r.width,-.6,1.6),y=cl((e.clientY-r.top)/r.height,-.4,1.4);tiltT=E.t;pc.style.setProperty('--ry',((x-.5)*22).toFixed(2)+'deg');pc.style.setProperty('--rx',((.5-y)*16).toFixed(2)+'deg');pc.style.setProperty('--hx',(x*100).toFixed(1)+'%');pc.style.setProperty('--hy',(y*100).toFixed(1)+'%');pc.style.setProperty('--gx',(x*100).toFixed(1)+'%');pc.style.setProperty('--gy',(y*100).toFixed(1)+'%')});
+$('#rev').addEventListener('pointermove',e=>{if(HEIR.on())return;const pc=$('#pc'),r=pc.getBoundingClientRect(),x=cl((e.clientX-r.left)/r.width,-.6,1.6),y=cl((e.clientY-r.top)/r.height,-.4,1.4);tiltT=E.t;pc.style.setProperty('--ry',((x-.5)*22).toFixed(2)+'deg');pc.style.setProperty('--rx',((.5-y)*16).toFixed(2)+'deg');pc.style.setProperty('--hx',(x*100).toFixed(1)+'%');pc.style.setProperty('--hy',(y*100).toFixed(1)+'%');pc.style.setProperty('--gx',(x*100).toFixed(1)+'%');pc.style.setProperty('--gy',(y*100).toFixed(1)+'%')});
 function loop(ts){requestAnimationFrame(loop);const now=ts/1000;E.dt=cl(now-last,.001,.05);last=now;E.t+=E.dt;const dt=E.dt;
   P.vx=P.mx/dt;P.vy=P.my/dt;P.mx=P.my=0;P.sp=Math.hypot(P.vx,P.vy);
   for(let i=TM.length-1;i>=0;i--){const m=TM[i];m.t-=dt;if(m.t<=0){TM.splice(i,1);if(m.run===E.run)m.f()}}
@@ -219,7 +252,7 @@ function loop(ts){requestAnimationFrame(loop);const now=ts/1000;E.dt=cl(now-last
   tutor();juice(dt);fx(dt);bloom();
   if(shown!==E.score){shown+=Math.ceil((E.score-shown)*.2);$('#h-score').textContent=shown.toLocaleString('en-US')}
   if(E.mode==='play')$('#h-bar').style.width=(E.prog*100).toFixed(1)+'%';
-  if(E.rv){renderPiece(pcx,E.rv.is,E.rv.rec,E.t-E.rv.t0+2.5,E.rv.meta);const u=E.t-E.rv.t0,pc=$('#pc');if(u<1.7){const v=sm(0,1.5,u);$('#rv-score').textContent=Math.round((E.rv.meta.score||0)*v).toLocaleString('en-US')}else if(!pc.classList.contains('live'))pc.classList.add('live');if(E.t-tiltT>2.5){pc.style.setProperty('--ry',(Math.sin(E.t*.6)*7).toFixed(2)+'deg');pc.style.setProperty('--rx',(Math.cos(E.t*.45)*3).toFixed(2)+'deg');pc.style.setProperty('--hx',(50+Math.sin(E.t*.6)*40).toFixed(1)+'%');pc.style.setProperty('--gx',(40+Math.sin(E.t*.6)*30).toFixed(1)+'%')}}
+  if(E.rv){const hv=HEIR.on();if(!hv)renderPiece(pcx,E.rv.is,E.rv.rec,E.t-E.rv.t0+2.5,E.rv.meta);const u=E.t-E.rv.t0,pc=$('#pc');if(u<1.7){const v=sm(0,1.5,u);$('#rv-score').textContent=Math.round((E.rv.meta.score||0)*v).toLocaleString('en-US')}else if(!pc.classList.contains('live'))pc.classList.add('live');if(!hv&&E.t-tiltT>2.5){pc.style.setProperty('--ry',(Math.sin(E.t*.6)*7).toFixed(2)+'deg');pc.style.setProperty('--rx',(Math.cos(E.t*.45)*3).toFixed(2)+'deg');pc.style.setProperty('--hx',(50+Math.sin(E.t*.6)*40).toFixed(1)+'%');pc.style.setProperty('--gx',(40+Math.sin(E.t*.6)*30).toFixed(1)+'%')}}
   P.hit=P.up=false}
 
 /* ---------- 3D islands: each ships its own bundle next to the pages, fetched only on that island ---------- */

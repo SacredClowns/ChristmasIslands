@@ -7,7 +7,7 @@
    IV  The Free Skate  a waltz; each mark lights on its beat, meet it in time
    Finale: a light runs the whole length of everything you carved, and the village lets its lanterns go.
    The piece is the lake from above, your whole skate written into it in light. */
-import { THREE, TAU, cl, lerp, ease, sm, rnd, rng, fbm, hexA, touch, radialTex, ringTex, makeStage, runLoop, makeCoach, drawFinger, wirePointer, webgl } from './kit.js';
+import { THREE, TAU, cl, lerp, ease, sm, rnd, rng, fbm, hexA, touch, radialTex, ringTex, makeStage, runLoop, makeCoach, drawFinger, wirePointer, webgl, firGeo } from './kit.js';
 import { kit } from '../bell3d/band.js';
 
 const IDX = 8, ROOT = 64, RX = 34, RZ = 24, MAXV = 9, LANTERNS = 12, FIGN = 14, TRICKS = 8, FREE = 24, BPB = 3, MAXS = 9000;
@@ -41,7 +41,7 @@ function ribbon(scene, width, core, edge, op) {
 }
 
 function build() {
-  S = makeStage({ fog: 0x050b18, fogD: .0055, exposure: 1.25, bloom: .7, bloomR: .5, bloomT: .9, hemi: .2, hemiSky: 0x6a86c8, hemiGround: 0x0a0e1a, moonI: .55, moonGlow: .3, moon: [-140, 95, -320], skyHor: 0x0c1a34, skyMid: 0x050c1e, skyTop: 0x01030a, stars: 3200 });
+  S = makeStage({ isle: 9, fog: 0x050b18, fogD: .0055, exposure: 1.25, bloom: .7, bloomR: .5, bloomT: .9, hemi: .2, hemiSky: 0x6a86c8, hemiGround: 0x0a0e1a, moonI: .55, moonGlow: .3, moon: [-140, 95, -320], skyHor: 0x0c1a34, skyMid: 0x050c1e, skyTop: 0x01030a, stars: 3200 });
   const { scene, glowT } = S;
   /* the ice: black glass with cracks, bubbles and frost at the rim */
   const tc = document.createElement('canvas'); tc.width = tc.height = 1024; { const g = tc.getContext('2d'), r = rng(9), gr = g.createRadialGradient(512, 512, 40, 512, 512, 512); gr.addColorStop(0, '#0e223a'); gr.addColorStop(.6, '#071322'); gr.addColorStop(.9, '#06101c'); gr.addColorStop(1, '#3a4c66'); g.fillStyle = gr; g.fillRect(0, 0, 1024, 1024);
@@ -55,7 +55,7 @@ function build() {
   const TG = new THREE.PlaneGeometry(300, 300, 150, 150); TG.rotateX(-Math.PI / 2); const hAt = (x, z) => { const e = Math.sqrt(ell(x, z)); if (e < 1.05) return -.4; return sm(1.05, 1.15, e) * (.9 + fbm(x * .12, z * .12) * .8) + Math.max(0, e - 1.35) * (2.5 + fbm(x * .04, z * .04) * 7); };
   { const P = TG.attributes.position, col = []; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), h = hAt(x, z); P.setY(i, h); const v = .62 + fbm(x * .3, z * .3) * .16; col.push(v * .88, v * .94, v); } TG.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); TG.computeVertexNormals(); }
   scene.add(new THREE.Mesh(TG, new THREE.MeshStandardMaterial({ color: 0xdde8ff, vertexColors: true, roughness: .92, envMapIntensity: .22 })));
-  { const NT = 220, tG = new THREE.ConeGeometry(1, 2.6, 7), sG = new THREE.ConeGeometry(.62, 1.1, 7), tr = new THREE.InstancedMesh(tG, new THREE.MeshStandardMaterial({ color: 0x0e2a22, roughness: .9, envMapIntensity: .15 }), NT * 3), sn = new THREE.InstancedMesh(sG, new THREE.MeshStandardMaterial({ color: 0xe8f0ff, roughness: .85, envMapIntensity: .3 }), NT * 3);
+  { const NT = 220, tG = firGeo(1, 2.6, 7, .1), sG = firGeo(.62, 1.1, 7, .14), tr = new THREE.InstancedMesh(tG, new THREE.MeshStandardMaterial({ color: 0x0e2a22, roughness: .9, envMapIntensity: .15 }), NT * 3), sn = new THREE.InstancedMesh(sG, new THREE.MeshStandardMaterial({ color: 0xe8f0ff, roughness: .85, envMapIntensity: .3 }), NT * 3);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), r = rng(21); let k = 0;
     for (let i = 0; i < NT; i++) { const a = r() * TAU, e = 1.28 + r() * r() * 1.6, x = Math.cos(a) * RX * e, z = Math.sin(a) * RZ * e; if (z < -RZ * 1.2 && Math.abs(x) < 16) continue; const s = .9 + r() * 1.5, y = hAt(x, z);
       for (let l = 0; l < 3; l++) { const ss = s * (1 - l * .26); m.compose(new THREE.Vector3(x, y + s * (1 + l * 1.15), z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6), new THREE.Vector3(ss * 1.3, ss, ss * 1.3)); tr.setMatrixAt(k, m); m.compose(new THREE.Vector3(x, y + s * (1.55 + l * 1.15), z), q, new THREE.Vector3(ss * 1.3, ss, ss * 1.3)); sn.setMatrixAt(k, m); k++; } }

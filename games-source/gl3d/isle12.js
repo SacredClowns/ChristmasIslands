@@ -21,7 +21,7 @@ const dirOf = (az, el) => new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.si
 function cross2(a, b, c, d) { const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; }
 
 function build() {
-  S = makeStage({ fog: 0x040614, fogD: .006, exposure: 1.35, bloom: .8, bloomR: .55, bloomT: .88, hemi: .22, hemiSky: 0x4a5aa8, hemiGround: 0x080a16, moonI: .45, moonGlow: .2, moon: [-160, 60, -240], skyHor: 0x141a48, skyMid: 0x060a24, skyTop: 0x010208, stars: 4200 });
+  S = makeStage({ isle: 12, fog: 0x040614, fogD: .006, exposure: 1.35, bloom: .8, bloomR: .55, bloomT: .88, hemi: .22, hemiSky: 0x4a5aa8, hemiGround: 0x080a16, moonI: .45, moonGlow: .2, moon: [-160, 60, -240], skyHor: 0x141a48, skyMid: 0x060a24, skyTop: 0x010208, stars: 4200 });
   const { scene, glowT } = S;
   /* the sea */
   const seaU = { t: S.U.time, glow: { value: 0 } };

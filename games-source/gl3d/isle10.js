@@ -17,7 +17,7 @@ let S = null, W = null, CUR = null;
 const sandH = (x, z) => (z < -4 ? (z + 4) * .12 : 0) + (Math.abs(x) > 14 ? (Math.abs(x) - 14) * .25 : 0);
 
 function build() {
-  S = makeStage({ fog: 0x07060a, fogD: .012, exposure: 1.25, bloom: .8, bloomR: .55, bloomT: .88, hemi: .14, hemiSky: 0x40486a, hemiGround: 0x100a08, moonI: .35, moonGlow: .25, moon: [90, 70, -300], skyHor: 0x2a1418, skyMid: 0x0e0a14, skyTop: 0x030208, stars: 1800 });
+  S = makeStage({ isle: 10, fog: 0x07060a, fogD: .012, exposure: 1.25, bloom: .8, bloomR: .55, bloomT: .88, hemi: .14, hemiSky: 0x40486a, hemiGround: 0x100a08, moonI: .35, moonGlow: .25, moon: [90, 70, -300], skyHor: 0x2a1418, skyMid: 0x0e0a14, skyTop: 0x030208, stars: 1800 });
   const { scene, glowT } = S;
   /* sand: black volcanic beach sloping into the sea, headlands either side */
   const SG = new THREE.PlaneGeometry(120, 90, 120, 90); SG.rotateX(-Math.PI / 2); SG.translate(0, 0, 10); { const P = SG.attributes.position, col = []; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), hd = Math.max(0, Math.abs(x) - 11 + z * .35); const h = sandH(x, z) + (fbm(x * .4, z * .4) - .5) * .12 + hd * hd * .05 * (1 + fbm(x * .2, z * .2)); P.setY(i, h); const v = .16 + fbm(x * 1.5, z * 1.5) * .08 + Math.min(.12, hd * .02); col.push(v * 1.05, v * .95, v * .9); } SG.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); SG.computeVertexNormals(); }

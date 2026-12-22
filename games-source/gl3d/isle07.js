@@ -27,7 +27,7 @@ function dishMesh(type) {
 const doneCol = (q, c) => q < 0 ? c.setRGB(.75, .62, .5) : q > 1.5 ? c.setRGB(.08, .05, .04) : c.setRGB(.6, .32, .12);
 
 function build() {
-  S = makeStage({ fog: 0x0a0806, fogD: .02, exposure: 1.55, bloom: .55, bloomR: .45, bloomT: 1.0, hemi: .2, hemiSky: 0x8a7a6a, moonI: .25, moonGlow: .1, skyHor: 0x0a1020, skyMid: 0x050814, skyTop: 0x010204, stars: 1600 });
+  S = makeStage({ isle: 7, fog: 0x0a0806, fogD: .02, exposure: 1.55, bloom: .55, bloomR: .45, bloomT: 1.0, hemi: .2, hemiSky: 0x8a7a6a, moonI: .25, moonGlow: .1, skyHor: 0x0a1020, skyMid: 0x050814, skyTop: 0x010204, stars: 1600 });
   const { scene, glowT } = S;
   const stoneM = new THREE.MeshStandardMaterial({ color: 0x3a3028, roughness: .95, envMapIntensity: .15 }), woodM = new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: .7, envMapIntensity: .25 }), clothM = new THREE.MeshStandardMaterial({ color: 0x8e8474, roughness: .9, envMapIntensity: .15 });
   const hall = new THREE.Group(); scene.add(hall);

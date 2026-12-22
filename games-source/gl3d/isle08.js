@@ -14,7 +14,7 @@ const CH = [[0, 1], [8, 0], [3, 0], [10, 0]], PEN = [0, 3, 5, 7, 10];
 let S = null, W = null, CUR = null;
 
 function build() {
-  S = makeStage({ fog: 0x02040a, fogD: .004, exposure: 1.6, bloom: .7, bloomR: .55, bloomT: .9, hemi: .18, hemiSky: 0x4a6a8a, moonI: .2, moonGlow: 0, skyHor: 0x040a14, skyMid: 0x02050e, skyTop: 0x000104, stars: 3600 });
+  S = makeStage({ isle: 8, fog: 0x02040a, fogD: .004, exposure: 1.6, bloom: .7, bloomR: .55, bloomT: .9, hemi: .18, hemiSky: 0x4a6a8a, moonI: .2, moonGlow: 0, skyHor: 0x040a14, skyMid: 0x02050e, skyTop: 0x000104, stars: 3600 });
   const { scene, glowT } = S; S.moon.visible = false;
   /* the water: black glass that mirrors the sky */
   const waterM = new THREE.ShaderMaterial({ transparent: true, depthWrite: true, uniforms: { t: S.U.time },

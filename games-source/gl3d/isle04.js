@@ -6,7 +6,7 @@
    IV  The Bow            loop the left peg, loop the right, pull down through the middle;
                           then the whole island wraps itself in your ribbons and a great bow blooms on the hill
    The piece is the island as a gift: your own ribbons laid across it, banded and bowed, under the moon. */
-import { THREE, TAU, cl, lerp, ease, sm, rnd, rng, fbm, hexA, touch, radialTex, makeStage, runLoop, makeCoach, drawFinger, wirePointer, webgl } from './kit.js';
+import { THREE, TAU, cl, lerp, ease, sm, rnd, rng, fbm, hexA, touch, radialTex, makeStage, runLoop, makeCoach, drawFinger, wirePointer, webgl, firGeo } from './kit.js';
 import { kit } from '../bell3d/band.js';
 
 const IDX = 3, RINGS = 9, TRINGS = 8, POSTS = 6, ROOT = 65, CHORDS = [[0, 0], [9, 1], [5, 0], [7, 0]], PEN = [0, 2, 4, 7, 9];
@@ -48,14 +48,14 @@ function bowGroup(tone) { /* two loops, two tails, a knot: flattened tubes so th
 }
 
 function build() {
-  S = makeStage({ fog: 0x0c0820, fogD: .018, exposure: 1.7, bloom: .6, bloomR: .45, bloomT: 1.0, hemi: .36, hemiSky: 0x8a6ab8, moonI: .75, moon: [-170, 130, -280], moonGlow: .12, skyHor: 0x1a0c2a, skyMid: 0x0a0620, skyTop: 0x020108, stars: 2400 });
+  S = makeStage({ isle: 4, fog: 0x0c0820, fogD: .018, exposure: 1.7, bloom: .6, bloomR: .45, bloomT: 1.0, hemi: .36, hemiSky: 0x8a6ab8, moonI: .75, moon: [-170, 130, -280], moonGlow: .12, skyHor: 0x1a0c2a, skyMid: 0x0a0620, skyTop: 0x020108, stars: 2400 });
   const { scene } = S, glowT = S.glowT;
 
   /* terrain with sand, snow on the dunes, wet sand at the waterline */
   const TN = 150, tg = new THREE.PlaneGeometry(64, 64, TN, TN); tg.rotateX(-Math.PI / 2); tg.translate(0, 0, -6);
-  const P = tg.attributes.position, col = new Float32Array(P.count * 3), sand = new THREE.Color(0x544452), wet = new THREE.Color(0x261e30), snow = new THREE.Color(0x8c92b0), grass = new THREE.Color(0x1c2a2c), c = new THREE.Color();
+  const P = tg.attributes.position, col = new Float32Array(P.count * 3), sand = new THREE.Color(0x70546a), wet = new THREE.Color(0x2a1e36), snow = new THREE.Color(0xb8bee0), grass = new THREE.Color(0x1c2a2c), c = new THREE.Color();
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), y = H(x, z); P.setY(i, y); const r = Math.hypot(x, z - IC), sn = sm(.62, .8, fbm(x * .35, z * .35 + 7) + (y - .45) * .25) * (1 - sm(11, 12.5, r));
-    c.copy(sand).lerp(grass, sm(4, 7, 9 - r) * .5).lerp(snow, sn).lerp(wet, sm(.25, -.1, y)); col.set([c.r, c.g, c.b], i * 3); }
+    c.copy(sand).lerp(grass, sm(4, 7, 9 - r) * .5).lerp(snow, sn).lerp(wet, sm(.25, -.1, y)).multiplyScalar(.8 + .4 * fbm(x * 1.7 + 3, z * 1.7) + .12 * Math.sin((x + z * .6) * 2.4 + fbm(x * .3, z * .3) * 6)); col.set([c.r, c.g, c.b], i * 3); }
   tg.setAttribute('color', new THREE.BufferAttribute(col, 3)); tg.computeVertexNormals();
   const ground = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, envMapIntensity: .3 })); scene.add(ground);
 
@@ -75,7 +75,7 @@ function build() {
   const pineM = new THREE.MeshStandardMaterial({ color: 0x163024, roughness: .9, envMapIntensity: .3 }), snowM = new THREE.MeshStandardMaterial({ color: 0xb8c0dc, roughness: .9, envMapIntensity: .3 }), trunkM = new THREE.MeshStandardMaterial({ color: 0x2a1a14, roughness: 1 });
   const pr = rng(404); for (let i = 0; i < 22; i++) { const a = pr() * TAU, r = 3 + pr() * 6.5, x = Math.cos(a) * r, z = IC + Math.sin(a) * r * .8; if (z > -1.5) continue; const s = .6 + pr() * .7, g = new THREE.Group();
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(.07, .1, .5, 5), trunkM); tr.position.y = .25; g.add(tr);
-    for (let k = 0; k < 3; k++) { const cn = new THREE.Mesh(new THREE.ConeGeometry(.75 - k * .18, .9, 7), pineM); cn.position.y = .7 + k * .45; g.add(cn); const sc = new THREE.Mesh(new THREE.ConeGeometry(.42 - k * .1, .3, 7), snowM); sc.position.y = .98 + k * .45; g.add(sc); }
+    for (let k = 0; k < 3; k++) { const cn = new THREE.Mesh(firGeo(.75 - k * .18, .9, 7), pineM); cn.position.y = .7 + k * .45; g.add(cn); const sc = new THREE.Mesh(firGeo(.42 - k * .1, .3, 7, .25), snowM); sc.position.y = .98 + k * .45; g.add(sc); }
     g.scale.setScalar(s); g.position.set(x, H(x, z) - .05, z); scene.add(g); }
   const hut = new THREE.Group(), wallM = new THREE.MeshStandardMaterial({ color: 0x4a3440, roughness: .9 }), roofM = new THREE.MeshStandardMaterial({ color: 0xb8bcd6, roughness: .9, envMapIntensity: .3 });
   const wall = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1, 1.2), wallM); wall.position.y = .5; hut.add(wall); const roof = new THREE.Mesh(new THREE.ConeGeometry(1.35, .8, 4), roofM); roof.position.y = 1.4; roof.rotation.y = Math.PI / 4; hut.add(roof);

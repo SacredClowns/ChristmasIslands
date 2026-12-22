@@ -7,6 +7,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 export { THREE };
 
@@ -30,6 +31,55 @@ export function ringTex(col = 'rgba(255,225,160,1)') {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+
+/* ---------- the painted skies ----------
+   One look per island: the painting that hangs behind its game. Change a colour here and that island's whole sky changes.
+   neb: the two nebula colours, nebAmt: how strong; cloud: 0 none .. 1 heavy, cloudC body, cloudL the moonlit edge;
+   ridge: far mountains and islands on the horizon (0 none), ridgeC their colour, lights: lit windows on those far islands;
+   halo: ring round the moon; band: the tilt of the Milky Way; grade: vig(nette), grain, sh(adow tint), hi(ghlight tint), amt. */
+export const LOOKS = {
+  0:  { neb: [0x1c3a6e, 0x6a5a9e], nebAmt: .5,  cloud: .4,  cloudC: 0x18203e, cloudL: 0x9fb4e8, ridge: .8,  ridgeC: 0x0a1230, lights: 1,   halo: .4, band: [.35, .8, .2],  grade: { sh: 0x0a1230, hi: 0xfff2dc } },
+  1:  { neb: [0x1e448a, 0x7a66b8], nebAmt: .55, cloud: .55, cloudC: 0x1a2446, cloudL: 0xa8c0f4, ridge: .9,  ridgeC: 0x0a1230, lights: 1.2, halo: .7, band: [.3, .85, .25], grade: { sh: 0x0a1434, hi: 0xfff0d8 } },
+  3:  { neb: [0x2a2a86, 0x7a4aa0], nebAmt: .8,  cloud: .2,  cloudC: 0x14183a, cloudL: 0x9aa8ea, ridge: 0,   ridgeC: 0x070a22, lights: 0,   halo: .3, band: [.1, .7, .6],   grade: { sh: 0x0a0c30, hi: 0xffe8c4 } },
+  4:  { neb: [0x74305e, 0xc86a8e], nebAmt: .75, cloud: .62, cloudC: 0x2c1838, cloudL: 0xffa8c6, ridge: .7,  ridgeC: 0x180a26, lights: 1,   halo: .5, band: [.5, .7, -.2],  grade: { sh: 0x1a0a28, hi: 0xffe6ee } },
+  5:  { neb: [0x1c5e70, 0x3a7ab4], nebAmt: .7,  cloud: .4,  cloudC: 0x122036, cloudL: 0x9fe4ea, ridge: .6,  ridgeC: 0x081424, lights: 1.3, halo: .4, band: [.2, .8, .4],   grade: { sh: 0x061a24, hi: 0xffe4c0 } },
+  6:  { neb: [0x1a5e4e, 0x2a6a8e], nebAmt: .5,  cloud: .3,  cloudC: 0x101e30, cloudL: 0xa8e8d0, ridge: 1.3, ridgeC: 0x07101e, lights: .4,  halo: .5, band: [.4, .8, .1],   grade: { sh: 0x061a1c, hi: 0xf4ffe8 } },
+  7:  { neb: [0x4a3a2a, 0x6a4a3a], nebAmt: .4,  cloud: .3,  cloudC: 0x141826, cloudL: 0xd8c0a0, ridge: .5,  ridgeC: 0x080a14, lights: .8,  halo: .3, band: [.3, .8, .3],   grade: { sh: 0x1a0e06, hi: 0xffe2b4, vig: .7 } },
+  8:  { neb: [0x1c3e72, 0x5e3e92], nebAmt: 1.,  cloud: .12, cloudC: 0x0a1222, cloudL: 0x8ad8c8, ridge: .5,  ridgeC: 0x040a14, lights: .6,  halo: 0,  band: [.25, .75, .5],  grade: { sh: 0x04121c, hi: 0xeafff4 } },
+  9:  { neb: [0x2a4c8e, 0x6a8cc4], nebAmt: .6,  cloud: .36, cloudC: 0x14223e, cloudL: 0xc4dcff, ridge: 1.1, ridgeC: 0x0a1630, lights: .7,  halo: 1,  band: [.35, .8, .2],   grade: { sh: 0x081834, hi: 0xf2f8ff } },
+  10: { neb: [0x702a1a, 0x8e4a2a], nebAmt: .5,  cloud: .5,  cloudC: 0x1e1218, cloudL: 0xffa868, ridge: .6,  ridgeC: 0x0e080c, lights: .4,  halo: .3, band: [.3, .8, .3],   grade: { sh: 0x180806, hi: 0xffdcae } },
+  11: { neb: [0x3c2c80, 0x7c5cb4], nebAmt: .6,  cloud: .7,  cloudC: 0x1e1c48, cloudL: 0xc8b8ff, ridge: 0,   ridgeC: 0x100e2c, lights: 0,   halo: .6, band: [.4, .8, -.1],  grade: { sh: 0x100c30, hi: 0xffecc8 } },
+  12: { neb: [0x2c3c9e, 0xa07c40], nebAmt: .85, cloud: .15, cloudC: 0x0e1430, cloudL: 0xb0c0ff, ridge: .4,  ridgeC: 0x060a1e, lights: 1.6, halo: .4, band: [.15, .7, .55], grade: { sh: 0x080c2c, hi: 0xfff0cc } },
+};
+const N3 = 'float h31(vec3 p){p=fract(p*.3183099+vec3(.71,.113,.419));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}' +
+  'float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}' +
+  'float fbm3(vec3 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n3(p);p=p*2.03+vec3(1.7,9.2,4.1);a*=.5;}return s;}';
+/* shared by the dome and the stars, so stars never show through a mountain or a cloud */
+const SKYFN = 'vec2 eq(vec3 d){return vec2(atan(d.z,d.x)/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.14159265+.5);}' +
+  'float h11(float p){return fract(sin(p*127.1)*43758.5453);}' +
+  'float n1p(float x,float P,float s){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h11(mod(i,P)+s),h11(mod(i+1.,P)+s),f);}' +
+  'float ridgeF(float u,float s){return n1p(u*9.,9.,s)*.55+n1p(u*23.,23.,s+3.)*.28+n1p(u*61.,61.,s+7.)*.12+n1p(u*151.,151.,s+11.)*.05;}' +
+  'float ridge1(float u,float k){return k*(.018+.15*ridgeF(u,1.));}float ridge2(float u,float k){return k*(.005+.065*ridgeF(u+.37,31.));}' +
+  'float cloudAt(sampler2D paint,vec2 uv,float h,float cloud,float time,out float raw){raw=texture2D(paint,uv+vec2(time*.0006,0.)).b;float low=smoothstep(.8,.0,h);float thr=mix(.74,.36,cloud*(.35+.65*low));return smoothstep(thr,thr+.2,raw)*step(.001,cloud);}';
+
+
+/* ---------- shared scenery ---------- */
+/* a fir tier: a cone whose skirt breaks into drooping bough tips, so stacked tiers read as a fir. Same size and origin as ConeGeometry(r, h). */
+export function firGeo(r, h, n = 7, droop = .16) {
+  const pos = [], top = [0, h / 2, 0], m = n * 2, ring = [];
+  for (let i = 0; i < m; i++) { const a = i / m * TAU, tip = i % 2 === 0, rr = tip ? r : r * .6; ring.push([Math.cos(a) * rr, -h / 2 + (tip ? -h * droop : h * .1), Math.sin(a) * rr]); }
+  for (let i = 0; i < m; i++) { const a = ring[i], b = ring[(i + 1) % m]; pos.push(...top, ...b, ...a, 0, -h / 2 + h * .12, 0, ...a, ...b); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+}
+/* a snow-capped peak: a cone broken into crags, rock below and snow above (vertex colours; use a material with vertexColors and flatShading). Same size as ConeGeometry(r, h). */
+export function peakGeo(r, h, seed = 1, rock = 0x2a3458, snow = 0xd8e2fa) {
+  const g = new THREE.ConeGeometry(r, h, 11, 6).toNonIndexed(), P = g.attributes.position, R = rng(seed * 7919 + 3), ox = R() * 50, oz = R() * 50, C = new Float32Array(P.count * 3), cr = new THREE.Color(rock), cs = new THREE.Color(snow), c = new THREE.Color();
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), u = (y + h / 2) / h;
+    if (u < .999 && Math.hypot(x, z) > r * .01) { const n = fbm(x / r * 2.2 + ox, z / r * 2.2 + oz + u * 3) - .5, n2 = fbm(x / r * 5 + oz, z / r * 5 + ox) - .5, k = 1 + n * 1.1 * (1 - u); P.setXYZ(i, x * k + n2 * r * .1, y + n * h * .2 * sm(.05, .3, u), z * k + n * r * .1); }
+    c.copy(cr).lerp(cs, sm(.4, .62, u + (fbm(x / r * 4 + ox, z / r * 4) - .5) * .4)); C[i * 3] = c.r; C[i * 3 + 1] = c.g; C[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); return g;
+}
+
 /* ---------- the stage ---------- */
 export function makeStage(o = {}) {
   const cv = document.createElement('canvas'); cv.className = 'gl3d'; cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:none;touch-action:none';
@@ -42,20 +92,46 @@ export function makeStage(o = {}) {
   const pm = new THREE.PMREMGenerator(R), env = pm.fromScene(new RoomEnvironment(R), .04).texture; scene.environment = env;
   const U = { time: { value: 0 } }, glowT = radialTex();
 
-  /* sky dome: night gradient, moon glow, an optional aurora tint */
-  const skyU = { top: { value: new THREE.Color(o.skyTop || 0x020309) }, mid: { value: new THREE.Color(o.skyMid || 0x0a1236) }, hor: { value: new THREE.Color(o.skyHor || 0x1a2058) }, moon: { value: new THREE.Vector3(-.3, .25, -1).normalize() }, glow: { value: 0 }, mg: { value: o.moonGlow == null ? 1 : o.moonGlow }, glowC: { value: new THREE.Color(0x40ffb0) } };
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
+  /* the painted sky: a night gradient, with this island's painting baked once into a texture (nebula, Milky Way, cloud, brush grain)
+     and laid over it; far ridges and the lit windows of the other islands along the horizon; the moon's glow and halo. */
+  const L = Object.assign({}, LOOKS[0], LOOKS[o.isle] || {}, o.sky || {}), col = h => new THREE.Color(h);
+  const paint = (() => { const w = touch() ? 1024 : 1536, rt = new THREE.WebGLRenderTarget(w, w / 2, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, generateMipmaps: false });
+    const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { band: { value: new THREE.Vector3(...L.band).normalize() }, seed: { value: (o.isle || 0) * 3.17 + 1.3 } },
+      vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader: N3 + 'varying vec2 vUv;uniform vec3 band;uniform float seed;void main(){float az=(vUv.x-.5)*6.2831853,el=(vUv.y-.5)*3.14159265;vec3 d=vec3(cos(el)*cos(az),sin(el),cos(el)*sin(az));' +
+        'float bm=smoothstep(.5,1.,1.-abs(dot(d,band)));vec3 q=d*2.2+seed;vec3 w=vec3(fbm3(q*1.3),fbm3(q*1.3+7.),fbm3(q*1.3+13.))-.5;' +
+        'float nA=fbm3(q*1.6+w*1.5),nB=fbm3(q*2.6-w*1.2+21.),dust=fbm3(q*5.5+w*2.+40.);' +
+        'float R=smoothstep(.4,.82,nA)*mix(.3,1.,bm);float G=smoothstep(.42,.8,nB)*bm*bm*(1.-.7*smoothstep(.45,.7,dust));' +
+        'vec3 c=vec3(d.x,d.y*3.4,d.z)*2.4+seed*1.7;vec3 cw=vec3(fbm3(c+3.),0.,fbm3(c+11.))-.5;float B=fbm3(c+cw*1.1);' +
+        'float A=fbm3(d*34.+seed)*.6+n3(vec3(d.x*80.,d.y*12.,d.z*80.))*.4;gl_FragColor=vec4(R,G,B,A);}' });
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), sc = new THREE.Scene(), oc = new THREE.Camera(); sc.add(q); const prev = R.getRenderTarget(); R.setRenderTarget(rt); R.render(sc, oc); R.setRenderTarget(prev); m.dispose(); q.geometry.dispose(); return rt.texture; })();
+  const skyU = { top: { value: new THREE.Color(o.skyTop || 0x020309) }, mid: { value: new THREE.Color(o.skyMid || 0x0a1236) }, hor: { value: new THREE.Color(o.skyHor || 0x1a2058) }, moon: { value: new THREE.Vector3(-.3, .25, -1).normalize() }, glow: { value: 0 }, mg: { value: o.moonGlow == null ? 1 : o.moonGlow }, glowC: { value: new THREE.Color(0x40ffb0) },
+    paint: { value: paint }, time: U.time, night: { value: 1 }, nebA: { value: col(L.neb[0]) }, nebB: { value: col(L.neb[1]) }, nebAmt: { value: L.nebAmt }, cloud: { value: L.cloud }, cloudC: { value: col(L.cloudC) }, cloudL: { value: col(L.cloudL) },
+    ridge: { value: L.ridge }, ridgeC: { value: col(L.ridgeC) }, lights: { value: L.lights }, halo: { value: L.halo } };
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
     vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'uniform vec3 top,mid,hor,moon,glowC;uniform float glow,mg;varying vec3 v;void main(){float h=v.y;vec3 c=mix(hor,mid,smoothstep(-.04,.28,h));c=mix(c,top,smoothstep(.28,.85,h));float m=max(0.,dot(v,moon));c+=(vec3(.16,.15,.12)*pow(m,24.)+vec3(.05,.06,.1)*pow(m,4.))*mg;c+=glowC*glow*smoothstep(.0,.2,h)*smoothstep(.75,.25,h)*.35;gl_FragColor=vec4(c,1.);}' }));
+    fragmentShader: 'uniform sampler2D paint;uniform vec3 top,mid,hor,moon,glowC,nebA,nebB,cloudC,cloudL,ridgeC;uniform float glow,mg,time,night,nebAmt,cloud,ridge,lights,halo;varying vec3 v;' + SKYFN +
+      'void main(){vec3 d=normalize(v);float h=d.y;vec3 c=mix(hor,mid,smoothstep(-.04,.28,h));c=mix(c,top,smoothstep(.28,.85,h));vec2 uv=eq(d);vec4 P=texture2D(paint,uv);float gr=P.a,up=smoothstep(-.02,.22,h);' +
+      'c+=(nebA*P.r*(.55+.9*gr)+nebB*P.g*1.5*(.45+1.1*gr))*nebAmt*night*up;' +
+      'float m=max(0.,dot(d,moon));c+=(vec3(.16,.15,.12)*pow(m,24.)+vec3(.05,.06,.1)*pow(m,4.))*mg;c+=vec3(.42,.5,.7)*halo*mg*.05*smoothstep(.011,0.,abs(m-.972))*(.6+.8*gr);' +
+      'float raw;float cd=cloudAt(paint,uv,h,cloud,time,raw);if(cd>0.){vec3 tm=moon-d*dot(moon,d);vec2 uv2=eq(normalize(d+normalize(tm+1e-4)*.045));float raw2=texture2D(paint,uv2+vec2(time*.0006,0.)).b;float rim=clamp((raw-raw2)*7.,0.,1.);' +
+      'vec3 cc=cloudC*(.5+.7*gr)+mix(hor,mid,.5)*.5;cc+=cloudL*rim*(.1+.9*pow(m,2.5))*(.5+mg)+cloudL*.05*cd;cc=mix(cc,hor*1.15,smoothstep(.2,0.,h)*.6);c=mix(c,cc,cd*.88);}' +
+      'c+=glowC*glow*smoothstep(.0,.2,h)*smoothstep(.75,.25,h)*.35;' +
+      'if(ridge>0.){float u=uv.x,e1=ridge1(u,ridge),e2=ridge2(u,ridge);float m1=smoothstep(e1+.0025,e1-.0025,h);vec3 r1=mix(ridgeC,hor,.5)+cloudL*.11*smoothstep(e1-.05,e1,h)*smoothstep(.04,.12,e1)*(.3+gr)*(.5+mg);c=mix(c,r1,m1);' +
+      'float m2=smoothstep(e2+.002,e2-.002,h);c=mix(c,ridgeC*.6+hor*.08,m2);' +
+      'float cell=floor(u*520.),lf=fract(u*520.);float on=step(1.-lights*.13,h11(cell*1.7+2.));float ly=e2*(.25+.5*h11(cell+9.));float tw=.65+.35*sin(time*(1.+h11(cell)*3.)+cell);c+=vec3(1.,.72,.36)*on*tw*m2*smoothstep(.5,0.,abs(lf-.5))*smoothstep(.0028,0.,abs(h-ly))*1.6;}' +
+      'gl_FragColor=vec4(c,1.);}' }));
   sky.renderOrder = -10; scene.add(sky);
-  /* twinkling stars */
+  /* twinkling stars, in three colours, hidden behind cloud and ridge */
   const stars = (() => { const r = rng(77), n = o.stars || 2400, pos = new Float32Array(n * 3), ph = new Float32Array(n), sz = new Float32Array(n);
     for (let i = 0; i < n; i++) { const th = r() * TAU, y = Math.pow(r(), .75) * .96 + .02, rr = Math.sqrt(1 - y * y); pos.set([Math.cos(th) * rr * 380, y * 380, Math.sin(th) * rr * 380], i * 3); ph[i] = r() * TAU; sz[i] = .6 + Math.pow(r(), 7) * 3.6; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('ph', new THREE.BufferAttribute(ph, 1)); g.setAttribute('sz', new THREE.BufferAttribute(sz, 1));
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { t: U.time, pr: { value: 1 } },
-      vertexShader: 'attribute float ph,sz;uniform float t,pr;varying float a;void main(){a=.5+.5*sin(t*(1.+sz*.5)+ph);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=sz*pr*1.7;}',
-      fragmentShader: 'varying float a;void main(){vec2 d=gl_PointCoord-.5;float f=smoothstep(.5,0.,length(d));gl_FragColor=vec4(vec3(1.,.96,.88)*f*a,1.);}' });
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { t: U.time, pr: { value: 1 }, op: { value: 1 }, paint: skyU.paint, cloud: skyU.cloud, ridge: skyU.ridge },
+      vertexShader: 'attribute float ph,sz;uniform float t,pr,cloud,ridge;uniform sampler2D paint;varying float a,big;varying vec3 sc;' + SKYFN + 'void main(){vec3 d=normalize(position);vec2 uv=eq(d);float raw;float cd=cloudAt(paint,uv,d.y,cloud,t,raw);float hid=ridge>0.?step(d.y,max(ridge1(uv.x,ridge),ridge2(uv.x,ridge))+.004):0.;' +
+        'a=(.5+.5*sin(t*(1.+sz*.5)+ph))*(1.-cd*.92)*(1.-hid);big=smoothstep(2.2,4.,sz);float k=fract(ph*3.71);sc=k<.6?vec3(.82,.9,1.):k<.85?vec3(1.,.97,.9):vec3(1.,.82,.62);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=sz*pr*(1.7+big*1.6);}',
+      fragmentShader: 'uniform float op;varying float a,big;varying vec3 sc;void main(){vec2 d=gl_PointCoord-.5;float f=smoothstep(.5,0.,length(d));f=mix(f,f*f*.7+.5*max(smoothstep(.06,0.,abs(d.x))*smoothstep(.5,0.,abs(d.y)),smoothstep(.06,0.,abs(d.y))*smoothstep(.5,0.,abs(d.x))),big);gl_FragColor=vec4(sc*f*a*op,1.);}' });
     const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = -9; scene.add(p); return p; })();
+  const starM = stars.material;
   /* the moon */
   const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialTex([[0, 'rgba(255,250,235,1)'], [.15, 'rgba(255,247,225,1)'], [.18, 'rgba(255,232,190,.38)'], [.45, 'rgba(200,210,255,.08)'], [1, 'rgba(0,0,0,0)']], 256), fog: false, depthWrite: false }));
   const moonAt = o.moon || [-110, 85, -330]; moon.position.set(...moonAt); moon.scale.set(150, 150, 1); moon.renderOrder = -8; scene.add(moon); skyU.moon.value.set(...moonAt).normalize();
@@ -79,25 +155,34 @@ export function makeStage(o = {}) {
   if (o.shadows) { moonL.castShadow = true; moonL.shadow.mapSize.set(1024, 1024); const sc = moonL.shadow.camera, s = o.shadowSize || 9; sc.left = -s; sc.right = s; sc.top = s; sc.bottom = -s; sc.near = 1; sc.far = 80; moonL.shadow.bias = -.0008; moonL.shadow.normalBias = .03; }
 
   const comp = new EffectComposer(R); comp.addPass(new RenderPass(scene, cam)); const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), o.bloom || .7, o.bloomR || .5, o.bloomT || .82); comp.addPass(bloom); comp.addPass(new OutputPass());
+  /* the grade: a gentle curve, cool shadows and warm lights in this island's own tints, a vignette, a breath of lens fringe, film grain */
+  const Gd = Object.assign({ vig: .5, grain: .03, amt: .55, ca: .9 }, L.grade || {}, o.grade || {});
+  const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, time: U.time, vig: { value: Gd.vig }, grain: { value: Gd.grain }, amt: { value: Gd.amt }, ca: { value: Gd.ca }, sh: { value: col(Gd.sh).convertLinearToSRGB() }, hi: { value: col(Gd.hi).convertLinearToSRGB() } },
+    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'uniform sampler2D tDiffuse;uniform float time,vig,grain,amt,ca;uniform vec3 sh,hi;varying vec2 vUv;float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}' +
+      'void main(){vec2 p=vUv-.5;float r2=dot(p,p);vec2 o=p*r2*ca*.012;vec3 c=vec3(texture2D(tDiffuse,vUv+o).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-o).b);float l=dot(c,vec3(.299,.587,.114));' +
+      'c=mix(c,c*c*(3.-2.*c),.3*amt);c+=sh*(1.-smoothstep(0.,.4,l))*amt*.55;c*=mix(vec3(1.),hi,smoothstep(.4,1.,l)*amt);c*=1.-vig*smoothstep(.1,.75,r2*1.7);' +
+      'c+=(hh(gl_FragCoord.xy+fract(time)*91.7)-.5)*(grain*(1.-l*.6)+.006);gl_FragColor=vec4(c,1.);}' });
+  comp.addPass(grade);
 
-  const S = { cv, R, scene, cam, comp, bloom, env, U, glowT, sky, skyU, stars, moon, moonL, hemi, burst, firework, rockets, W: 0, H: 0, pr: 1, slow: 0, ft: [], card: 0, onResize: null,
+  const S = { cv, R, scene, cam, comp, bloom, grade, look: L, env, U, glowT, sky, skyU, stars, moon, moonL, hemi, burst, firework, rockets, W: 0, H: 0, pr: 1, slow: 0, ft: [], card: 0, onResize: null,
     sp: { geo: spGeo, P: spP, V: spV, A: spA, L: spL, M: spM, G: spG, S: spS, D: spD, U: spU, N: SPN } };
   S.resize = force => {
     if (S.card) return; const W = innerWidth, H = innerHeight; if (!force && W === S.W && H === S.H) return; S.W = W; S.H = H;
     S.pr = Math.min(devicePixelRatio || 1, S.slow > 1 ? 1 : S.slow ? 1.25 : 1.75); R.setPixelRatio(S.pr); R.setSize(W, H, false); comp.setPixelRatio(S.pr); comp.setSize(W, H); bloom.resolution.set(W * S.pr / 2, H * S.pr / 2);
-    cam.aspect = W / H; cam.updateProjectionMatrix(); spU.uScale.value = H * S.pr / (2 * Math.tan(cam.fov * Math.PI / 360)); stars.material.uniforms.pr.value = S.pr; if (S.onResize) S.onResize(W, H);
+    cam.aspect = W / H; cam.updateProjectionMatrix(); spU.uScale.value = H * S.pr / (2 * Math.tan(cam.fov * Math.PI / 360)); starM.uniforms.pr.value = S.pr; if (S.onResize) S.onResize(W, H);
   };
   /* card mode: the hidden canvas renders the collectible at a fixed size, so the reveal can draw it into the card */
   S.setCard = (on, w = 540, h = 720) => {
     if (on === !!S.card) return; S.card = on ? 1 : 0;
-    if (on) { R.setPixelRatio(1); R.setSize(w, h, false); comp.setPixelRatio(1); comp.setSize(w, h); bloom.resolution.set(w / 2, h / 2); S.cw = w; S.ch = h; spU.uScale.value = h / (2 * Math.tan(cam.fov * Math.PI / 360)); stars.material.uniforms.pr.value = 1; }
+    if (on) { R.setPixelRatio(1); R.setSize(w, h, false); comp.setPixelRatio(1); comp.setSize(w, h); bloom.resolution.set(w / 2, h / 2); S.cw = w; S.ch = h; spU.uScale.value = h / (2 * Math.tan(cam.fov * Math.PI / 360)); starM.uniforms.pr.value = 1; }
     else { S.W = 0; S.resize(true); }
   };
   addEventListener('resize', () => S.resize(true)); S.resize(true);
 
   /* per-frame shared systems */
   S.tick = dt => {
-    U.time.value += dt; const A = S.audio;
+    U.time.value += dt; const A = S.audio; starM.uniforms.op.value = starM.opacity; skyU.night.value = starM.opacity;
     for (let i = rockets.length - 1; i >= 0; i--) { const r = rockets[i]; r.t += dt; r.y = lerp(r.y0, r.ty, ease(cl(r.t / 1.1))); burst(r.x, r.y, r.z, 0xffe0a0, 1, .4, { life: .4, size: .2, grav: 0 });
       if (r.t >= 1.1) { burst(r.x, r.ty, r.z, r.col, 150, 7.5, { life: 1.9, size: .45, grav: -3, white: 1 }); burst(r.x, r.ty, r.z, 0xffffff, 30, 3, { life: .5, size: .6, grav: 0 }); rockets.splice(i, 1); if (S.boom) S.boom(); } }
     const sp = S.sp; for (let i = 0; i < sp.N; i++) { if (sp.L[i] <= 0) { if (sp.A[i]) sp.A[i] = 0; continue; } sp.L[i] -= dt; const k = i * 3, dr = 1 - dt * sp.D[i]; sp.V[k + 1] += sp.G[i] * dt; sp.V[k] *= dr; sp.V[k + 1] *= dr; sp.V[k + 2] *= dr; sp.P[k] += sp.V[k] * dt; sp.P[k + 1] += sp.V[k + 1] * dt; sp.P[k + 2] += sp.V[k + 2] * dt; sp.A[i] = cl(sp.L[i] / sp.M[i]); }
