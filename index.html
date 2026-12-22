@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Christmas Islands · Board the Midnight Ferry</title>
-<meta name="description" content="Twelve islands keep Christmas all winter long. Board the Midnight Ferry: 333 lifetime Ferry Tickets unlock every island, Dec 13 to 24, New Year's Eve and every island to come.">
+<meta name="description" content="Twelve islands keep Christmas all winter long. Board the Midnight Ferry: 333 lifetime Ferry Tickets unlock every island: all twelve open together on Dec 23. Then New Year's Eve and every island to come.">
 <meta property="og:title" content="Christmas Islands · Board the Midnight Ferry">
-<meta property="og:description" content="333 lifetime Ferry Tickets. Twelve islands open one by one from Dec 13. Every island to come.">
+<meta property="og:description" content="333 lifetime Ferry Tickets. Twelve islands open together on Dec 23. Every island to come.">
 <meta property="og:image" content="https://christmasislands.co/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#070a1a">
@@ -374,6 +374,7 @@ body:not(.game) .g-lb{display:none}
 @keyframes gslam{0%{opacity:0;transform:scale(3.2) rotate(-8deg);filter:blur(4px)}100%{opacity:1;transform:rotate(-2deg);filter:none}}
 .g-end.on h2{animation:gtitle 1.6s cubic-bezier(.2,.9,.2,1) .4s both}
 </style>
+<!-- ci-whole-island -->
 </head>
 <body class="intro-bars">
 <canvas id="scene"></canvas>
@@ -392,7 +393,7 @@ body:not(.game) .g-lb{display:none}
 
 <div id="line"></div>
 <div id="title"><div><div class="t1"><span class="w"><span>C</span><span>h</span><span>r</span><span>i</span><span>s</span><span>t</span><span>m</span><span>a</span><span>s</span></span> <span class="w"><span>I</span><span>s</span><span>l</span><span>a</span><span>n</span><span>d</span><span>s</span></span></div>
-<div class="t2">Twelve islands · One ferry · Sailing from December 13</div></div></div>
+<div class="t2">Twelve islands · One ferry · The whole island opens December 23</div></div></div>
 
 <div class="hud tr"><span class="chip" id="count"></span><button class="chip" id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button></div>
 <button class="chip" id="skip">Skip to the harbor ›</button>
@@ -410,12 +411,12 @@ body:not(.game) .g-lb{display:none}
     <div class="wrap">
       <p class="eyebrow">The best Christmas experience on Robinhood</p>
       <h1 class="h-title">Christmas<br>Islands</h1>
-      <p class="h-lede">Twelve enchanted islands rise from a winter sea, one every midnight from December 13 to Christmas Eve. One ferry carries you to every one of them, and it never stops sailing.</p>
+      <p class="h-lede">Twelve enchanted islands rise from a winter sea, and at midnight on December 23 all twelve open at once. One ferry carries you to every one of them, and it never stops sailing.</p>
       <div class="h-cta"><button class="btn-gold" data-play>Play Harbor Day · earn your ticket</button><button class="btn-ghost" data-sail="0">Sail to the first island</button></div>
       <div class="tonight">
         <div><b>Now</b><span>Harbor Day is open. Play it to earn your passage. 333 tickets, ever.</span></div>
-        <div><b>Dec 13</b><span id="now-harbor">Harbor Day</span></div>
-        <div><b>Next</b><span id="now-next">Island I opens soon</span></div>
+        <div><b>Harbor</b><span id="now-harbor">Harbor Day</span></div>
+        <div><b>Next</b><span id="now-next">The whole island opens soon</span></div>
       </div>
     </div>
     <a class="scroll-cue" href="#ticket" aria-label="Scroll"><span></span></a>
@@ -429,7 +430,7 @@ body:not(.game) .g-lb{display:none}
         <p class="lede">Your passage to every island, for life. The ticket is the first of your thirteen Christmas collectibles, and the key that opens the other twelve.</p>
         <ul class="perks">
           <li><i>✦</i><span><b>Collectible one of thirteen.</b> An engraved, animated ticket with its own number, seal, tide and guiding star. Eleven are Gilded Foil.</span></li>
-          <li><i>❄</i><span><b>Twelve more by Christmas Eve.</b> Each island opens at midnight ET for 24 hours. Play it, then mint the piece you make. 111 per island, one per ticket.</span></li>
+          <li><i>❄</i><span><b>Twelve more by Christmas Eve.</b> All twelve open together at midnight ET on December 23. Play any island, then mint the piece you make. 111 per island to start, one per ticket.</span></li>
           <li><i>✧</i><span><b>New Year's Eve.</b> Three more experiences for passengers as the year turns.</span></li>
           <li><i>∞</i><span><b>It never expires.</b> Every island and experience we ever add, V2 next winter included, is yours.</span></li>
         </ul>
@@ -442,8 +443,8 @@ body:not(.game) .g-lb{display:none}
   <section id="islands">
     <div class="wrap">
       <p class="eyebrow">The voyage</p>
-      <h2>Twelve islands, twelve nights</h2>
-      <p class="lede narrow">One island surfaces every midnight (ET) from December 13 to 24. Each is its own playable world with a collectible you make yourself. Go ashore on any of them now to play it in preview.</p>
+      <h2>Twelve islands, one opening</h2>
+      <p class="lede narrow">All twelve islands open together at midnight (ET) on December 23. Each is its own playable world with a collectible you make yourself. Go ashore on any of them now to play it in preview.</p>
       <div class="glass vlog-wrap" id="vlog"></div>
       <div id="isl-grid"></div>
       <p style="text-align:center;margin-top:28px"><a class="btn-gold" href="play/">Play all eleven in 3D (preview) &rarr;</a></p>
@@ -456,8 +457,8 @@ body:not(.game) .g-lb{display:none}
       <h2>From the pier to Christmas Eve</h2>
       <ol class="steps">
         <li><span class="n">1</span><h3>Play Harbor Day</h3><p>The first experience. Relight the harbor, load the ferry and find your ticket's twelve stamps at sea, about five minutes. Then claim your Ferry Ticket, paid in ETH on Robinhood Chain. Only 333 will ever exist.</p></li>
-        <li><span class="n">2</span><h3>Harbor Day · Dec 13</h3><p>The ferry leaves the harbor. Island I opens at midnight. Your ticket is the first of thirteen Christmas collectibles.</p></li>
-        <li><span class="n">3</span><h3>Sail nightly · Dec 13–24</h3><p>At midnight ET a new island opens for 24 hours. Play it, make your piece, mint it with your ticket. 111 pieces per island.</p></li>
+        <li><span class="n">2</span><h3>Harbor Day</h3><p>The ferry leaves the harbor. The whole island opens December 23 at midnight ET. Your ticket is the first of thirteen Christmas collectibles.</p></li>
+        <li><span class="n">3</span><h3>Go ashore · from Dec 23</h3><p>All twelve islands are open at once, in any order. Play one, make your piece, mint it with your ticket. 111 pieces per island to start.</p></li>
         <li><span class="n">4</span><h3>Ring in the year</h3><p>Three New Year's Eve experiences for passengers, then every island to come. Your ticket never expires.</p></li>
       </ol>
       <div class="need glass">
@@ -494,13 +495,13 @@ body:not(.game) .g-lb{display:none}
       <p class="eyebrow">Questions</p>
       <h2>Before you board</h2>
       <div class="faq">
-        <details open><summary>What is Christmas Islands?</summary><p>A holiday world of twelve playable islands that open one per night from December 13 to 24, plus New Year's Eve experiences. Each island is a small game. What you make there becomes a collectible you can mint.</p></details>
+        <details open><summary>What is Christmas Islands?</summary><p>A holiday world of twelve playable islands that all open together on December 23, plus New Year's Eve experiences. Each island is a small game. What you make there becomes a collectible you can mint.</p></details>
         <details><summary>What is Harbor Day?</summary><p>The first experience, and the way aboard. A three-act game in the harbor: catch the falling sparks to relight the lamps, swing gift crates onto the ferry, then sweep the searchlight over the sea for your ticket's twelve stamps. Your score sets your harbor rank. Finish it and claim your Ferry Ticket. You can also go straight to the booth.</p></details>
         <details><summary>What does the Ferry Ticket cost, and what do I get?</summary><p>The price is announced when boarding opens, and it is paid in ETH on Robinhood Chain. You get the ticket itself (collectible one of thirteen), the right to mint one piece on each of the twelve islands, access to the New Year's Eve experiences, and every island added later.</p></details>
         <details><summary>How many tickets are there?</summary><p>333, numbered 1 to 333. Eleven are Gilded Foil: № 001, 033, 066 and every 33rd after. Boarding stays open until all 333 are gone.</p></details>
         <details><summary>Which chain is it on?</summary><p>Robinhood Chain, an Ethereum layer 2 (chain ID 4663). Gas is paid in ETH. Tickets and island pieces are standard ERC-721 NFTs, so you can hold, gift or trade them.</p></details>
         <details><summary>Can I visit the islands without a ticket?</summary><p>Yes. Anyone can sail around and preview the islands. Minting an island's collectible needs a Ferry Ticket.</p></details>
-        <details><summary>What if I miss a night?</summary><p>Each island's mint window is 24 hours, from midnight to midnight ET. The island stays open to visit after that.</p></details>
+        <details><summary>How long are the islands open, and how many pieces are there?</summary><p>From midnight ET on December 23 all twelve islands are open together, in any order. Each island starts with 111 pieces, one per Ferry Ticket. The captain can raise an island's count later; it can never go below what has been minted.</p></details>
         <details><summary>Does it work on my phone?</summary><p>Yes. For buying and minting, open christmasislands.co in your wallet app's browser so the site can reach your wallet.</p></details>
       </div>
     </div>
@@ -543,7 +544,7 @@ body:not(.game) .g-lb{display:none}
       <div class="stat"><div><small>Score</small><b id="g-e-score">0</b></div><div><small>Harbor rank</small><b id="g-e-rank">Deckhand</b></div><div><small>Your ticket</small><b id="g-e-no">№ 001</b></div></div>
       <div id="g-e-best"></div>
       <div id="g-e-log"></div>
-      <p>Claim your Ferry Ticket, paid in ETH on Robinhood Chain. It is collectible one of thirteen, and every midnight from December 13 a new island surfaces for 24 hours. Play it, make its piece, fill your log.</p>
+      <p>Claim your Ferry Ticket, paid in ETH on Robinhood Chain. It is collectible one of thirteen, and at midnight on December 23 all twelve islands open at once. Play them, make their pieces, fill your log.</p>
       <div class="row"><button class="btn-gold" id="g-e-claim">Board &amp; claim it</button><button class="btn-ghost" id="g-e-again">Play again</button><button class="chip" id="g-e-site">Back to the site</button></div>
     </div>
   </div>
@@ -556,8 +557,8 @@ body:not(.game) .g-lb{display:none}
       <h2>The Ferry Ticket</h2>
       <p class="lede">Lifetime passage to Christmas Islands.</p>
       <ul class="perks">
-        <li><i>✦</i><span><b>Unlocks all twelve islands.</b> One opens every midnight, December 13 to 24.</span></li>
-        <li><i>❄</i><span><b>Mint a collectible on every island</b> as it opens. Ticket holders only, 111 per island.</span></li>
+        <li><i>✦</i><span><b>Unlocks all twelve islands.</b> All twelve open together on December 23.</span></li>
+        <li><i>❄</i><span><b>Mint a collectible on every island</b> once the island opens. Ticket holders only, 111 per island to start.</span></li>
         <li><i>✧</i><span><b>New Year's Eve:</b> bonus experiences for passengers.</span></li>
         <li><i>∞</i><span><b>It never expires.</b> Every island we ever add, V2 and beyond, is yours to visit.</span></li>
       </ul>
