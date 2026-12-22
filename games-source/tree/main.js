@@ -8,7 +8,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { PROJECTS, HOUSE } from './projects.js';
+import { PROJECTS, HOUSE, partnerOf } from './projects.js';
 import { drawProject, drawEmptySlot, drawNft, AW, AH } from './art.js';
 import { Score } from './audio.js';
 import { CHAINS, chainById, connectWallet, allNfts, tokenInstance, loadImage, proxied } from './wallet.js';
@@ -801,17 +801,17 @@ $('#dLook').addEventListener('click', () => lookup($('#dAddr').value.trim()));
 $('#dAddr').addEventListener('keydown', e => { if (e.key === 'Enter') lookup($('#dAddr').value.trim()); });
 async function lookup(a) {
   if (!/^0x[0-9a-fA-F]{40}$/.test(a)) return msg('That doesn\'t look like a wallet address (0x… with 40 characters).');
-  assets = assets.filter(x => x.kind === 'upload'); picks.clear(); lookups = {}; chainFilter = 'all';
+  assets = []; picks.clear(); lookups = {}; chainFilter = 'all';
   showStep('pick'); renderGrid(); msg('Looking through your wallet on every chain…');
   for (const c of CHAINS) lookups[c.id] = 'loading';
   renderChips();
   await allNfts(a, (c, items, err) => {
     lookups[c.id] = err ? 'error' : items.length;
-    if (items) assets.push(...items.map(x => ({ ...x, key: `${x.chain}:${x.contract}:${x.id}` })));
+    if (items) { const ok = items.map(x => ({ x, p: partnerOf(x) })).filter(o => o.p); lookups[c.id] = err ? 'error' : ok.length; assets.push(...ok.map(({ x, p }) => ({ ...x, project: p.slug, key: `${x.chain}:${x.contract}:${x.id}` }))); }
     renderChips(); renderGrid();
   });
   const n = assets.filter(x => x.kind === 'nft').length;
-  msg(n ? `Found ${n} piece${n === 1 ? '' : 's'}. Tap the ones you want on the tree.` : 'No NFTs with pictures turned up on these chains. You can upload images instead.');
+  msg(n ? `Found ${n} piece${n === 1 ? '' : 's'} from the KiSS Tree collections. Tap the ones you want on the tree.` : `None of the KiSS Tree collections turned up in this wallet. Pieces from ${PROJECTS.map(p => p.name).join(', ')} can be hung here.`);
 }
 function renderChips() {
   const all = [{ id: 'all', name: 'All' }, ...CHAINS];
@@ -838,15 +838,6 @@ function countUI() {
   $('#dHang').disabled = !n; $('#dHang').textContent = n ? `Hang ${n} on the tree ✦` : 'Pick pieces to hang';
   $('#dRoom').textContent = `${room} of ${MAX_MINE} hooks free`;
 }
-$('#dUpload').addEventListener('change', async e => {
-  const files = [...e.target.files].slice(0, freeSlots().length || 1); e.target.value = '';
-  for (const f of files) {
-    const url = await new Promise(r => { const rd = new FileReader(); rd.onload = () => r(rd.result); rd.readAsDataURL(f); });
-    try { const im = await loadImage(url); const c = document.createElement('canvas'); drawNft(c, im, ''); const small = c.toDataURL('image/jpeg', .84);
-      const key = 'up:' + Math.random().toString(36).slice(2); assets.unshift({ kind: 'upload', key, name: 'My ornament', collection: '', img: small }); if (picks.size < freeSlots().length) picks.add(key); } catch (er) { }
-  }
-  showStep('pick'); renderChips(); renderGrid(); msg('Ready to hang.');
-});
 $('#dHang').addEventListener('click', async () => {
   const chosen = assets.filter(x => picks.has(x.key)); if (!chosen.length) return;
   picks.clear(); closeDrawer(); selected = null; $('#panel').classList.remove('on'); controls.autoRotate = false;
@@ -897,13 +888,13 @@ async function restore() {
     guest = true;
     const parts = d.split('~').slice(0, MAX_MINE).map(s => s.split('.')).filter(p => p.length === 4 && /^[0-9a-f]{40}$/i.test(p[1]));
     await Promise.all(parts.map(async ([chain, c, id, k]) => {
-      try { const it = await tokenInstance(chain, '0x' + c, id); const o = mineOs[+k] && !mineOs[+k].item ? mineOs[+k] : freeSlots()[0]; if (o) await hang({ ...it, key: chain + c + id }, o, false); } catch (e) { }
+      try { const it = await tokenInstance(chain, '0x' + c, id); if (!partnerOf(it)) return; const o = mineOs[+k] && !mineOs[+k].item ? mineOs[+k] : freeSlots()[0]; if (o) await hang({ ...it, key: chain + c + id }, o, false); } catch (e) { }
     }));
     return;
   }
   let data = null; try { data = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { }
   if (!data) { try { const m = JSON.parse(localStorage.getItem('kiss-tree-mine') || 'null'); if (m && m.img) data = { items: [{ ...m, chain: m.contract ? 'rh' : '', k: 0 }] }; } catch (e) { } }
-  if (data && data.items) await Promise.all(data.items.map(async it => { const o = mineOs[it.k] && !mineOs[it.k].item ? mineOs[it.k] : freeSlots()[0]; if (o) { try { await hang(it, o, false); } catch (e) { } } }));
+  if (data && data.items) await Promise.all(data.items.filter(it => partnerOf(it)).map(async it => { const o = mineOs[it.k] && !mineOs[it.k].item ? mineOs[it.k] : freeSlots()[0]; if (o) { try { await hang(it, o, false); } catch (e) { } } }));
 }
 function startOwn() {
   guest = false; mineOs.forEach(o => { o.item = null; paint(o); o.body.visible = false; });
