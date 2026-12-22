@@ -20,8 +20,8 @@ function scene(c,L,d,lit,t){const sd=i=>(d[Math.max(0,i-2)]+2*d[Math.max(0,i-1)]
   L.cots.forEach((ct,k)=>{if(lit[k]>=1)glow(c,ct.x,L.gy(ct.x)-d[colI(ct.x)],70,'#ffcf7a',.3)})}
 const demoD=sd=>{const o=[];for(let i=0;i<60;i++)o.push(Math.round(26+22*nz(i*.22+sd)+10*nz(i*.6+sd*2)));return o};
 
-ISLES.push({n:'The Isle of First Snow',c:'#bfe6ff',verb:'Pour',lede:'Where the first snowflake of the season lands. The village is waiting for weather, and the weather is in your hand.',keep:'Your village, sealed in a snow globe.',
-  acts:[{t:'First Flakes',h:'Press and drag across the sky to pour snow. Cover the whole isle.'},{t:'Chimney Wishes',h:'Wishes rise from the chimneys. Touch each one before it drifts away.'},{t:'The Blizzard',h:'The wind takes your snow. Pour upwind and bury the isle deep.'},{t:'Light the Windows',h:'Tap each cottage as it calls. Drag along the drifts to shape them.'}],
+ISLES.push({n:'The Isle of First Snow',c:'#bfe6ff',verb:'Pour',lede:'Where the first snowflake of the season lands. The village is waiting for weather, and the weather is in your hand.',keep:'Your village, sealed in a glass snow globe that keeps turning on the card.',
+  acts:[{t:'First Flakes',h:'Press and drag over the isle to pour snow. Bury the roofs to wake the windows.'},{t:'Chimney Wishes',h:'Wishes rise from the chimneys. Sweep your cloud through them.'},{t:'The Blizzard',h:'The wind strips the roofs. Pour upwind and keep every window lit.'},{t:'The Lamplighter',h:'The shore lamps call one by one. Hold your cloud on each until it lights.'}],
   pal:{sky:['#02040e','#0a1640','#1d3a7a'],sea:['#0c2048','#03060f'],hz:232,moon:[-290,-330,34],far:'#0a1230',shim:'#9fc8ff'},mu:{root:62,bpm:92},
   make(E){const L=land(E.seed),d=new Float32Array(N),lit=[0,0,0,0,0,0],fl=[],wi=[],full=new Uint8Array(N);let wind=0,wdir=1,windT=0,glass=0,order=[],cur=0,c0=0,c1=1,wishes=0,spT=0,pulse=0;
     const surf=i=>L.gy(colX(i))-d[i],cover=m=>{let s=0;for(let i=0;i<N;i++)s+=Math.min(d[i],m);return s/(N*m)},chim=k=>{const ct=L.cots[k],h=ct.h*(ct.tall?1.35:1);return[ct.x+ct.w*.2+4,L.gy(ct.x)-h-ct.w*.44]};
@@ -57,6 +57,7 @@ ISLES.push({n:'The Isle of First Snow',c:'#bfe6ff',verb:'Pour',lede:'Where the f
     c.translate(cx,cy+16);c.scale(R/470,R/470);scene(c,land(rec.seed),resamp(rec.d,N),rec.lit,t);E.snow(110,.35,.85,c,470,470,t);c.restore();
     gr=c.createRadialGradient(cx-90,cy-110,20,cx,cy,R);gr.addColorStop(0,'rgba(255,255,255,.13)');gr.addColorStop(.6,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(200,225,255,.22)');c.fillStyle=gr;c.beginPath();c.arc(cx,cy,R,0,TAU);c.fill();
     c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=3;c.beginPath();c.arc(cx,cy,R,0,TAU);c.stroke();c.lineCap='round';c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=9;c.beginPath();c.arc(cx,cy,R-22,-2.5,-1.75);c.stroke();c.lineWidth=4;c.beginPath();c.arc(cx,cy,R-18,.5,.95);c.stroke();
-    const gilt=meta.rank==='Gilded';gr=c.createLinearGradient(cx-230,0,cx+230,0);gr.addColorStop(0,gilt?'#5a4414':'#3a4254');gr.addColorStop(.5,gilt?'#f6e3a6':'#dfe8f5');gr.addColorStop(1,gilt?'#5a4414':'#3a4254');c.fillStyle=gr;c.beginPath();c.ellipse(cx,cy+R+6,214,44,0,0,TAU);c.fill();c.fillRect(cx-214,cy+R+6,428,36);c.beginPath();c.ellipse(cx,cy+R+42,214,44,0,0,TAU);c.fill();
+    const gilt=/Gilded|Starlit/.test(meta.rank);gr=c.createLinearGradient(cx-230,0,cx+230,0);gr.addColorStop(0,gilt?'#5a4414':'#3a4254');gr.addColorStop(.5,gilt?'#f6e3a6':'#dfe8f5');gr.addColorStop(1,gilt?'#5a4414':'#3a4254');c.fillStyle=gr;c.beginPath();c.ellipse(cx,cy+R+6,214,44,0,0,TAU);c.fill();c.fillRect(cx-214,cy+R+6,428,36);c.beginPath();c.ellipse(cx,cy+R+42,214,44,0,0,TAU);c.fill();
     c.fillStyle='rgba(20,14,4,.75)';c.beginPath();c.ellipse(cx,cy+R+4,176,26,0,0,TAU);c.fill();glow(c,cx,cy+R,260,'#bfe6ff',.16)}});
+gl3d(ISLES[ISLES.length-1],1);
 })();
