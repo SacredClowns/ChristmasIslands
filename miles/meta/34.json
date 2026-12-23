@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Midnight Sleigh · Chimney Row #034",
+  "description": "One of 111 animated Christmas Islands ornaments. Each pairs a unique guardian and setting with a shared reading of Twas the Night Before Christmas by Miles.",
+  "image": "https://christmasislands.co/miles/art/34.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=34",
+  "external_url": "https://christmasislands.co/miles/?id=34",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Rare"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "Chimney Row"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Midnight Sleigh"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Rose Gold"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Ice Diamond"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Snowfall"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Ribbon of Light"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 034"
+    }
+  ]
+}

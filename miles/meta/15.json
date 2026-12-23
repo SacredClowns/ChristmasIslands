@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Saint Nicholas · The Long Table #015",
+  "description": "One of 111 animated Christmas Islands ornaments. Each pairs a unique guardian and setting with a shared reading of Twas the Night Before Christmas by Miles.",
+  "image": "https://christmasislands.co/miles/art/15.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=15",
+  "external_url": "https://christmasislands.co/miles/?id=15",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Classic"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "The Long Table"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Saint Nicholas"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Sun Gold"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Ice Diamond"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Snowfall"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Firefly Waltz"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 015"
+    }
+  ]
+}
