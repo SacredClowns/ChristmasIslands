@@ -21,13 +21,24 @@ export const PROJECTS = [
   { slug: 'riggles',        name: 'Riggles',         by: 'Riggles', motif: 'squiggle',pal: ['#4ff0ff', '#ff6a3d'], contracts: [], names: ['riggles'] },
 ];
 
+// Partner contracts the user has confirmed (lowercase). Pieces from these always count, whatever their name;
+// the project frame they belong to is found by name. Add new addresses here as partners send them.
+export const PARTNER_CONTRACTS = [
+  '0xf3735222c5ce5720bf9eba23a8f647b521b698ce',
+  '0x8215824669c453136cabe59a079c32aca2f87cd5',
+  '0x93a3ecadfe057b695fe3a98bbd4fd3e4557ca55d',
+];
+
 const norm = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 // The partner project an NFT belongs to, or null if it isn't from a participating collection.
 export function partnerOf(item) {
   if (!item || item.kind !== 'nft') return null;
   const c = String(item.contract || '').toLowerCase(), n = norm(item.collection);
-  return PROJECTS.find(p => (p.contracts || []).includes(c)) ||
-    (n ? PROJECTS.find(p => (p.names || []).some(k => n === k || n === 'the' + k || n.startsWith(k))) : null) || null;
+  const byName = n ? PROJECTS.find(p => (p.names || []).some(k => n === k || n === 'the' + k || n.startsWith(k))) : null;
+  const byContract = PROJECTS.find(p => (p.contracts || []).includes(c));
+  if (byContract) return byContract;
+  if (PARTNER_CONTRACTS.includes(c)) return byName || { slug: 'partner', name: item.collection || 'Partner collection' };
+  return byName || null;
 }
 
 // Christmas Islands' own ornaments (they link back to the main site).
