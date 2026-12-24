@@ -327,7 +327,7 @@ const ferry = new THREE.Group(); scene.add(ferry);
   const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .85, .5).multiplyScalar(4) });
   for (let i = 0; i <= 10; i++) { const t = i / 10, b = new THREE.Mesh(new THREE.SphereGeometry(.04, 6, 4), lamp); b.position.set(-1.05 + t * 2.1, .35 + Math.sin(t * Math.PI) * .85, 0); ferry.add(b); }
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1.2), hull.material); mast.position.set(0, .95, 0); ferry.add(mast);
-  const fl = new THREE.PointLight(0xffc070, 6, 6, 2); fl.position.set(0, 1, 0); ferry.add(fl);
+  const fl = new THREE.PointLight(0xffc070, 2.2, 5, 2); fl.position.set(0, 1, 0); ferry.add(fl);
   ferry.scale.setScalar(1.2);
 }
 const ferryHit = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.2, 2), new THREE.MeshBasicMaterial({ visible: false })); ferryHit.position.y = .8; ferry.add(ferryHit);
@@ -636,11 +636,28 @@ const STORY = [
   { text: 'All year its branches wait for frames to fill, with the worlds that artists and collectors bring it.', to: V(8.5, 1.5, 11), at: V(0, 3.2, 0), d: 6 },
   { text: 'It only wakes one way.', to: V(2.6, H + 3.4, 8), at: V(0, H + .7, 0), d: 5.5 },
 ];
+// Arriving from the Christmas Islands home page on the Midnight Ferry (?arrive=ferry)
+const ARRIVE = params.get('arrive') === 'ferry';
+const DOCK = V(-4.2, -.1, 24.6), ARRIVE_LEN = 30;
+let arriveT = 0, ferryA0 = null, chase = ARRIVE;
+const chaseCam = () => { camera.position.copy(ferry.position).add(V(2.2 + Math.sin(clock * .15) * .4, 3.4 + Math.sin(clock * .2) * .12, 12.5)); controls.target.copy(ferry.position).add(V(-.4, 2.2, -22)); camera.lookAt(controls.target); };
+if (ARRIVE) {
+  document.body.classList.add('arrive');
+  $('#titleCard .kick').textContent = 'The Midnight Ferry · now arriving';
+  $('#titleCard h1').textContent = "Jessica's Island";
+  $('#titleCard p').innerHTML = 'Home of <b>The KiSS Tree</b>: a giant white tree under the northern lights, strung in neon and silver, with a frame for every partner project. Wake it with a kiss, gather your own NFTs in its ring of light, make a wish and record your tree.';
+  $('#begin').textContent = 'Come ashore ✦';
+}
+if (ARRIVE) STORY[0].text = 'The Midnight Ferry sails north, past the last lighthouse, to where the northern lights come down to touch the sea.';
 let storyRun = 0;
 function caption(t, cls = '') { const c = $('#caption'); c.classList.remove('on'); setTimeout(() => { c.textContent = t; c.className = cls; if (t) c.classList.add('on'); }, 450); }
 async function playStory() {
   phase = 'story'; const run = ++storyRun; document.body.classList.add('story');
   score.resume(); score.startMusic();
+  if (ARRIVE) {
+    chase = true; caption('All aboard the Midnight Ferry. Next stop: Jessica\'s Island.');
+    await wait(5200); chase = false; if (run !== storyRun) return;
+  }
   for (let i = 0; i < STORY.length; i++) {
     const b = STORY[i]; if (run !== storyRun) return;
     caption(b.text); if (i === 3) score.bell(84, .4, .3);
@@ -650,7 +667,7 @@ async function playStory() {
   readyToLight();
 }
 function readyToLight() {
-  storyRun++; phase = 'ready'; document.body.classList.remove('story'); document.body.classList.add('ready-kiss');
+  storyRun++; chase = false; phase = 'ready'; document.body.classList.remove('story'); document.body.classList.add('ready-kiss');
   caption('It only wakes one way.', 'big');
   if (fly) { fly = null; }
   const b = STORY[3]; camera.position.copy(b.to); controls.target.copy(b.at); camera.lookAt(b.at);
@@ -662,7 +679,7 @@ $('#kiss').addEventListener('click', () => lightUp(false));
 
 function lightUp(fast) {
   if (phase === 'lighting' || phase === 'explore') return;
-  phase = 'lighting'; lt = fast ? 9 : 0; storyRun++;
+  phase = 'lighting'; lt = fast ? 9 : 0; storyRun++; chase = false;
   score.resume(); score.startMusic(); score.layer('bells', 1);
   document.body.classList.remove('ready-kiss', 'story'); $('#titleCard').classList.add('gone'); caption('');
   if (fast) { camera.position.copy(overCam(Math.PI / 2 + .3)); controls.target.copy(OVER_T); flickerAt = clock - 3; }
@@ -1066,7 +1083,8 @@ function frame(now) {
   const raw = (now - last) / 1000; last = now; let dt = phase === "rec" ? Math.min(.25, raw) : Math.min(.05, raw) * TS(); clock += dt;
   for (const m of [skyMat, snowMat, glintMat, flyMat, hookMat, waterGlow.material]) m.uniforms.uTime.value = clock; grade.uniforms.uTime.value = clock;
   if (phase === 'lighting') stepLighting(dt);
-  if (phase === 'title') { camera.position.copy(STORY0.from).add(V(Math.sin(clock * .15) * 1.5, Math.sin(clock * .2) * .3, 0)); camera.lookAt(STORY0.at); }
+  if (ARRIVE && chase && (phase === 'title' || phase === 'story')) chaseCam();
+  else if (phase === 'title') { camera.position.copy(STORY0.from).add(V(Math.sin(clock * .15) * 1.5, Math.sin(clock * .2) * .3, 0)); camera.lookAt(STORY0.at); }
   if (phase === 'rec') stepRec(dt); else stepFly(dt);
   const lit = phase === 'explore' || phase === 'wish' || phase === 'rec';
   if (lit) {
@@ -1102,7 +1120,16 @@ function frame(now) {
     o.artMat.color.setScalar(.27 + o.glow * (.06 + .03 * Math.sin(clock * 3)));
     if (o.hook) o.hook.visible = !o.item && lit;
   }
-  const fa = clock * .022 + 2.2, fr = 25; ferry.position.set(Math.cos(fa) * fr, -.1 + Math.sin(clock * 1.3) * .04, Math.sin(fa) * fr); ferry.rotation.y = -fa; ferry.rotation.z = Math.sin(clock * 1.1) * .03;
+  const sailing = ARRIVE && (phase === 'title' || phase === 'story' || phase === 'ready' || phase === 'lighting');
+  if (sailing) {
+    arriveT += dt; const k = Math.min(1, arriveT / ARRIVE_LEN), e = 1 - Math.pow(1 - k, 2.2);
+    ferry.position.set(DOCK.x + 1.2 * (1 - e) * Math.sin(arriveT * .2), -.1 + Math.sin(clock * 1.3) * .05, DOCK.z + 85 * (1 - e));
+    ferry.rotation.y = Math.PI / 2 + Math.sin(arriveT * .2) * .05; ferry.rotation.z = Math.sin(clock * 1.1) * .035;
+  } else {
+    const fr = 25;
+    if (ferryA0 === null) ferryA0 = ARRIVE ? Math.atan2(DOCK.z, DOCK.x) - clock * .022 : 2.2;
+    const fa = clock * .022 + ferryA0; ferry.position.set(Math.cos(fa) * fr, -.1 + Math.sin(clock * 1.3) * .04, Math.sin(fa) * fr); ferry.rotation.y = -fa; ferry.rotation.z = Math.sin(clock * 1.1) * .03;
+  }
   ringGroup.visible = lit && (filled().length > 0 || document.querySelector('#drawer').classList.contains('on'));
   if (!selected && phase !== 'rec' && !(fly)) ringGroup.rotation.y += dt * .05;
   stepBurst(dt);
@@ -1121,5 +1148,5 @@ fontsReady.then(async () => {
   restore().then(() => { if (phase === 'explore') { buildRail(); applyProgress(false); } });
   if (params.get('o') || params.get('d') || params.get('skip')) lightUp(true);
 });
-$('#count').textContent = PROJECTS.length;
+{ const c = $('#count'); if (c) c.textContent = PROJECTS.length; }
 window.__tree = { bloom, renderer, scene, skyMat, lightUp, readyToLight, select: i => select(ornaments[i]), ornaments, mineOs, hang, deselect, postcard, record, wish, get phase() { return phase; }, camera, controls, assets, renderGrid, renderChips, showStep, lookup };

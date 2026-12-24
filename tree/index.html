@@ -40,6 +40,7 @@ body.ready #titleCard{opacity:1}
 #titleCard.gone{opacity:0!important;visibility:hidden}
 .kick{font-size:13px;letter-spacing:.32em;text-transform:uppercase;color:var(--pink2);margin-bottom:6px}
 #titleCard h1{font-size:clamp(72px,18vw,150px);line-height:.95;margin-bottom:12px}
+body.arrive #titleCard h1{font-size:clamp(54px,13.5vw,132px)}
 #titleCard p{max-width:31em;font-size:16px;line-height:1.5;color:rgba(255,255,255,.86);margin-bottom:22px}
 .cta{position:relative;padding:16px 36px;border-radius:999px;font-weight:700;font-size:18px;letter-spacing:.03em;background:linear-gradient(100deg,#ff3cac,#b05bff 50%,#2ee6ff);box-shadow:0 0 0 2px rgba(255,255,255,.65) inset,0 0 26px rgba(255,60,172,.75),0 0 60px rgba(46,230,255,.35);animation:breathe 2.6s ease-in-out infinite}
 @keyframes breathe{50%{box-shadow:0 0 0 2px rgba(255,255,255,.8) inset,0 0 40px rgba(255,60,172,.95),0 0 90px rgba(46,230,255,.5)}}
@@ -162,7 +163,7 @@ body.recording #gl{opacity:0}
 <div id="recDot"><i></i>Recording your tree</div>
 
 <section id="titleCard">
-  <div class="kick">Christmas Islands presents</div>
+  <div class="kick">Christmas Islands presents · Jessica's Island</div>
   <h1 class="neon">The KiSS Tree</h1>
   <p>A giant white tree under the northern lights, strung in neon and silver. Every frame on it holds one of <b id="count">13</b> projects. Wake it up, gather up to 24 of your own ornaments in a ring of light around it, make a wish, and record your tree.</p>
   <button id="begin" class="cta">Begin ✦</button>
@@ -222,6 +223,6 @@ body.recording #gl{opacity:0}
 
 <div id="toast"></div>
 <div id="nogl" hidden><div><h2 class="neon" style="font-size:56px">The KiSS Tree</h2><p>This experience needs WebGL. Try a recent version of Chrome or Safari.</p><p style="margin-top:12px"><a href="../" style="color:var(--gold)">Visit Christmas Islands →</a></p></div></div>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
