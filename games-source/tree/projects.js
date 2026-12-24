@@ -6,28 +6,41 @@
 // `contracts` (lowercase 0x addresses, the reliable way) or, until those are filled in, when its on-chain
 // collection name matches one of `names` (letters/digits only, case ignored).
 export const PROJECTS = [
-  { slug: 'cats-on-drugs',  name: 'Cats on Drugs',   by: 'Scratch', motif: 'cat',     pal: ['#ff4fb8', '#7a3cff'], contracts: [], names: ['catsondrugs'] },
-  { slug: 'animal-pharm',   name: 'Animal Pharm',    by: 'Scratch', motif: 'pill',    pal: ['#38f2c8', '#ff5fa2'], contracts: [], names: ['animalpharm'] },
-  { slug: 'cash-grabs',     name: 'Cash Grabs',      by: 'Cashpig', motif: 'coin',    pal: ['#9dff6a', '#18c7ff'], contracts: [], names: ['cashgrabs', 'cashgrab'] },
-  { slug: 'sknots',         name: 'Sknots',          by: 'Cashpig', motif: 'knot',    pal: ['#ffb13d', '#ff3d9a'], contracts: [], names: ['sknots', 'sknot'] },
-  { slug: 'chain-society',  name: 'Chain Society',   by: 'BRC',     motif: 'chain',   pal: ['#5ad1ff', '#8b5bff'], contracts: [], names: ['chainsociety'] },
-  { slug: 'hood-survivors', name: 'Hood Survivors',  by: 'BRC',     motif: 'hood',    pal: ['#b85bff', '#ff4f7b'], contracts: [], names: ['hoodsurvivors', 'hoodsurvivor'] },
-  { slug: '1kiss',          name: '1KiSS',           by: 'Jessica', motif: 'lips',    pal: ['#ff3cac', '#ff9ad5'], contracts: [], names: ['1kiss', 'onekiss'] },
-  { slug: '1plushkiss',     name: '1PLUSHKiSS',      by: 'Jessica', motif: 'plush',   pal: ['#ff9ad5', '#a78bff'], contracts: [], names: ['1plushkiss', 'oneplushkiss'] },
-  { slug: 'love-bugs',      name: 'Love Bugs',       by: 'Brooke',  motif: 'bug',     pal: ['#ff4f8b', '#ffd23d'], contracts: [], names: ['lovebugs', 'lovebug'] },
-  { slug: 'experiments',    name: 'Experiments',     by: 'Brooke',  motif: 'flask',   pal: ['#3dffb4', '#6a5bff'], contracts: [], names: ['experiments'] },
-  { slug: 'robin-rabbits',  name: 'Robin Rabbits',   by: 'Brooke',  motif: 'rabbit',  pal: ['#c5ff3d', '#ff5fd2'], contracts: [], names: ['robinrabbits', 'robinrabbit'] },
-  { slug: 'hooja',          name: 'Hooja',           by: 'Hooja',   motif: 'star',    pal: ['#ffe14f', '#ff4fb8'], contracts: [], names: ['hooja'] },
+  { slug: 'cats-on-drugs',  name: 'Cats on Drugs',   by: 'Scratch', motif: 'cat',     pal: ['#ff4fb8', '#7a3cff'], contracts: ['0xc3652a719ed2b5e2543693a9d7869b93231ba24d'], names: ['catsondrugs'] },
+  { slug: 'animal-pharm',   name: 'Animal Pharm',    by: 'Scratch', motif: 'pill',    pal: ['#38f2c8', '#ff5fa2'], contracts: ['0xb48bfd1d680f1574ce08b1c7733e44b93481578f'], names: ['animalpharm'] },
+  { slug: 'cash-grabs',     name: 'Cash Grabs',      by: 'Cashpig', motif: 'coin',    pal: ['#9dff6a', '#18c7ff'], contracts: ['0x66de4a428a3b890abee81968bcfdb385fe80d22d', '0x0861a55142f76834a8aefcde93703be783f583c0'], names: ['cashgrabs', 'cashgrab'] },
+  { slug: 'sknots',         name: 'Sknots',          by: 'Cashpig', motif: 'knot',    pal: ['#ffb13d', '#ff3d9a'], contracts: ['0x496f1e53ef6c1af48341b9d0a03249108cf26543'], names: ['sknots', 'sknot'] },
+  { slug: 'chain-society',  name: 'Chain Society',   by: 'BRC',     motif: 'chain',   pal: ['#5ad1ff', '#8b5bff'], contracts: ['0x42411286529e1da56c7c8c7535737961b2e06955'], names: ['chainsociety'] },
+  { slug: 'hood-survivors', name: 'Hood Survivors',  by: 'BRC',     motif: 'hood',    pal: ['#b85bff', '#ff4f7b'], contracts: ['0x2d77097530512dd9d3dbc6e80c36d5c9ce26effb'], names: ['hoodsurvivors', 'hoodsurvivor'] },
+  { slug: '1kiss',          name: '1KiSS',           by: 'Jessica', motif: 'lips',    pal: ['#ff3cac', '#ff9ad5'], contracts: ['0x5302e76d96274433f6df5ec44302120c9f862452'], names: ['1kiss', 'onekiss'] },
+  { slug: '1plushkiss',     name: '1PLUSHKiSS',      by: 'Jessica', motif: 'plush',   pal: ['#ff9ad5', '#a78bff'], contracts: ['0x310b033ca8ac980d416342c8706ca48bb484789e'], names: ['1plushkiss', 'oneplushkiss'] },
+  { slug: 'love-bugs',      name: 'Love Bugs',       by: 'Brooke',  motif: 'bug',     pal: ['#ff4f8b', '#ffd23d'], contracts: ['0xfd20d91555977170accf541fb2ba95e16629c5e3'], names: ['lovebugs', 'lovebug'] },
+  { slug: 'experiments',    name: 'Experiments',     by: 'Brooke',  motif: 'flask',   pal: ['#3dffb4', '#6a5bff'], contracts: ['0xfd00bb04e370dda273c7a3da7f9d465565a4383c'], names: ['experiments'] },
+  { slug: 'robin-rabbits',  name: 'Robin Rabbits',   by: 'Brooke',  motif: 'rabbit',  pal: ['#c5ff3d', '#ff5fd2'], contracts: ['0xb87522e093858d992b7555077ff3541597deb34e'], names: ['robinrabbits', 'robinrabbit'] },
+  { slug: 'hooja',          name: 'Hooja',           by: 'Hooja',   motif: 'star',    pal: ['#ffe14f', '#ff4fb8'], contracts: ['0xbb97f3f1547382bdfa97a26767f67ffe81b9336c'], names: ['hooja'] },
   { slug: 'riggles',        name: 'Riggles',         by: 'Riggles', motif: 'squiggle',pal: ['#4ff0ff', '#ff6a3d'], contracts: [], names: ['riggles'] },
 ];
+
+// TO ADD A PARTNER COLLECTION: paste its Robinhood Chain contract address (lowercase) on a new line below.
+// Pieces from these contracts can join a player's ring of light. (Projects above also list their own contracts.)
+export const PARTNER_CONTRACTS = [
+  '0x8215824669c453136cabe59a079c32aca2f87cd5', // Pixel Hood Minis
+  '0x93a3ecadfe057b695fe3a98bbd4fd3e4557ca55d', // VAMPS
+];
+
+export const partnerContracts = () => [...new Set([...PARTNER_CONTRACTS, ...PROJECTS.flatMap(p => p.contracts || [])])];
 
 const norm = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 // The partner project an NFT belongs to, or null if it isn't from a participating collection.
 export function partnerOf(item) {
   if (!item || item.kind !== 'nft') return null;
   const c = String(item.contract || '').toLowerCase(), n = norm(item.collection);
-  return PROJECTS.find(p => (p.contracts || []).includes(c)) ||
-    (n ? PROJECTS.find(p => (p.names || []).some(k => n === k || n === 'the' + k || n.startsWith(k))) : null) || null;
+  // Name matching only for a project whose contract isn't known yet (e.g. Riggles); everything else must match its contract.
+  const byName = n ? PROJECTS.find(p => !(p.contracts || []).length && (p.names || []).some(k => n === k || n === 'the' + k || n.startsWith(k))) : null;
+  const byContract = PROJECTS.find(p => (p.contracts || []).includes(c));
+  if (byContract) return byContract;
+  if (PARTNER_CONTRACTS.includes(c)) return { slug: 'partner', name: item.collection || 'Partner collection' };
+  return byName || null;
 }
 
 // Christmas Islands' own ornaments (they link back to the main site).

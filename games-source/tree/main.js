@@ -8,10 +8,10 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { PROJECTS, HOUSE, partnerOf } from './projects.js';
+import { PROJECTS, HOUSE, partnerOf, partnerContracts } from './projects.js';
 import { drawProject, drawEmptySlot, drawNft, AW, AH } from './art.js';
 import { Score } from './audio.js';
-import { CHAINS, chainById, connectWallet, allNfts, tokenInstance, loadImage, proxied } from './wallet.js';
+import { CHAINS, chainById, connectWallet, chainNfts, rhPartnerNfts, rhTokenInstance, tokenInstance, loadImage, proxied } from './wallet.js';
 
 const $ = s => document.querySelector(s);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -814,15 +814,21 @@ $('#dAddr').addEventListener('keydown', e => { if (e.key === 'Enter') lookup($('
 async function lookup(a) {
   if (!/^0x[0-9a-fA-F]{40}$/.test(a)) return msg('That doesn\'t look like a wallet address (0x… with 40 characters).');
   assets = []; picks.clear(); lookups = {}; chainFilter = 'all';
-  showStep('pick'); renderGrid(); msg('Looking through your wallet on every chain…');
-  for (const c of CHAINS) lookups[c.id] = 'loading';
-  renderChips();
-  await allNfts(a, (c, items, err) => {
-    lookups[c.id] = err ? 'error' : items.length;
-    if (items) { const ok = items.map(x => ({ x, p: partnerOf(x) })).filter(o => o.p); lookups[c.id] = err ? 'error' : ok.length; assets.push(...ok.map(({ x, p }) => ({ ...x, project: p.slug, key: `${x.chain}:${x.contract}:${x.id}` }))); }
-    renderChips(); renderGrid();
-  });
-  const n = assets.filter(x => x.kind === 'nft').length;
+  showStep('pick'); renderGrid(); msg('Looking through your wallet on Robinhood Chain…');
+  const seen = new Set();
+  const add = items => {
+    for (const x of items || []) {
+      const p = partnerOf(x), key = `${x.chain}:${x.contract}:${x.id}`;
+      if (!p || seen.has(key)) continue; seen.add(key); assets.push({ ...x, collection: x.collection || p.name, project: p.slug, key });
+    }
+    renderGrid();
+  };
+  // Read straight from the chain (always works), and from the explorer when it answers; whichever is first fills the grid.
+  await Promise.all([
+    rhPartnerNfts(a, partnerContracts()).then(add, () => {}),
+    chainNfts(CHAINS[0], a, 4).then(add, () => {}),
+  ]);
+  const n = assets.length;
   msg(n ? `Found ${n} piece${n === 1 ? '' : 's'} from the KiSS Tree collections. Pick up to ${MAX_MINE} for your ring of light.` : `None of the KiSS Tree collections turned up in this wallet. Pieces from ${PROJECTS.map(p => p.name).join(', ')} can join your ring of light.`);
 }
 function renderChips() {
@@ -836,7 +842,7 @@ function renderChips() {
 }
 function renderGrid() {
   const g = $('#dGrid'); const list = assets.filter(x => chainFilter === 'all' || x.chain === chainFilter);
-  g.innerHTML = list.map((x, i) => `<button class="nft ${picks.has(x.key) ? 'sel' : ''}" data-k="${esc(x.key)}"><img loading="lazy" alt="" referrerpolicy="no-referrer" src="${esc(x.img)}"><span>${esc(x.name)}</span>${x.chain ? `<em>${esc(chainById(x.chain).name)}</em>` : ''}</button>`).join('');
+  g.innerHTML = list.map((x, i) => `<button class="nft ${picks.has(x.key) ? 'sel' : ''}" data-k="${esc(x.key)}"><img loading="lazy" alt="" referrerpolicy="no-referrer" src="${esc(x.img)}"><span>${esc(x.name)}</span>${x.collection ? `<em>${esc(x.collection)}</em>` : ''}</button>`).join('');
   g.querySelectorAll('img').forEach(im => im.onerror = function () { const src = this.getAttribute('src'); if (!src.startsWith('https://images.weserv.nl') && !src.startsWith('data:')) this.src = proxied(src, 240); else this.onerror = null; });
   g.querySelectorAll('.nft').forEach(b => b.onclick = () => {
     const k = b.dataset.k, room = freeSlots().length;
@@ -901,7 +907,7 @@ async function restore() {
     guest = true;
     const parts = d.split('~').slice(0, MAX_MINE).map(s => s.split('.')).filter(p => p.length === 4 && /^[0-9a-f]{40}$/i.test(p[1]));
     await Promise.all(parts.map(async ([chain, c, id, k]) => {
-      try { const it = await tokenInstance(chain, '0x' + c, id); if (!partnerOf(it)) return; const o = mineOs[+k] && !mineOs[+k].item ? mineOs[+k] : freeSlots()[0]; if (o) await hang({ ...it, key: chain + c + id }, o, false); } catch (e) { }
+      try { const it = chain === 'rh' ? await rhTokenInstance('0x' + c, id) : await tokenInstance(chain, '0x' + c, id); if (!partnerOf(it)) return; const o = mineOs[+k] && !mineOs[+k].item ? mineOs[+k] : freeSlots()[0]; if (o) await hang({ ...it, key: chain + c + id }, o, false); } catch (e) { }
     }));
     return;
   }
