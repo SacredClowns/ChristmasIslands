@@ -46,7 +46,7 @@ h1{font-size:clamp(38px,4.6vw,72px);margin:8px 0;text-shadow:0 3px 18px #020410}
 <button id="play">▶ &nbsp; Watch Miles’s film</button> <button id="motion">Pause motion</button>
 <nav><button id="prev" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button><a id="art">Full art</a><a id="json">Metadata</a></nav></section></main>
 <section id="browse"><small>The Midnight Ornaments</small><div class="bar"><h2>All 111 pieces</h2><select aria-label="Filter rarity" id="filter"><option>All rarities</option></select><a href="rarity.csv">Trait counts ↓</a></div><div id="tiers"></div><div id="grid"></div></section>
-<dialog><div class="bar"><span>’Twas the Night Before Christmas · Read by Miles</span><button id="close">Close ×</button></div><video controls playsinline preload="none" src="film.mp4"></video></dialog>
+<dialog><div class="bar"><span>’Twas the Night Before Christmas · Read by Miles</span><button id="close">Close ×</button></div><video controls playsinline preload="none" src="film.mp4?v=31"></video></dialog>
 <script src="catalog.js"></script><script>
 const $=s=>document.querySelector(s),stage=$('#stage'),ctx=$('canvas').getContext('2d'),video=$('video')
 let item,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,t=0,last=0
@@ -118,3 +118,4 @@ for(let r of ['Classic','Rare','Epic','Legendary','Mythic'])$('#filter').add(new
 function grid(){let f=$('#filter');$('#grid').innerHTML=pieces.filter(p=>!f.selectedIndex||p.traits.Rarity===f.value).map(p=>'<a href="?id='+p.n+'"><img loading="lazy" alt="'+p.title+'" src="thumb/'+p.n+'.jpg"><small>#'+String(p.n).padStart(3,'0')+' · '+p.traits.Rarity+'</small><span>'+p.traits.Guardian+'</span></a>').join('')}
 $('#filter').onchange=()=>{grid();document.querySelectorAll('#tiers button').forEach(x=>x.classList.remove('active'))};grid()
 </script></html>
+
