@@ -31,6 +31,12 @@ const canvas = $('#gl');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
 catch (e) { $('#nogl').hidden = false; throw e; }
+// If the GPU drops the context (low memory), reload once instead of leaving a blank white page.
+canvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  if (!sessionStorage.getItem('kiss-ctx')) { sessionStorage.setItem('kiss-ctx', '1'); setTimeout(() => location.reload(), 600); }
+});
+setTimeout(() => sessionStorage.removeItem('kiss-ctx'), 20000);
 const DPR = Math.min(window.devicePixelRatio || 1, 1.75);
 renderer.setPixelRatio(DPR);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.9;
@@ -909,24 +915,36 @@ function saveMine() {
   try { localStorage.setItem(KEY, JSON.stringify({ items })); } catch (e) { try { localStorage.setItem(KEY, JSON.stringify({ items: items.filter(i => i.kind === 'nft') })); } catch (e2) { } }
 }
 function treeCode() {
-  return mineOs.filter(o => o.item && o.item.kind === 'nft').map(o => `${o.item.chain}.${o.item.contract.replace(/^0x/, '')}.${o.item.id}.${o.p.k}`).join('~');
+  return mineOs.filter(o => o.item && o.item.kind === 'nft' && o.item.chain === 'rh').map(o => `${o.item.contract.replace(/^0x/, '').slice(0, 8).toLowerCase()}.${o.item.id}`).join('_');
 }
-function treeLink() { const c = treeCode(); return location.origin + location.pathname + (c ? '?d=' + c : ''); }
+function treeLink() { const c = treeCode(); return location.origin + location.pathname + (c ? '?t=' + c : ''); }
 function shareTree() { share(`I decorated the KiSS Tree 💋🎄 come hang yours`, treeLink()); }
 let guest = false;
+async function pool(list, n, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (i < list.length) await fn(list[i++]); })); }
 async function restore() {
+  const t = params.get('t');
+  if (t) {
+    guest = true;
+    const all = partnerContracts();
+    const parts = t.split('_').slice(0, MAX_MINE).map(s => s.split('.')).filter(p => p.length === 2 && /^[0-9a-f]{8}$/i.test(p[0]) && /^\d+$/.test(p[1]));
+    await pool(parts, 4, async ([pre, id]) => {
+      const c = all.find(a => a.toLowerCase().startsWith('0x' + pre.toLowerCase())); if (!c) return;
+      try { const it = await rhTokenInstance(c, id); if (!partnerOf(it)) return; const o = nearestFree(it); if (o) await hang({ ...it, key: 'rh' + c + id }, o, false); } catch (e) { }
+    });
+    return;
+  }
   const d = params.get('d');
   if (d) {
     guest = true;
     const parts = d.split('~').slice(0, MAX_MINE).map(s => s.split('.')).filter(p => p.length === 4 && /^[0-9a-f]{40}$/i.test(p[1]));
-    await Promise.all(parts.map(async ([chain, c, id, k]) => {
+    await pool(parts, 4, async ([chain, c, id, k]) => {
       try { const it = chain === 'rh' ? await rhTokenInstance('0x' + c, id) : await tokenInstance(chain, '0x' + c, id); if (!partnerOf(it)) return; const o = nearestFree(it); if (o) await hang({ ...it, key: chain + c + id }, o, false); } catch (e) { }
-    }));
+    });
     return;
   }
   let data = null; try { data = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { }
   if (!data) { try { const m = JSON.parse(localStorage.getItem('kiss-tree-mine') || 'null'); if (m && m.img) data = { items: [{ ...m, chain: m.contract ? 'rh' : '', k: 0 }] }; } catch (e) { } }
-  if (data && data.items) await Promise.all(data.items.filter(it => partnerOf(it)).map(async it => { const o = nearestFree(it); if (o) { try { await hang(it, o, false); } catch (e) { } } }));
+  if (data && data.items) await pool(data.items.filter(it => partnerOf(it)), 4, async it => { const o = nearestFree(it); if (o) { try { await hang(it, o, false); } catch (e) { } } });
 }
 function startOwn() {
   guest = false; mineOs.forEach(o => { o.item = null; paint(o); o.body.visible = false; });
@@ -1045,6 +1063,7 @@ $('#vidClose').addEventListener('click', closeVid);
 $('#vidAgain').addEventListener('click', () => { closeVid(); record(); });
 $('#vidPhoto').addEventListener('click', () => { closeVid(); postcard(); });
 $('#recBtn').addEventListener('click', record);
+$('#photoBtn').addEventListener('click', postcard);
 
 // ---------------- postcard (still) ----------------
 async function postcard() {
@@ -1060,10 +1079,10 @@ async function postcard() {
   g = x.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, 'rgba(12,5,34,.7)'); g.addColorStop(1, 'rgba(12,5,34,0)'); x.fillStyle = g; x.fillRect(0, 0, W2, 260);
   x.textAlign = 'center'; x.fillStyle = '#fff'; x.shadowColor = '#ff3cac'; x.shadowBlur = 30; x.font = '120px Neonderthaw, cursive'; x.fillText('The KiSS Tree', W2 / 2, 150);
   x.shadowBlur = 0; x.font = '600 32px Fredoka, sans-serif'; x.fillStyle = 'rgba(255,255,255,.85)';
-  const n = filled().length; x.fillText(n ? `I hung ${n} ornament${n === 1 ? '' : 's'} on it` : 'a neon white Christmas under the northern lights', W2 / 2, H2 - 110);
+  const n = filled().length; x.fillText(n ? (guest ? `${n} ornament${n === 1 ? '' : 's'} hung on it` : `I hung ${n} ornament${n === 1 ? '' : 's'} on it`) : 'a neon white Christmas under the northern lights', W2 / 2, H2 - 110);
   x.fillStyle = '#f3dc9a'; x.font = '700 32px Fredoka, sans-serif'; x.fillText('christmasislands.co/tree', W2 / 2, H2 - 56);
-  const url = c.toDataURL('image/png'); resize();
-  const blob = await (await fetch(url)).blob(); const file = new File([blob], 'kiss-tree.png', { type: 'image/png' });
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')); resize();
+  const url = URL.createObjectURL(blob); const file = new File([blob], 'kiss-tree.png', { type: 'image/png' });
   const v = $('#vid'); v.removeAttribute('src'); $('#vidBox').classList.add('on', 'photo'); $('#vidImg').src = url; $('#vidDl').href = url; $('#vidDl').download = 'kiss-tree.png';
   $('#vidShare').onclick = async () => { const ok = await share('I decorated the KiSS Tree 💋🎄 come hang yours', treeLink(), file); if (!ok) $('#vidDl').click(); };
   $('#vidX').onclick = shareTree; $('#vidCopy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(treeLink()).then(() => toast('Link copied'));
@@ -1141,7 +1160,7 @@ fontsReady.then(async () => {
   document.body.classList.add('ready');
   requestAnimationFrame(t => { last = t; frame(t); });
   restore().then(() => { if (phase === 'explore') { buildRail(); applyProgress(false); } });
-  if (params.get('o') || params.get('d') || params.get('skip')) lightUp(true);
+  if (params.get('o') || params.get('d') || params.get('t') || params.get('skip')) lightUp(true);
 });
 { const c = $('#count'); if (c) c.textContent = PROJECTS.length; }
 window.__tree = { bloom, renderer, scene, skyMat, lightUp, readyToLight, select: i => select(ornaments[i]), ornaments, mineOs, hang, deselect, postcard, record, wish, get phase() { return phase; }, camera, controls, assets, renderGrid, renderChips, showStep, lookup };
