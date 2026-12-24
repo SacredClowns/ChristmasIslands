@@ -10,6 +10,11 @@
 <meta property="og:image" content="https://christmasislands.co/tree/og.jpg">
 <meta property="og:url" content="https://christmasislands.co/tree/">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The KiSS Tree 💋🎄">
+<meta name="twitter:description" content="A neon white Christmas under the northern lights. Hang your NFTs on it, make a wish, record your tree.">
+<meta name="twitter:image" content="https://christmasislands.co/tree/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="theme-color" content="#0c0522">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,6 +39,8 @@ body.story .bars::before,body.story .bars::after,body.cine .bars::before,body.ci
 #recBtn{display:none;align-items:center;gap:8px;height:40px;padding:0 14px 0 10px;border-radius:999px;font-weight:600;font-size:14px}
 #recBtn i{width:14px;height:14px;border-radius:50%;background:#ff2e5b;box-shadow:0 0 10px #ff2e5b}
 body.lit #recBtn{display:flex}
+#photoBtn{display:none;align-items:center;height:40px;padding:0 14px;border-radius:999px;font-weight:600;font-size:14px}
+body.lit #photoBtn{display:flex}
 body.recording #top,body.recording .ui,body.cine .ui{opacity:0!important;visibility:hidden!important}
 #titleCard{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 22px calc(60px + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(180deg,rgba(12,5,34,0) 30%,rgba(12,5,34,.8));transition:opacity 1.4s,visibility 1.4s;opacity:0}
 body.ready #titleCard{opacity:1}
@@ -157,6 +164,7 @@ body.recording #gl{opacity:0}
 
 <div id="top">
   <a class="brand glassy" href="../" title="Christmas Islands"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 5.6L20 8l-4.5 3.8L17 18l-5-3.2L7 18l1.5-6.2L4 8l5.8-.4z"/></svg>Christmas Islands</a>
+  <button id="photoBtn" class="glassy" aria-label="Save a picture of this tree">⤓ Photo</button>
   <button id="recBtn" class="glassy" aria-label="Record a video of your tree"><i></i>Record</button>
   <button id="mute" class="round glassy" aria-label="Sound on or off" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mx" d="M17 9l5 6M22 9l-5 6"/></svg></button>
 </div>
@@ -217,12 +225,12 @@ body.recording #gl{opacity:0}
 <section id="vidBox" aria-label="Your video">
   <h3 class="neon">Your KiSS Tree</h3>
   <video id="vid" playsinline loop controls muted></video><img id="vidImg" alt="Your KiSS Tree">
-  <div class="btns"><button class="b hot" id="vidShare">Share</button><button class="b" id="vidX">Post on X</button><a class="b" id="vidDl" download>Save</a></div>
+  <div class="btns"><button class="b hot" id="vidShare">Share</button><button class="b" id="vidX">Post on X</button><a class="b" id="vidDl" download>Download</a></div>
   <div class="btns"><button class="b" id="vidCopy">Copy tree link</button><button class="b" id="vidAgain">Record again</button><button class="b" id="vidPhoto">Photo</button><button class="b" id="vidClose">Back to the tree</button></div>
 </section>
 
 <div id="toast"></div>
 <div id="nogl" hidden><div><h2 class="neon" style="font-size:56px">The KiSS Tree</h2><p>This experience needs WebGL. Try a recent version of Chrome or Safari.</p><p style="margin-top:12px"><a href="../" style="color:var(--gold)">Visit Christmas Islands →</a></p></div></div>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

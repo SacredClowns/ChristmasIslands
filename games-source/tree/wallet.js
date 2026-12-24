@@ -142,7 +142,16 @@ export async function rhTokenInstance(contract, id) {
 export function proxied(u, w = 640) { return `https://images.weserv.nl/?url=${encodeURIComponent(u.replace(/^https?:\/\//, ''))}&w=${w}&h=${Math.round(w * 1.25)}&fit=inside&output=png`; }
 export function loadImage(src) {
   const one = u => new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.onload = () => res(im); im.onerror = rej; im.src = u; });
-  if (src.startsWith('data:') || src.startsWith('blob:')) return one(src);
+  if (src.startsWith('data:') || src.startsWith('blob:')) return one(src).then(shrink);
   if (src.startsWith('data:image/svg')) return one(src);
-  return one(src).catch(() => one(proxied(src)));
+  return one(src).catch(() => one(proxied(src))).then(shrink);
+}
+// Big NFT art (often 2–4k px) is drawn once into a small canvas so two dozen ornaments
+// don't exhaust GPU memory and drop the WebGL context.
+function shrink(im) {
+  const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, k = Math.min(1, 720 / Math.max(w, h));
+  if (!w || !h) return im;
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
+  return c;
 }
