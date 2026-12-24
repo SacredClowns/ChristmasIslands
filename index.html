@@ -31,7 +31,13 @@ body.intro-bars .bars.top{transform:none}body.intro-bars .bars.bot{transform:non
 #gate{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 60%,rgba(16,26,63,.55),rgba(4,5,12,.96) 70%);transition:opacity 1.6s ease,visibility 1.6s}
 #gate.gone{opacity:0;visibility:hidden}
 .gate-in{text-align:center;opacity:0;transform:translateY(10px);transition:all 1.4s ease}
-#gate.ready .gate-in{opacity:1;transform:none}
+#gate.ready .gate-in,body.nogl #gate .gate-in{opacity:1;transform:none}
+@keyframes gin{to{opacity:1;transform:none}}
+.gate-in{animation:gin 1.4s ease 4s forwards}
+#nogl-note{display:none;max-width:460px;margin:34px auto 0;font-size:15px;line-height:1.55;color:rgba(239,230,207,.85)}
+#nogl-note b{color:var(--gold2)}
+body.nogl #enter,body.nogl .gate-hint{display:none}
+body.nogl #nogl-note{display:block}
 .kicker{font-family:'IM Fell English',serif;font-style:italic;letter-spacing:.35em;font-size:13px;color:rgba(239,230,207,.6);text-transform:uppercase}
 .gate-title{font-family:'Cinzel Decorative',serif;font-weight:900;font-size:clamp(34px,7vw,84px);letter-spacing:.08em;line-height:1.02;margin:18px 0 8px;
   background:linear-gradient(100deg,#8a6a2a 0%,#f3dc9a 30%,#fff6d8 45%,#d4af5a 60%,#8a6a2a 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 6s ease-in-out infinite;filter:drop-shadow(0 0 24px rgba(212,175,90,.25))}
@@ -387,8 +393,11 @@ body:not(.game) .g-lb{display:none}
     <div class="gate-sub">Twelve islands keep Christmas all winter long.</div>
     <button id="enter" aria-label="Enter Christmas Islands">Enter</button>
     <div class="gate-hint">Sound on · headphones recommended</div>
+    <p id="nogl-note">Christmas Islands is a 3D world, and this browser has 3D graphics switched off right now.<br><br>In Chrome: open <b>Settings → System</b>, turn on <b>Use graphics acceleration when available</b>, then press <b>Relaunch</b>. If Chrome shows "New Chrome available", relaunching to update often fixes it too.</p>
   </div>
 </div>
+<script>(function(){try{var c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))document.body.classList.add('nogl');}catch(e){document.body.classList.add('nogl');}
+window.addEventListener('error',function(e){if(/WebGL/i.test(String(e.message||'')))document.body.classList.add('nogl');});})();</script>
 
 <div id="line"></div>
 <div id="title"><div><div class="t1"><span class="w"><span>C</span><span>h</span><span>r</span><span>i</span><span>s</span><span>t</span><span>m</span><span>a</span><span>s</span></span> <span class="w"><span>I</span><span>s</span><span>l</span><span>a</span><span>n</span><span>d</span><span>s</span></span></div>
