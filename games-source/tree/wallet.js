@@ -65,6 +65,79 @@ export async function tokenInstance(chainId, contract, id) {
   return itemOf(j, chain);
 }
 
+// ---- Robinhood Chain straight from the public node (no explorer needed) ----
+// Finds the pieces an address holds in the given ERC-721 contracts by reading Transfer logs and checking ownerOf.
+const RH_RPC = 'https://rpc.mainnet.chain.robinhood.com';
+const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+let rid = 0, inFlight = 0; const queue = [];
+const slot = () => inFlight < 8 ? (inFlight++, Promise.resolve()) : new Promise(r => queue.push(r));
+const free = () => { const n = queue.shift(); if (n) n(); else inFlight--; };
+async function rpc(method, params, ms = 20000) {
+  for (let tries = 0; ; tries++) {
+    await slot();
+    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms);
+    try {
+      const r = await fetch(RH_RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++rid, method, params }), signal: ac.signal });
+      if (r.status === 429 && tries < 5) throw Object.assign(new Error('busy'), { retry: true });
+      const j = await r.json(); if (j.error) throw new Error(j.error.message || 'rpc'); return j.result;
+    } catch (e) {
+      if (!e.retry || tries >= 5) throw e;
+    } finally { clearTimeout(t); free(); }
+    await new Promise(r => setTimeout(r, 600 * (tries + 1)));
+  }
+}
+const pad32 = a => '0x' + a.toLowerCase().replace(/^0x/, '').padStart(64, '0');
+const word = n => BigInt(n).toString(16).padStart(64, '0');
+function abiString(hex) {
+  const b = (hex || '0x').slice(2); if (b.length < 128) return '';
+  const len = parseInt(b.slice(64, 128), 16); const h = b.slice(128, 128 + len * 2);
+  try { return new TextDecoder().decode(new Uint8Array((h.match(/../g) || []).map(x => parseInt(x, 16)))); } catch (e) { return ''; }
+}
+const call = (to, data) => rpc('eth_call', [{ to, data }, 'latest']);
+const nameCache = {};
+async function collectionName(c) {
+  if (!(c in nameCache)) nameCache[c] = call(c, '0x06fdde03').then(abiString).catch(() => '');
+  return nameCache[c];
+}
+async function metaOf(c, id) {
+  let uri = abiString(await call(c, '0xc87b56dd' + word(id)).catch(() => '0x'));
+  if (!uri) return {};
+  uri = uri.replace('{id}', BigInt(id).toString(16).padStart(64, '0'));
+  if (uri.startsWith('data:application/json')) {
+    const body = uri.slice(uri.indexOf(',') + 1);
+    try { return JSON.parse(uri.includes(';base64,') ? atob(body) : decodeURIComponent(body)); } catch (e) { return {}; }
+  }
+  try { return await getJSON(ipfs(uri), 10000); } catch (e) { return {}; }
+}
+const SPAN = 9_000_000;
+let headCache = null;
+async function logsTo(contract, addr) {
+  const head = await (headCache || (headCache = rpc('eth_blockNumber', []).then(h => parseInt(h, 16))));
+  const spans = []; for (let a = 0; a <= head; a += SPAN) spans.push([a, Math.min(head, a + SPAN - 1)]);
+  const res = await Promise.all(spans.map(([a, b]) => rpc('eth_getLogs', [{ fromBlock: '0x' + a.toString(16), toBlock: '0x' + b.toString(16), address: contract, topics: [TRANSFER, null, pad32(addr)] }], 30000).catch(() => [])));
+  return res.flat();
+}
+export async function rhPartnerNfts(addr, contracts, max = 40) {
+  const chain = CHAINS[0], out = [];
+  await Promise.all(contracts.map(async c => {
+    const logs = (await logsTo(c, addr)).filter(l => l.topics.length === 4);
+    const ids = [...new Set(logs.map(l => BigInt(l.topics[3]).toString()))].slice(-max);
+    const owner = pad32(addr);
+    const held = (await Promise.all(ids.map(async id => ((await call(c, '0x6352211e' + word(id)).catch(() => '')) || '').toLowerCase() === owner ? id : null))).filter(Boolean);
+    const coll = await collectionName(c);
+    await Promise.all(held.map(async id => {
+      const md = await metaOf(c, id);
+      const img = ipfs(md.image || md.image_url || md.imageUrl || '');
+      if (img) out.push({ kind: 'nft', chain: chain.id, contract: c.toLowerCase(), id, name: String(md.name || `${coll || 'Token'} #${id}`).slice(0, 60), collection: coll.slice(0, 60), img });
+    }));
+  }));
+  return out;
+}
+export async function rhTokenInstance(contract, id) {
+  const [md, coll] = await Promise.all([metaOf(contract, id), collectionName(contract)]);
+  return { kind: 'nft', chain: 'rh', contract: contract.toLowerCase(), id: String(id), name: String(md.name || `${coll || 'Token'} #${id}`).slice(0, 60), collection: coll.slice(0, 60), img: ipfs(md.image || md.image_url || '') };
+}
+
 // Loads an image WebGL may use. Falls back to a CORS image proxy when the host sends no CORS headers.
 export function proxied(u, w = 640) { return `https://images.weserv.nl/?url=${encodeURIComponent(u.replace(/^https?:\/\//, ''))}&w=${w}&h=${Math.round(w * 1.25)}&fit=inside&output=png`; }
 export function loadImage(src) {
