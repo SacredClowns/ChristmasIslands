@@ -41,6 +41,8 @@ body.story .bars::before,body.story .bars::after,body.cine .bars::before,body.ci
 body.lit #recBtn{display:flex}
 #photoBtn{display:none;align-items:center;height:40px;padding:0 14px;border-radius:999px;font-weight:600;font-size:14px}
 body.lit #photoBtn{display:flex}
+#top .brand,#recBtn,#photoBtn{white-space:nowrap}
+@media (max-width:520px){#photoBtn{padding:0 13px;font-size:17px}#photoBtn .t{display:none}}
 body.recording #top,body.recording .ui,body.cine .ui{opacity:0!important;visibility:hidden!important}
 #titleCard{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 22px calc(60px + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(180deg,rgba(12,5,34,0) 30%,rgba(12,5,34,.8));transition:opacity 1.4s,visibility 1.4s;opacity:0}
 body.ready #titleCard{opacity:1}
@@ -130,6 +132,7 @@ body.lit .ui{opacity:1;visibility:visible}
 .drow{display:flex;align-items:center;justify-content:space-between;margin:10px 0 8px;font-size:12px;color:rgba(255,255,255,.65)}
 #dHang:disabled{opacity:.45}
 #dMsg{font-size:13px;color:rgba(255,255,255,.75);min-height:1.2em;margin-top:8px}
+#dMsg a{color:#ff9ad5;font-weight:600}
 #recAsk{text-align:center}
 #recAsk h3{font-size:44px;line-height:1;margin:4px 0 6px}
 #recAsk p{font-size:14px;color:rgba(255,255,255,.8);margin-bottom:14px}
@@ -164,7 +167,7 @@ body.recording #gl{opacity:0}
 
 <div id="top">
   <a class="brand glassy" href="../" title="Christmas Islands"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 5.6L20 8l-4.5 3.8L17 18l-5-3.2L7 18l1.5-6.2L4 8l5.8-.4z"/></svg>Christmas Islands</a>
-  <button id="photoBtn" class="glassy" aria-label="Save a picture of this tree">⤓ Photo</button>
+  <button id="photoBtn" class="glassy" aria-label="Save a picture of this tree">⤓<span class="t">&nbsp;Photo</span></button>
   <button id="recBtn" class="glassy" aria-label="Record a video of your tree"><i></i>Record</button>
   <button id="mute" class="round glassy" aria-label="Sound on or off" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mx" d="M17 9l5 6M22 9l-5 6"/></svg></button>
 </div>
@@ -231,6 +234,6 @@ body.recording #gl{opacity:0}
 
 <div id="toast"></div>
 <div id="nogl" hidden><div><h2 class="neon" style="font-size:56px">The KiSS Tree</h2><p>This experience needs WebGL. Try a recent version of Chrome or Safari.</p><p style="margin-top:12px"><a href="../" style="color:var(--gold)">Visit Christmas Islands →</a></p></div></div>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

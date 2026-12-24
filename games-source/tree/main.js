@@ -826,7 +826,11 @@ $('#dClose').addEventListener('click', closeDrawer);
 $('#dBack').addEventListener('click', () => showStep('connect'));
 $('#dConnect').addEventListener('click', async () => {
   try { const a = await connectWallet(); $('#dAddr').value = a; lookup(a); }
-  catch (e) { msg(e.message === 'nowallet' ? 'No wallet in this browser. Paste your address, or open this page inside your wallet app.' : 'Wallet connection was cancelled.'); }
+  catch (e) {
+    if (e.message !== 'nowallet') return msg('Wallet connection was cancelled.');
+    const here = location.host + location.pathname;
+    $('#dMsg').innerHTML = `No wallet in this browser. Paste your wallet address above, or open the tree in your wallet app: <a href="https://metamask.app.link/dapp/${here}">MetaMask</a> · <a href="https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(location.origin + location.pathname)}">Coinbase Wallet</a>`;
+  }
 });
 $('#dLook').addEventListener('click', () => lookup($('#dAddr').value.trim()));
 $('#dAddr').addEventListener('keydown', e => { if (e.key === 'Enter') lookup($('#dAddr').value.trim()); });
@@ -844,7 +848,7 @@ async function lookup(a) {
   };
   // Read straight from the chain (always works), and from the explorer when it answers; whichever is first fills the grid.
   await Promise.all([
-    rhPartnerNfts(a, partnerContracts()).then(add, () => {}),
+    rhPartnerNfts(a, partnerContracts(), 40, x => { add([x]); msg(`Found ${assets.length} so far… still looking`); }).then(add, () => {}),
     chainNfts(CHAINS[0], a, 4).then(add, () => {}),
   ]);
   const n = assets.length;

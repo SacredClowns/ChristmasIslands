@@ -70,7 +70,7 @@ export async function tokenInstance(chainId, contract, id) {
 const RH_RPC = 'https://rpc.mainnet.chain.robinhood.com';
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 let rid = 0, inFlight = 0; const queue = [];
-const slot = () => inFlight < 8 ? (inFlight++, Promise.resolve()) : new Promise(r => queue.push(r));
+const slot = () => inFlight < 12 ? (inFlight++, Promise.resolve()) : new Promise(r => queue.push(r));
 const free = () => { const n = queue.shift(); if (n) n(); else inFlight--; };
 async function rpc(method, params, ms = 20000) {
   for (let tries = 0; ; tries++) {
@@ -111,25 +111,33 @@ async function metaOf(c, id) {
 }
 const SPAN = 9_000_000;
 let headCache = null;
-async function logsTo(contract, addr) {
+// Fast path: ask each collection how many the wallet holds (one call each), skip the empty ones,
+// then walk Transfer logs newest-first only until every held token is found. Pieces stream to
+// onItem as soon as their art is known, so the grid fills in seconds instead of minutes.
+export async function rhPartnerNfts(addr, contracts, max = 40, onItem = () => {}) {
+  const chain = CHAINS[0], out = [], owner = pad32(addr);
   const head = await (headCache || (headCache = rpc('eth_blockNumber', []).then(h => parseInt(h, 16))));
-  const spans = []; for (let a = 0; a <= head; a += SPAN) spans.push([a, Math.min(head, a + SPAN - 1)]);
-  const res = await Promise.all(spans.map(([a, b]) => rpc('eth_getLogs', [{ fromBlock: '0x' + a.toString(16), toBlock: '0x' + b.toString(16), address: contract, topics: [TRANSFER, null, pad32(addr)] }], 30000).catch(() => [])));
-  return res.flat();
-}
-export async function rhPartnerNfts(addr, contracts, max = 40) {
-  const chain = CHAINS[0], out = [];
   await Promise.all(contracts.map(async c => {
-    const logs = (await logsTo(c, addr)).filter(l => l.topics.length === 4);
-    const ids = [...new Set(logs.map(l => BigInt(l.topics[3]).toString()))].slice(-max);
-    const owner = pad32(addr);
-    const held = (await Promise.all(ids.map(async id => ((await call(c, '0x6352211e' + word(id)).catch(() => '')) || '').toLowerCase() === owner ? id : null))).filter(Boolean);
-    const coll = await collectionName(c);
-    await Promise.all(held.map(async id => {
-      const md = await metaOf(c, id);
+    const bal = Number(BigInt((await call(c, '0x70a08231' + owner.slice(2)).catch(() => '0x0')) || '0x0'));
+    if (!bal) return;
+    const want = Math.min(bal, max), held = new Set(), tried = new Set(), jobs = [];
+    const coll = collectionName(c);
+    const take = async id => {
+      const md = await metaOf(c, id), name = await coll;
       const img = ipfs(md.image || md.image_url || md.imageUrl || '');
-      if (img) out.push({ kind: 'nft', chain: chain.id, contract: c.toLowerCase(), id, name: String(md.name || `${coll || 'Token'} #${id}`).slice(0, 60), collection: coll.slice(0, 60), img });
-    }));
+      if (!img) return;
+      const x = { kind: 'nft', chain: chain.id, contract: c.toLowerCase(), id, name: String(md.name || `${name || 'Token'} #${id}`).slice(0, 60), collection: name.slice(0, 60), img };
+      out.push(x); onItem(x);
+    };
+    for (let top = head; top >= 0 && held.size < want; top -= SPAN * 3) {
+      const spans = [0, 1, 2].map(k => [Math.max(0, top - SPAN * (k + 1) + 1), top - SPAN * k]).filter(([a, b]) => b >= 0 && b >= a);
+      const logs = (await Promise.all(spans.map(([a, b]) => rpc('eth_getLogs', [{ fromBlock: '0x' + a.toString(16), toBlock: '0x' + b.toString(16), address: c, topics: [TRANSFER, null, owner] }], 30000).catch(() => [])))).flat();
+      const ids = [...new Set(logs.filter(l => l.topics.length === 4).map(l => BigInt(l.topics[3]).toString()))].filter(id => !tried.has(id));
+      ids.forEach(id => tried.add(id));
+      const mine = (await Promise.all(ids.map(async id => ((await call(c, '0x6352211e' + word(id)).catch(() => '')) || '').toLowerCase() === owner ? id : null))).filter(Boolean);
+      for (const id of mine) { if (held.size >= want) break; held.add(id); jobs.push(take(id).catch(() => {})); }
+    }
+    await Promise.all(jobs);
   }));
   return out;
 }
