@@ -65,12 +65,13 @@ export async function tokenInstance(chainId, contract, id) {
   return itemOf(j, chain);
 }
 
-// ---- Robinhood Chain straight from the public node (no explorer needed) ----
-// Finds the pieces an address holds in the given ERC-721 contracts by reading Transfer logs and checking ownerOf.
+// ---- Robinhood Chain straight from the public node (the backup when the explorer doesn't answer) ----
+// The node throttles bursts: after about 25 quick calls it refuses the rest, and the browser reports that as a plain
+// network error (TypeError), not a 429. So calls go out a few at a time and refused ones are tried again.
 const RH_RPC = 'https://rpc.mainnet.chain.robinhood.com';
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 let rid = 0, inFlight = 0; const queue = [];
-const slot = () => inFlight < 8 ? (inFlight++, Promise.resolve()) : new Promise(r => queue.push(r));
+const slot = () => inFlight < 4 ? (inFlight++, Promise.resolve()) : new Promise(r => queue.push(r));
 const free = () => { const n = queue.shift(); if (n) n(); else inFlight--; };
 async function rpc(method, params, ms = 20000) {
   for (let tries = 0; ; tries++) {
@@ -81,7 +82,7 @@ async function rpc(method, params, ms = 20000) {
       if (r.status === 429 && tries < 5) throw Object.assign(new Error('busy'), { retry: true });
       const j = await r.json(); if (j.error) throw new Error(j.error.message || 'rpc'); return j.result;
     } catch (e) {
-      if (!e.retry || tries >= 5) throw e;
+      if (!(e.retry || e instanceof TypeError) || tries >= 5) throw e;
     } finally { clearTimeout(t); free(); }
     await new Promise(r => setTimeout(r, 600 * (tries + 1)));
   }
@@ -114,24 +115,47 @@ let headCache = null;
 async function logsTo(contract, addr) {
   const head = await (headCache || (headCache = rpc('eth_blockNumber', []).then(h => parseInt(h, 16))));
   const spans = []; for (let a = 0; a <= head; a += SPAN) spans.push([a, Math.min(head, a + SPAN - 1)]);
-  const res = await Promise.all(spans.map(([a, b]) => rpc('eth_getLogs', [{ fromBlock: '0x' + a.toString(16), toBlock: '0x' + b.toString(16), address: contract, topics: [TRANSFER, null, pad32(addr)] }], 30000).catch(() => [])));
+  const res = await Promise.all(spans.map(([a, b]) => rpc('eth_getLogs', [{ fromBlock: '0x' + a.toString(16), toBlock: '0x' + b.toString(16), address: contract, topics: [TRANSFER, null, pad32(addr)] }], 30000)));
   return res.flat();
 }
-export async function rhPartnerNfts(addr, contracts, max = 40) {
-  const chain = CHAINS[0], out = [];
+// The pieces of one collection an address holds, as the explorer lists them (one small request per 50 pieces).
+async function heldFromExplorer(c, addr, pages = 4) {
+  const chain = CHAINS[0], out = []; let params = null;
+  for (let p = 0; p < pages; p++) {
+    const q = new URLSearchParams({ holder_address_hash: addr, ...(params || {}) });
+    const url = `${chain.api}/api/v2/tokens/${c}/instances?${q}`;
+    const j = await getJSON(url).catch(() => new Promise(r => setTimeout(r, 800)).then(() => getJSON(url)));
+    for (const it of j.items || []) out.push(it);
+    params = j.next_page_params; if (!params) break;
+  }
+  if (!out.length) return [];
+  const coll = await collectionName(c);
+  return out.map(it => itemOf({ ...it, token: { name: coll, ...(it.token || {}), address_hash: c } }, chain));
+}
+// The same answer from the node alone: Transfer logs, then ownerOf. Slow, so only when the explorer fails.
+async function heldFromNode(c, addr, max = 40) {
+  if (!BigInt(await call(c, '0x70a08231' + pad32(addr).slice(2)))) return [];
+  const logs = (await logsTo(c, addr)).filter(l => l.topics.length === 4);
+  const ids = [...new Set(logs.map(l => BigInt(l.topics[3]).toString()))].slice(-max), owner = pad32(addr);
+  const held = (await Promise.all(ids.map(async id => ((await call(c, '0x6352211e' + word(id)).catch(() => '')) || '').toLowerCase() === owner ? id : null))).filter(Boolean);
+  const coll = await collectionName(c);
+  return held.map(id => itemOf({ id, token: { name: coll, address_hash: c } }, CHAINS[0]));
+}
+// Every piece an address holds in the given contracts. Calls onItems as each collection answers, and resolves to the
+// contracts that could not be read, so "nothing found" is never said when the truth is "couldn't look".
+export async function rhPartnerNfts(addr, contracts, onItems) {
+  const missed = [];
   await Promise.all(contracts.map(async c => {
-    const logs = (await logsTo(c, addr)).filter(l => l.topics.length === 4);
-    const ids = [...new Set(logs.map(l => BigInt(l.topics[3]).toString()))].slice(-max);
-    const owner = pad32(addr);
-    const held = (await Promise.all(ids.map(async id => ((await call(c, '0x6352211e' + word(id)).catch(() => '')) || '').toLowerCase() === owner ? id : null))).filter(Boolean);
-    const coll = await collectionName(c);
-    await Promise.all(held.map(async id => {
-      const md = await metaOf(c, id);
-      const img = ipfs(md.image || md.image_url || md.imageUrl || '');
-      if (img) out.push({ kind: 'nft', chain: chain.id, contract: c.toLowerCase(), id, name: String(md.name || `${coll || 'Token'} #${id}`).slice(0, 60), collection: coll.slice(0, 60), img });
+    let items;
+    try { items = await heldFromExplorer(c, addr).catch(() => heldFromNode(c, addr)); } catch (e) { missed.push(c); return; }
+    onItems(items.filter(x => x.img));
+    // The explorer hasn't indexed every picture: ask the contract itself for the rest.
+    await Promise.all(items.filter(x => !x.img).map(async x => {
+      const md = await metaOf(c, x.id), img = ipfs(md.image || md.image_url || md.imageUrl || '');
+      if (img) onItems([{ ...x, img, name: String(md.name || x.name).slice(0, 60) }]);
     }));
   }));
-  return out;
+  return missed;
 }
 export async function rhTokenInstance(contract, id) {
   const [md, coll] = await Promise.all([metaOf(contract, id), collectionName(contract)]);

@@ -842,13 +842,15 @@ async function lookup(a) {
     }
     renderGrid();
   };
-  // Read straight from the chain (always works), and from the explorer when it answers; whichever is first fills the grid.
-  await Promise.all([
-    rhPartnerNfts(a, partnerContracts()).then(add, () => {}),
+  // Ask for each partner collection by itself (a big wallet can hold hundreds of other pieces), plus the wallet's own list
+  // for projects we only know by name.
+  const [missed] = await Promise.all([
+    rhPartnerNfts(a, partnerContracts(), add),
     chainNfts(CHAINS[0], a, 4).then(add, () => {}),
   ]);
   const n = assets.length;
-  msg(n ? `Found ${n} piece${n === 1 ? '' : 's'} from the KiSS Tree collections. Pick up to ${MAX_MINE} to hang on the tree.` : `None of the KiSS Tree collections turned up in this wallet. Pieces from ${PROJECTS.map(p => p.name).join(', ')} can hang on the tree.`);
+  if (missed.length && !n) return msg('Your wallet is fine, but Robinhood Chain is busy and we couldn\'t look through it. Tap "Another wallet", then "Look" to try again.');
+  msg(n ? `Found ${n} piece${n === 1 ? '' : 's'} from the KiSS Tree collections. Pick up to ${MAX_MINE} to hang on the tree.${missed.length ? ' Some collections didn\'t answer, so look again if one is missing.' : ''}` : `None of the KiSS Tree collections turned up in this wallet. Pieces from ${PROJECTS.map(p => p.name).join(', ')} can hang on the tree.`);
 }
 function renderChips() {
   const all = [{ id: 'all', name: 'All' }, ...CHAINS];
