@@ -21,12 +21,11 @@ export const PROJECTS = [
   { slug: 'riggles',        name: 'Riggles',         by: 'Riggles', motif: 'squiggle',pal: ['#4ff0ff', '#ff6a3d'], contracts: [], names: ['riggles'] },
 ];
 
-// TO ADD A PARTNER COLLECTION: paste its Robinhood Chain contract address (lowercase) on a new line below.
-// Pieces from these contracts can join a player's ring of light. (Projects above also list their own contracts.)
-export const PARTNER_CONTRACTS = [
-  '0x8215824669c453136cabe59a079c32aca2f87cd5', // Pixel Hood Minis
-  '0x93a3ecadfe057b695fe3a98bbd4fd3e4557ca55d', // VAMPS
-];
+// TO ADD A PARTNER COLLECTION: add a PROJECTS entry above (it gets a frame on the tree) with its contract in `contracts`.
+// The picker only offers collections that have a frame on the tree (PROJECTS above).
+// Not offered (no frame on the tree), kept for reference:
+//   Pixel Hood Minis 0x8215824669c453136cabe59a079c32aca2f87cd5, VAMPS 0x93a3ecadfe057b695fe3a98bbd4fd3e4557ca55d
+export const PARTNER_CONTRACTS = [];
 
 export const partnerContracts = () => [...new Set([...PARTNER_CONTRACTS, ...PROJECTS.flatMap(p => p.contracts || [])])];
 
@@ -39,7 +38,6 @@ export function partnerOf(item) {
   const byName = n ? PROJECTS.find(p => !(p.contracts || []).length && (p.names || []).some(k => n === k || n === 'the' + k || n.startsWith(k))) : null;
   const byContract = PROJECTS.find(p => (p.contracts || []).includes(c));
   if (byContract) return byContract;
-  if (PARTNER_CONTRACTS.includes(c)) return { slug: 'partner', name: item.collection || 'Partner collection' };
   return byName || null;
 }
 
