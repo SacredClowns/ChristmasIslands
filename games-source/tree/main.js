@@ -490,32 +490,26 @@ function tierCounts(n) {
   while (sum < n) { c[0] += Math.min(2, n - sum); sum = c.reduce((a, b) => a + b, 0); }
   return ys.map((y, i) => ({ y, n: c[i] }));
 }
-// The tree carries only the partner and house frames, in four calm tiers with even spacing.
-// The player's ornaments stand in their own ring of light on the snow around the tree.
-const RING_R = 3.0, RING_Y = H * .74;
-const ringGroup = new THREE.Group(); scene.add(ringGroup);
+// One tree, 24 frames in five calm tiers. The 15 partner and house frames dress it by default.
+// A player's ornament takes over a frame's place on the tree (its own project's frame first),
+// and the last 9 places stay bare until a player fills them.
 function layout() {
-  const tiers = [{ y: .15 * H, n: 6 }, { y: .33 * H, n: 4 }, { y: .5 * H, n: 3 }, { y: .66 * H, n: 2 }], slots = [];
+  const tiers = [{ y: .12 * H, n: 7 }, { y: .28 * H, n: 6 }, { y: .43 * H, n: 5 }, { y: .57 * H, n: 4 }, { y: .69 * H, n: 2 }], slots = [];
   tiers.forEach((t, ti) => {
     const off = Math.PI / 2 + (ti % 2 ? Math.PI / t.n : 0);
-    for (let k = 0; k < t.n; k++) slots.push({ ti, y: t.y, a: off + k * Math.PI * 2 / t.n, metal: (k + ti) % 2 ? 'silver' : 'gold', kind: FRAME_KINDS[ti % 6], size: [1.3, 1.15, 1.0, .86][ti] });
+    for (let k = 0; k < t.n; k++) slots.push({ ti, y: t.y, a: off + k * Math.PI * 2 / t.n, metal: (k + ti) % 2 ? 'silver' : 'gold', kind: FRAME_KINDS[ti % 6], size: [1.12, 1.02, .92, .82, .7][ti] });
   });
   const front = s => Math.cos(s.a - Math.PI / 2);
   const free = slots.slice(), assign = new Map();
   const take = score => { let best = 0, bv = -1e9; free.forEach((s, i) => { const v = score(s); if (v > bv) { bv = v; best = i; } }); return free.splice(best, 1)[0]; };
   HOUSE.forEach(h => assign.set(h, take(s => (s.ti === 0 ? 10 : 0) - front(s))));
   PROJECTS.forEach(p => assign.set(p, take(s => front(s) * 1.6 - s.ti * .9)));
-  MINE.forEach((m, k) => {
-    const a = Math.PI / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI * 2 / MAX_MINE; // fill from the front outward
-    assign.set(m, { ring: true, ti: 0, y: RING_Y, r: RING_R, a, metal: k % 2 ? 'silver' : 'gold', kind: FRAME_KINDS[k % 3], size: .5 });
-  });
+  // the player's places: first the 15 dressed frames, then the bare ones
+  TREE.forEach((t, k) => assign.set(MINE[k], assign.get(t)));
+  free.sort((x, y) => x.ti - y.ti || front(y) - front(x)).forEach((sl, j) => assign.set(MINE[TREE.length + j], sl));
   return assign;
 }
 const SLOTS = layout();
-const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .35, .8).multiplyScalar(.05), transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false });
-const ringLine = new THREE.Mesh(new THREE.TorusGeometry(RING_R, .016, 6, 200), ringMat); ringLine.rotation.x = Math.PI / 2; ringLine.position.y = RING_Y + .05; ringGroup.add(ringLine);
-const ringLine2 = new THREE.Mesh(new THREE.TorusGeometry(RING_R, .006, 6, 200), ringMat); ringLine2.rotation.x = Math.PI / 2; ringLine2.position.y = RING_Y + .17;
-ringGroup.visible = false; // shows once the player has an ornament or opens the drawer
 const angOf = o => { const w = worldOf(o); return Math.atan2(w.z, w.x); };
 
 const hookMat = new THREE.ShaderMaterial({
@@ -532,9 +526,9 @@ const hookMat = new THREE.ShaderMaterial({
 function makeOrnament(p, idx) {
   const s = SLOTS.get(p), w = s.size, h = w * 1.25, b = w * .085;
   const pivot = new THREE.Group(), holder = new THREE.Group(), body = new THREE.Group(); pivot.add(holder); holder.add(body);
-  const r = s.ring ? s.r : rAt(s.y) * .97 + .12 + w * .1;
-  pivot.position.set(Math.cos(s.a) * r, s.y + (s.ring ? .02 : h * .55), Math.sin(s.a) * r);
-  pivot.lookAt(pivot.position.x * 3, pivot.position.y, pivot.position.z * 3); pivot.rotateX(s.ring ? -.06 : -.3);
+  const r = rAt(s.y) * .97 + .12 + w * .1 + (p.mine ? .02 : 0);
+  pivot.position.set(Math.cos(s.a) * r, s.y + h * .55, Math.sin(s.a) * r);
+  pivot.lookAt(pivot.position.x * 3, pivot.position.y, pivot.position.z * 3); pivot.rotateX(-.3);
   const outer = shapeOf(s.kind, w + b * 2, h + b * 2); outer.holes.push(holeOf(s.kind, w, h));
   const fg = new THREE.ExtrudeGeometry(outer, { depth: .03, bevelEnabled: true, bevelThickness: .016, bevelSize: .014, bevelSegments: 3, curveSegments: 40 }); fg.translate(0, 0, -.015);
   const metal = s.metal === 'gold' ? gold : silver;
@@ -553,7 +547,7 @@ function makeOrnament(p, idx) {
   let hook = null;
   if (p.mine) { hook = new THREE.Mesh(new THREE.PlaneGeometry(w * .55, w * .55), hookMat); hook.position.set(0, -h / 2 - .06, .06); holder.add(hook); body.visible = false; }
   const hit = new THREE.Mesh(new THREE.BoxGeometry(w + .25, h + .35, .3), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = -h / 2 - .06; holder.add(hit);
-  (s.ring ? ringGroup : scene).add(pivot);
+  scene.add(pivot);
   const o = { p, idx, slot: s, pivot, holder, body, frame, art, artMat, tex, cv, w, h, hook, pop: 0, popAt: 0, ph: Math.random() * 6.28, spin: 0, glow: 0, item: null };
   hit.userData.o = o; hitMeshes.push(hit);
   holder.scale.setScalar(.001);
@@ -561,6 +555,9 @@ function makeOrnament(p, idx) {
 }
 LIST.forEach((p, i) => makeOrnament(p, i));
 const mineOs = ornaments.filter(o => o.p.mine);
+// which partner frame each player place covers (null for the bare places)
+mineOs.forEach(m => { m.covers = ornaments.find(o => !o.p.mine && o.slot === m.slot) || null; });
+const coveredBy = o => mineOs.find(m => m.covers === o && m.item);
 const filled = () => mineOs.filter(o => o.item);
 function paint(o) {
   if (o.p.mine) { if (o.item) drawNft(o.cv, o.item.el, o.item.kind === 'upload' ? '' : o.item.name); else drawEmptySlot(o.cv); }
@@ -619,7 +616,6 @@ let phase = 'title', lt = 0, clock = 0, selected = null, flickerAt = null, auraB
 function setNeon(k) {
   helices.forEach(m => m.material.color.copy(m.material.userData.col).multiplyScalar(.15 + 2.4 * k));
   giftRibbons.forEach(m => m.color.copy(m.userData.col).multiplyScalar(.1 + 1.4 * k));
-  ringMat.color.setRGB(1, .35, .8).multiplyScalar(.05 + 1.6 * k);
   neonLights.forEach(l => l.intensity = l.userData.k * k);
 }
 function setTopper(k) {
@@ -645,7 +641,7 @@ if (ARRIVE) {
   document.body.classList.add('arrive');
   $('#titleCard .kick').textContent = 'The Midnight Ferry · now arriving';
   $('#titleCard h1').textContent = "Jessica's Island";
-  $('#titleCard p').innerHTML = 'Home of <b>The KiSS Tree</b>: a giant white tree under the northern lights, strung in neon and silver, with a frame for every partner project. Wake it with a kiss, gather your own NFTs in its ring of light, make a wish and record your tree.';
+  $('#titleCard p').innerHTML = 'Home of <b>The KiSS Tree</b>: a giant white tree under the northern lights, strung in neon and silver, with a frame for every partner project. Wake it with a kiss, hang your own NFTs on it, make a wish and record your tree.';
   $('#begin').textContent = 'Come ashore ✦';
 }
 if (ARRIVE) STORY[0].text = 'The Midnight Ferry sails north, past the last lighthouse, to where the northern lights come down to touch the sea.';
@@ -720,7 +716,7 @@ function buildRail() {
   }
   progressUI();
 }
-const UNLOCKS = [[1, 'Butterflies + melody'], [4, 'Moonbow + drums'], [8, 'Shooting stars + sparkle'], [MAX_MINE, 'A full ring of light']];
+const UNLOCKS = [[1, 'Butterflies + melody'], [4, 'Moonbow + drums'], [8, 'Shooting stars + sparkle'], [MAX_MINE, 'A fully dressed tree']];
 function progressUI() {
   const n = filled().length;
   $('#prog').innerHTML = `<b>${n}<span>/${MAX_MINE}</span></b><div class="chips">${UNLOCKS.map(([k, t]) => `<span class="${n >= k ? 'on' : ''}">${n >= k ? '✦' : k}&nbsp;${t}</span>`).join('')}</div>`;
@@ -745,7 +741,7 @@ function revealUI() {
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), ms); }
 
 function focusOn(o, dur = 1.3) {
-  const wp = worldOf(o), oa = o.slot.ring ? angOf(o) : o.slot.a, out = V(Math.cos(oa), .32, Math.sin(oa)).normalize();
+  const wp = worldOf(o), oa = o.slot.a, out = V(Math.cos(oa), .32, Math.sin(oa)).normalize();
   const d = 2.4 + o.w * 2.8 + (camera.aspect < .7 ? 1.8 : 0);
   const drop = d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < .7 ? .3 : .38);
   return flyP(wp.clone().addScaledVector(out, d).add(V(0, .12 - drop, 0)), wp.clone().add(V(0, -drop, 0)), dur, .3);
@@ -800,7 +796,7 @@ canvas.addEventListener('pointerup', e => {
   if (phase !== 'explore' || moved > 8 || dt > 500) return;
   const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  const h = ray.intersectObjects([...hitMeshes, ferryHit], false).find(x => x.object === ferryHit || x.object.userData.o.holder.scale.x > .5);
+  const h = ray.intersectObjects([...hitMeshes, ferryHit], false).find(x => x.object === ferryHit || x.object.userData.o.holder.scale.x > .5 && x.object.userData.o.pivot.visible);
   if (!h) return deselect();
   if (h.object === ferryHit) return select(ornaments.find(o => o.p.slug === 'midnight-ferry'));
   select(h.object.userData.o);
@@ -809,7 +805,7 @@ window.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(
 
 // ---------------- decorate: pull up your assets and hang them ----------------
 const D = $('#drawer'); let assets = [], picks = new Set(), chainFilter = 'all', targetSlot = null, lookups = {};
-function freeSlots() { return mineOs.filter(o => !o.item); }
+function freeSlots() { return mineOs.filter(o => !o.item && !o.res); }
 function openHang(slot) {
   if (guest) return startOwn();
   score.resume(); targetSlot = slot && slot.p ? slot : null;
@@ -846,7 +842,7 @@ async function lookup(a) {
     chainNfts(CHAINS[0], a, 4).then(add, () => {}),
   ]);
   const n = assets.length;
-  msg(n ? `Found ${n} piece${n === 1 ? '' : 's'} from the KiSS Tree collections. Pick up to ${MAX_MINE} for your ring of light.` : `None of the KiSS Tree collections turned up in this wallet. Pieces from ${PROJECTS.map(p => p.name).join(', ')} can join your ring of light.`);
+  msg(n ? `Found ${n} piece${n === 1 ? '' : 's'} from the KiSS Tree collections. Pick up to ${MAX_MINE} to hang on the tree.` : `None of the KiSS Tree collections turned up in this wallet. Pieces from ${PROJECTS.map(p => p.name).join(', ')} can hang on the tree.`);
 }
 function renderChips() {
   const all = [{ id: 'all', name: 'All' }, ...CHAINS];
@@ -863,14 +859,14 @@ function renderGrid() {
   g.querySelectorAll('img').forEach(im => im.onerror = function () { const src = this.getAttribute('src'); if (!src.startsWith('https://images.weserv.nl') && !src.startsWith('data:')) this.src = proxied(src, 240); else this.onerror = null; });
   g.querySelectorAll('.nft').forEach(b => b.onclick = () => {
     const k = b.dataset.k, room = freeSlots().length;
-    if (picks.has(k)) picks.delete(k); else if (picks.size < room) picks.add(k); else return toast(room ? `Your ring has ${room} free place${room === 1 ? '' : 's'}` : 'Your ring is full. Take one down to make room.');
+    if (picks.has(k)) picks.delete(k); else if (picks.size < room) picks.add(k); else return toast(room ? `The tree has ${room} free place${room === 1 ? '' : 's'}` : 'The tree is full. Take one down to make room.');
     b.classList.toggle('sel', picks.has(k)); countUI();
   });
   countUI();
 }
 function countUI() {
   const room = freeSlots().length, n = picks.size;
-  $('#dHang').disabled = !n; $('#dHang').textContent = n ? `Add ${n} to my ring ✦` : 'Pick your ornaments';
+  $('#dHang').disabled = !n; $('#dHang').textContent = n ? `Hang ${n} on the tree ✦` : 'Pick your ornaments';
   $('#dRoom').textContent = `${room} of ${MAX_MINE} places free`;
 }
 $('#dHang').addEventListener('click', async () => {
@@ -878,20 +874,20 @@ $('#dHang').addEventListener('click', async () => {
   picks.clear(); closeDrawer(); selected = null; $('#panel').classList.remove('on'); controls.autoRotate = false;
   let first = true;
   for (const x of chosen) {
-    const slot = (first && targetSlot && !targetSlot.item) ? targetSlot : nearestFree(); first = false; if (!slot) break;
+    const slot = (first && targetSlot && !targetSlot.item) ? targetSlot : nearestFree(x); first = false; if (!slot) break;
     try { await hang(x, slot, chosen.length <= 4); } catch (e) { toast(`Couldn't load "${x.name}". Skipped it.`); }
   }
   targetSlot = null; saveMine(); buildRail(); applyProgress(true);
   if (chosen.length > 4) flyTo(overCam(Math.atan2(camera.position.z, camera.position.x)), OVER_T.clone(), 1.4, .4);
-  setTimeout(() => { if (phase === 'explore' && filled().length) toast(filled().length >= MAX_MINE ? 'Your ring is full. Make a wish ✦' : 'Make a wish when your tree is ready ✦', 3200); }, 1800);
+  setTimeout(() => { if (phase === 'explore' && filled().length) toast(filled().length >= MAX_MINE ? 'Your tree is fully dressed. Make a wish ✦' : 'Make a wish when your tree is ready ✦', 3200); }, 1800);
 });
-function nearestFree() {
-  const az = Math.atan2(camera.position.z, camera.position.x);
-  const d = o => { const a = angOf(o); return Math.abs(Math.atan2(Math.sin(a - az), Math.cos(a - az))); };
-  return freeSlots().sort((a, b) => d(a) - d(b))[0];
+function nearestFree(x) {
+  const p = x && partnerOf(x), az = Math.atan2(camera.position.z, camera.position.x);
+  const score = o => (o.covers ? (p && o.covers.p === p ? 100 : o.covers.p.house ? 20 : 50) : 0) + Math.cos(o.slot.a - az) * 2 - o.slot.ti * .3;
+  return freeSlots().sort((a, b) => score(b) - score(a))[0];
 }
 async function hang(x, o, flyEach) {
-  const el = await loadImage(x.img);
+  o.res = true; let el; try { el = await loadImage(x.img); } finally { o.res = false; }
   o.item = { ...x, el }; paint(o); o.body.visible = true;
   if (phase !== 'explore' && phase !== 'lighting') { o.pop = o.popped ? 1 : 0; return; }
   if (flyEach) await focusOn(o, 1.0);
@@ -924,13 +920,13 @@ async function restore() {
     guest = true;
     const parts = d.split('~').slice(0, MAX_MINE).map(s => s.split('.')).filter(p => p.length === 4 && /^[0-9a-f]{40}$/i.test(p[1]));
     await Promise.all(parts.map(async ([chain, c, id, k]) => {
-      try { const it = chain === 'rh' ? await rhTokenInstance('0x' + c, id) : await tokenInstance(chain, '0x' + c, id); if (!partnerOf(it)) return; const o = mineOs[+k] && !mineOs[+k].item ? mineOs[+k] : freeSlots()[0]; if (o) await hang({ ...it, key: chain + c + id }, o, false); } catch (e) { }
+      try { const it = chain === 'rh' ? await rhTokenInstance('0x' + c, id) : await tokenInstance(chain, '0x' + c, id); if (!partnerOf(it)) return; const o = nearestFree(it); if (o) await hang({ ...it, key: chain + c + id }, o, false); } catch (e) { }
     }));
     return;
   }
   let data = null; try { data = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { }
   if (!data) { try { const m = JSON.parse(localStorage.getItem('kiss-tree-mine') || 'null'); if (m && m.img) data = { items: [{ ...m, chain: m.contract ? 'rh' : '', k: 0 }] }; } catch (e) { } }
-  if (data && data.items) await Promise.all(data.items.filter(it => partnerOf(it)).map(async it => { const o = mineOs[it.k] && !mineOs[it.k].item ? mineOs[it.k] : freeSlots()[0]; if (o) { try { await hang(it, o, false); } catch (e) { } } }));
+  if (data && data.items) await Promise.all(data.items.filter(it => partnerOf(it)).map(async it => { const o = nearestFree(it); if (o) { try { await hang(it, o, false); } catch (e) { } } }));
 }
 function startOwn() {
   guest = false; mineOs.forEach(o => { o.item = null; paint(o); o.body.visible = false; });
@@ -1118,7 +1114,8 @@ function frame(now) {
     if (o.spin > 0) { o.spin = Math.max(0, o.spin - dt / 1.1); o.holder.rotation.y = o.spin ? ease(1 - o.spin) * Math.PI * 2 : 0; }
     const sel = selected === o ? 1 : 0; o.glow += (sel - o.glow) * Math.min(1, dt * 3);
     o.artMat.color.setScalar(.27 + o.glow * (.06 + .03 * Math.sin(clock * 3)));
-    if (o.hook) o.hook.visible = !o.item && lit;
+    if (o.hook) o.hook.visible = !o.item && lit && !o.covers && D.classList.contains('on');
+    if (!o.p.mine) o.pivot.visible = !coveredBy(o);
   }
   const sailing = ARRIVE && (phase === 'title' || phase === 'story' || phase === 'ready' || phase === 'lighting');
   if (sailing) {
@@ -1130,8 +1127,6 @@ function frame(now) {
     if (ferryA0 === null) ferryA0 = ARRIVE ? Math.atan2(DOCK.z, DOCK.x) - clock * .022 : 2.2;
     const fa = clock * .022 + ferryA0; ferry.position.set(Math.cos(fa) * fr, -.1 + Math.sin(clock * 1.3) * .04, Math.sin(fa) * fr); ferry.rotation.y = -fa; ferry.rotation.z = Math.sin(clock * 1.1) * .03;
   }
-  ringGroup.visible = lit && (filled().length > 0 || document.querySelector('#drawer').classList.contains('on'));
-  if (!selected && phase !== 'rec' && !(fly)) ringGroup.rotation.y += dt * .05;
   stepBurst(dt);
   if (!fly && phase !== 'rec' && phase !== 'title') controls.update();
   composer.render();
