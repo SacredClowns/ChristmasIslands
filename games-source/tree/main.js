@@ -849,7 +849,7 @@ async function lookup(a) {
     chainNfts(CHAINS[0], a, 4).then(add, () => {}),
   ]);
   const n = assets.length;
-  if (missed.length && !n) return msg('Your wallet is fine, but Robinhood Chain is busy and we couldn\'t look through it. Tap "Another wallet", then "Look" to try again.');
+  if (missed.length && !n) return msg('Your wallet is fine, but the Robinhood Chain explorer isn\'t answering right now. Give it a minute, then tap "Another wallet" and "Look" to try again.');
   msg(n ? `Found ${n} piece${n === 1 ? '' : 's'} from the KiSS Tree collections. Pick up to ${MAX_MINE} to hang on the tree.${missed.length ? ' Some collections didn\'t answer, so look again if one is missing.' : ''}` : `None of the KiSS Tree collections turned up in this wallet. Pieces from ${PROJECTS.map(p => p.name).join(', ')} can hang on the tree.`);
 }
 function renderChips() {
