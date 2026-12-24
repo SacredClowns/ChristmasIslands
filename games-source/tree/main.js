@@ -11,7 +11,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { PROJECTS, HOUSE, partnerOf, partnerContracts } from './projects.js';
 import { drawProject, drawEmptySlot, drawNft, AW, AH } from './art.js';
 import { Score } from './audio.js';
-import { CHAINS, chainById, connectWallet, chainNfts, rhPartnerNfts, rhTokenInstance, tokenInstance, loadImage, proxied } from './wallet.js';
+import { CHAINS, chainById, connectWallet, chainNfts, rhPartnerNfts, rhTokenInstance, tokenInstance, loadImage, sources } from './wallet.js';
 
 const $ = s => document.querySelector(s);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -863,8 +863,15 @@ function renderChips() {
 }
 function renderGrid() {
   const g = $('#dGrid'); const list = assets.filter(x => chainFilter === 'all' || x.chain === chainFilter);
-  g.innerHTML = list.map((x, i) => `<button class="nft ${picks.has(x.key) ? 'sel' : ''}" data-k="${esc(x.key)}"><img loading="lazy" alt="" referrerpolicy="no-referrer" src="${esc(x.img)}"><span>${esc(x.name)}</span>${x.collection ? `<em>${esc(x.collection)}</em>` : ''}</button>`).join('');
-  g.querySelectorAll('img').forEach(im => im.onerror = function () { const src = this.getAttribute('src'); if (!src.startsWith('https://images.weserv.nl') && !src.startsWith('data:')) this.src = proxied(src, 240); else this.onerror = null; });
+  g.innerHTML = list.map((x, i) => `<button class="nft ${picks.has(x.key) ? 'sel' : ''}" data-k="${esc(x.key)}"><img loading="lazy" alt="" referrerpolicy="no-referrer" data-src="${esc(x.img)}" src="${esc(sources(x.img)[0])}"><span>${esc(x.name)}</span>${x.collection ? `<em>${esc(x.collection)}</em>` : ''}</button>`).join('');
+  g.querySelectorAll('img').forEach(im => {
+    const rest = sources(im.getAttribute('src'), 240).filter(u => u !== im.getAttribute('src'));
+    im.onerror = () => {
+      if (rest.length) { im.src = rest.shift(); return; }
+      im.onerror = null; const v = document.createElement('video'); // art that is an mp4
+      v.muted = v.playsInline = true; v.preload = 'metadata'; v.src = sources(im.dataset.src)[0] + '#t=1'; im.replaceWith(v);
+    };
+  });
   g.querySelectorAll('.nft').forEach(b => b.onclick = () => {
     const k = b.dataset.k, room = freeSlots().length;
     if (picks.has(k)) picks.delete(k); else if (picks.size < room) picks.add(k); else return toast(room ? `The tree has ${room} free place${room === 1 ? '' : 's'}` : 'The tree is full. Take one down to make room.');

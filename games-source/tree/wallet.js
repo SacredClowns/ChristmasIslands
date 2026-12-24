@@ -8,10 +8,20 @@ export const CHAINS = [
 ];
 export const chainById = id => CHAINS.find(c => c.id === id) || CHAINS[0];
 
+// Public IPFS gateways that serve pictures to other sites, best first. (ipfs.io and dweb.link refused every
+// collection's art when tested on 24 Dec 2026, and the explorer hands out dweb.link addresses.)
+const IPFS = ['https://ipfs.filebase.io/ipfs/', 'https://gateway.pinata.cloud/ipfs/'];
+// Every address worth trying for a picture, in order.
+export function sources(u, w) {
+  if (!/^https?:/.test(u)) return [u];
+  const m = u.match(/^https?:\/\/[^/]+\/ipfs\/(.+)$/);
+  return [...new Set([...(m ? IPFS.map(g => g + m[1]) : []), u, proxied(m ? IPFS[0] + m[1] : u, w)])];
+}
+
 export function ipfs(u) {
   if (!u || typeof u !== 'string') return '';
   u = u.trim();
-  if (u.startsWith('ipfs://')) return 'https://ipfs.io/ipfs/' + u.slice(7).replace(/^ipfs\//, '');
+  if (u.startsWith('ipfs://')) return IPFS[0] + u.slice(7).replace(/^ipfs\//, '');
   if (u.startsWith('ar://')) return 'https://arweave.net/' + u.slice(5);
   return u;
 }
@@ -66,25 +76,35 @@ export async function tokenInstance(chainId, contract, id) {
 }
 
 // ---- Robinhood Chain straight from the public node (the backup when the explorer doesn't answer) ----
-// The node throttles bursts: after about 25 quick calls it refuses the rest, and the browser reports that as a plain
-// network error (TypeError), not a 429. So calls go out a few at a time and refused ones are tried again.
+// The node throttles bursts: after about 25 quick requests it refuses the rest, and the browser reports that as a plain
+// network error (TypeError), not a 429. So calls made at the same moment travel together as one JSON-RPC batch, one batch
+// at a time, and a refused batch is tried again.
 const RH_RPC = 'https://rpc.mainnet.chain.robinhood.com';
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
-let rid = 0, inFlight = 0; const queue = [];
-const slot = () => inFlight < 4 ? (inFlight++, Promise.resolve()) : new Promise(r => queue.push(r));
-const free = () => { const n = queue.shift(); if (n) n(); else inFlight--; };
-async function rpc(method, params, ms = 20000) {
-  for (let tries = 0; ; tries++) {
-    await slot();
-    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms);
+const BATCH = 20; let waiting = [], pumping = false;
+function rpc(method, params) {
+  return new Promise((res, rej) => { waiting.push({ method, params, res, rej }); if (!pumping) { pumping = true; setTimeout(pump, 15); } });
+}
+async function pump() {
+  while (waiting.length) {
+    const jobs = waiting.splice(0, BATCH);
     try {
-      const r = await fetch(RH_RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++rid, method, params }), signal: ac.signal });
-      if (r.status === 429 && tries < 5) throw Object.assign(new Error('busy'), { retry: true });
-      const j = await r.json(); if (j.error) throw new Error(j.error.message || 'rpc'); return j.result;
-    } catch (e) {
-      if (!(e.retry || e instanceof TypeError) || tries >= 5) throw e;
-    } finally { clearTimeout(t); free(); }
-    await new Promise(r => setTimeout(r, 600 * (tries + 1)));
+      const out = await sendBatch(jobs.map((q, id) => ({ jsonrpc: '2.0', id, method: q.method, params: q.params })));
+      const byId = new Map(out.map(r => [r.id, r]));
+      jobs.forEach((q, id) => { const r = byId.get(id); if (!r || r.error) q.rej(new Error(r?.error?.message || 'rpc')); else q.res(r.result); });
+    } catch (e) { jobs.forEach(q => q.rej(e)); }
+  }
+  pumping = false;
+}
+async function sendBatch(body) {
+  for (let tries = 0; ; tries++) {
+    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 20000);
+    try {
+      const r = await fetch(RH_RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ac.signal });
+      if (!r.ok) throw new Error('http ' + r.status);
+      const j = await r.json(); if (!Array.isArray(j)) throw new Error(j.error?.message || 'rpc'); return j;
+    } catch (e) { if (tries >= 3) throw e; } finally { clearTimeout(t); }
+    await new Promise(r => setTimeout(r, 700 * (tries + 1)));
   }
 }
 const pad32 = a => '0x' + a.toLowerCase().replace(/^0x/, '').padStart(64, '0');
@@ -111,11 +131,10 @@ async function metaOf(c, id) {
   try { return await getJSON(ipfs(uri), 10000); } catch (e) { return {}; }
 }
 const SPAN = 9_000_000;
-let headCache = null;
 async function logsTo(contract, addr) {
-  const head = await (headCache || (headCache = rpc('eth_blockNumber', []).then(h => parseInt(h, 16))));
+  const head = parseInt(await rpc('eth_blockNumber', []), 16);
   const spans = []; for (let a = 0; a <= head; a += SPAN) spans.push([a, Math.min(head, a + SPAN - 1)]);
-  const res = await Promise.all(spans.map(([a, b]) => rpc('eth_getLogs', [{ fromBlock: '0x' + a.toString(16), toBlock: '0x' + b.toString(16), address: contract, topics: [TRANSFER, null, pad32(addr)] }], 30000)));
+  const res = await Promise.all(spans.map(([a, b]) => rpc('eth_getLogs', [{ fromBlock: '0x' + a.toString(16), toBlock: '0x' + b.toString(16), address: contract, topics: [TRANSFER, null, pad32(addr)] }])));
   return res.flat();
 }
 // The pieces of one collection an address holds, as the explorer lists them (one small request per 50 pieces).
@@ -164,16 +183,28 @@ export async function rhTokenInstance(contract, id) {
 
 // Loads an image WebGL may use. Falls back to a CORS image proxy when the host sends no CORS headers.
 export function proxied(u, w = 640) { return `https://images.weserv.nl/?url=${encodeURIComponent(u.replace(/^https?:\/\//, ''))}&w=${w}&h=${Math.round(w * 1.25)}&fit=inside&output=png`; }
-export function loadImage(src) {
-  const one = u => new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.onload = () => res(im); im.onerror = rej; im.src = u; });
-  if (src.startsWith('data:') || src.startsWith('blob:')) return one(src).then(shrink);
-  if (src.startsWith('data:image/svg')) return one(src);
-  return one(src).catch(() => one(proxied(src))).then(shrink);
+export async function loadImage(src) {
+  const one = u => new Promise((res, rej) => { const im = new Image(), t = setTimeout(rej, 12000); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.onload = () => { clearTimeout(t); res(im); }; im.onerror = e => { clearTimeout(t); rej(e); }; im.src = u; });
+  if (!/^https?:/.test(src)) return one(src).then(shrink);
+  const all = sources(src);
+  for (const u of all) { try { return shrink(await one(u)); } catch (e) { } }
+  for (const u of all.slice(0, -1)) { try { return await frameOf(u); } catch (e) { } }
+  throw new Error('noimage');
+}
+// Some collections' "image" is an mp4: hang a still from it.
+function frameOf(u) {
+  return new Promise((res, rej) => {
+    const v = document.createElement('video'), t = setTimeout(rej, 15000);
+    v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.preload = 'auto';
+    v.onerror = () => { clearTimeout(t); rej(new Error('novideo')); };
+    v.onloadeddata = () => { v.onseeked = () => { clearTimeout(t); try { res(shrink(v)); } catch (e) { rej(e); } }; v.currentTime = Math.min(1, (v.duration || 1) / 2); };
+    v.src = u; v.load();
+  });
 }
 // Big NFT art (often 2–4k px) is drawn once into a small canvas so two dozen ornaments
 // don't exhaust GPU memory and drop the WebGL context.
 function shrink(im) {
-  const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, k = Math.min(1, 720 / Math.max(w, h));
+  const w = im.naturalWidth || im.videoWidth || im.width, h = im.naturalHeight || im.videoHeight || im.height, k = Math.min(1, 720 / Math.max(w, h));
   if (!w || !h) return im;
   const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
   const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
