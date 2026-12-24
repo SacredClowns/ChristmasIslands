@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Midnight Sleigh · Aurora Point #070",
+  "description": "One of 111 animated Christmas Islands ornaments. Each pairs a unique guardian and setting with a shared reading of Twas the Night Before Christmas by Miles.",
+  "image": "https://christmasislands.co/miles/art/70.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=70",
+  "external_url": "https://christmasislands.co/miles/?id=70",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Rare"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "Aurora Point"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Midnight Sleigh"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Rose Gold"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Emerald"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Snowfall"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Ribbon of Light"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 070"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Pip · The Evergreen #104",
+  "description": "One of 111 animated Christmas Islands ornaments. Each pairs a unique guardian and setting with a shared reading of Twas the Night Before Christmas by Miles.",
+  "image": "https://christmasislands.co/miles/art/104.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=104",
+  "external_url": "https://christmasislands.co/miles/?id=104",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Classic"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "The Evergreen"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Pip"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Sun Gold"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Ice Diamond"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Stardust"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Firefly Waltz"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 104"
+    }
+  ]
+}

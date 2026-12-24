@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Midnight Sleigh · Lantern Reach #026",
+  "description": "One of 111 animated Christmas Islands ornaments. Each pairs a unique guardian and setting with a shared reading of Twas the Night Before Christmas by Miles.",
+  "image": "https://christmasislands.co/miles/art/26.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=26",
+  "external_url": "https://christmasislands.co/miles/?id=26",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Classic"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "Lantern Reach"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Midnight Sleigh"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Sun Gold"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Emerald"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Gold dust"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Firefly Waltz"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 026"
+    }
+  ]
+}

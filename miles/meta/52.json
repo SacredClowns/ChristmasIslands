@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Carousel · The Star Mooring #052",
+  "description": "One of 111 animated Christmas Islands ornaments. Each pairs a unique guardian and setting with a shared reading of Twas the Night Before Christmas by Miles.",
+  "image": "https://christmasislands.co/miles/art/52.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=52",
+  "external_url": "https://christmasislands.co/miles/?id=52",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Classic"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "The Star Mooring"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Carousel"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Sun Gold"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Amethyst"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Snowfall"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Firefly Waltz"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 052"
+    }
+  ]
+}

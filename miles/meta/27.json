@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Carousel · Aurora Point #027",
+  "description": "One of 111 animated Christmas Islands ornaments. Each pairs a unique guardian and setting with a shared reading of Twas the Night Before Christmas by Miles.",
+  "image": "https://christmasislands.co/miles/art/27.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=27",
+  "external_url": "https://christmasislands.co/miles/?id=27",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Classic"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "Aurora Point"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Carousel"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Sun Gold"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Ice Diamond"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Stardust"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Firefly Waltz"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 027"
+    }
+  ]
+}

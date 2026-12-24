@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Frost Bear · The Frozen Lake #057",
+  "description": "One of 111 animated Christmas Islands ornaments. Each pairs a unique guardian and setting with a shared reading of Twas the Night Before Christmas by Miles.",
+  "image": "https://christmasislands.co/miles/art/57.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=57",
+  "external_url": "https://christmasislands.co/miles/?id=57",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Classic"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "The Frozen Lake"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Frost Bear"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Sun Gold"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Amethyst"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Stardust"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Firefly Waltz"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 057"
+    }
+  ]
+}

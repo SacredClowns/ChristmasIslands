@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Carousel · The Frozen Lake #014",
+  "description": "One of 111 animated Christmas Islands ornaments. Each pairs a unique guardian and setting with a shared reading of Twas the Night Before Christmas by Miles.",
+  "image": "https://christmasislands.co/miles/art/14.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=14",
+  "external_url": "https://christmasislands.co/miles/?id=14",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Rare"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "The Frozen Lake"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Carousel"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Rose Gold"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Garnet"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Snowfall"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Ribbon of Light"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 014"
+    }
+  ]
+}

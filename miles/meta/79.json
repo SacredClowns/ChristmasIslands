@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Carousel · The Long Table #079",
+  "description": "One of 111 animated Christmas Islands ornaments. Each pairs a unique guardian and setting with a shared reading of Twas the Night Before Christmas by Miles.",
+  "image": "https://christmasislands.co/miles/art/79.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=79",
+  "external_url": "https://christmasislands.co/miles/?id=79",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Rare"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "The Long Table"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Carousel"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Rose Gold"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Amethyst"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Gold dust"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Ribbon of Light"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 079"
+    }
+  ]
+}

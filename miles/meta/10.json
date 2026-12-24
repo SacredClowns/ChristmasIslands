@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Carousel · Lantern Reach #010",
+  "description": "One of 111 animated Christmas Islands ornaments. Each pairs a unique guardian and setting with a shared reading of Twas the Night Before Christmas by Miles.",
+  "image": "https://christmasislands.co/miles/art/10.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=10",
+  "external_url": "https://christmasislands.co/miles/?id=10",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Epic"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "Lantern Reach"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Carousel"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Moon Silver"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Ice Diamond"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Snowfall"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Polar Crown"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 010"
+    }
+  ]
+}

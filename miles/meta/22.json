@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Saint Nicholas · Ember Isle #022",
+  "description": "One of 111 animated Christmas Islands ornaments. Each pairs a unique guardian and setting with a shared reading of Twas the Night Before Christmas by Miles.",
+  "image": "https://christmasislands.co/miles/art/22.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=22",
+  "external_url": "https://christmasislands.co/miles/?id=22",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Rare"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "Ember Isle"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Saint Nicholas"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Rose Gold"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Sapphire"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Snowfall"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Ribbon of Light"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 022"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Star Voyager · The Midnight Crossing #110",
+  "description": "One of 111 animated Christmas Islands ornaments. Each pairs a unique guardian and setting with a shared reading of Twas the Night Before Christmas by Miles.",
+  "image": "https://christmasislands.co/miles/art/110.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=110",
+  "external_url": "https://christmasislands.co/miles/?id=110",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Legendary"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "The Midnight Crossing"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Star Voyager"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Aurora"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Amethyst"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Stardust"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Meteor Shower"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 110"
+    }
+  ]
+}
