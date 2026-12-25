@@ -24,10 +24,17 @@ I The Isle of First Snow · II Bell Tower Isle · III Lantern Reach · IV Ribbon
 
 Each island is one action, four acts, and a reveal where what you played becomes the piece. Before its night an island plays in preview (acts can be skipped, minting is off). The mint button is a stub until the Islands contract exists; the hook is the `#rv-mint` handler in `games-source/src/boot.js`.
 
+## The whole island
+
+`games-source/src/config.js` decides how the islands open. `whole:true` opens all twelve at one moment: `opens` is that moment as an ISO time (empty means open now), `closes` is optional. `whole:false` brings back one island a night from December `first`.
+
+Every 3D island has a painted sky and a film grade; the look of each is one line in the `LOOKS` table at the top of `games-source/gl3d/kit.js`. Each island also has an heirloom, a playable WebGL object shown at the reveal and in The Twelve Heirlooms (`games-source/heirlooms/`, built to `islands/heirlooms.js`, stills in `islands/art/`).
+
 ## Changing the island games
 
 ```
 cd games-source
+sh bell3d/build.sh && sh gl3d/build.sh && sh heirlooms/build.sh   # the 3D bundles; set NM to a folder with three@0.160.0 and esbuild@0.20.2
 python3 build.py --vps        # writes games-source/dist/
 cp -r dist/islands/. ../islands/
 ```

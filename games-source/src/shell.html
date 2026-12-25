@@ -65,9 +65,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offs
 </style>
 <section id="chart" class="ov on" aria-label="The chart of twelve islands">
   <div class="ch-in">
-    <div class="ch-top"><div class="brand">Christmas Islands</div><button class="chip" id="snd-chart">Sound on</button></div>
+    <div class="ch-top"><div class="brand">Christmas Islands</div><span class="ch-btns"><button class="chip gold" id="open-coll">The Twelve Heirlooms</button><button class="chip" id="snd-chart">Sound on</button></span></div>
     <h1>The Twelve Islands</h1>
-    <p class="lede">Twelve islands, twelve games. Each island teaches one action and plays out in four acts. When the last act ends, what you played becomes the piece you keep.</p>
+    <p class="lede">Twelve islands, twelve games. Each island teaches one action and plays out in four acts. When the last act ends, what you played becomes the piece you keep, and the island gives you its heirloom.</p>
     <div class="ch-stat"><div><small>Pieces kept</small><b id="st-kept">0 / 12</b></div><div><small>Voyage score</small><b id="st-score">0</b></div><div><small>Tonight</small><b id="st-night">Harbor Day</b></div><div><small>Next island opens in</small><b id="st-next">--</b></div></div>
     <div id="grid"></div>
     <p class="ch-foot" id="ch-foot"></p>
@@ -146,6 +146,14 @@ body.rhythm #card{background:radial-gradient(ellipse at 50% 55%,rgba(4,6,16,.15)
 /* reveal */
 #rev{display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 50% 50%,rgba(4,6,16,.55),rgba(4,6,16,.93) 75%);overflow-y:auto}
 .rev-in{width:min(960px,100%);display:grid;grid-template-columns:minmax(0,380px) 1fr;gap:clamp(18px,4vw,44px);align-items:center;margin:auto}
+.ch-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.chip.gold{border-color:#f3dc9a;color:#f3dc9a}.chip.on{background:#f3dc9a;color:#1c1204}.chip.held{box-shadow:inset 0 -2px 0 #f3dc9a}
+#pc.heir{transform:none!important;box-shadow:0 0 0 2px #241804,0 0 0 5px #f6dc8c,0 0 0 9px #a8761c,0 0 0 11px #fff3c4,0 0 0 14px #8a5c14,0 0 0 16px #241804,0 50px 110px rgba(0,0,0,.85),0 0 80px color-mix(in srgb,var(--c) 26%,transparent);background:#000}#pc.heir .holo,#pc.heir .glare{display:none}
+#coll{overflow:auto;background:radial-gradient(ellipse at 50% 26%,#1a120e,#060403 72%)}.co-in{max-width:760px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px 30px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}.co-in .ch-top{width:100%;display:flex;justify-content:space-between;align-items:center}.co-in h1{margin:4px 0 0}
+.co-frame{--s:min(58vh,118vw);width:calc(var(--s)*.75);height:var(--s);padding:calc(var(--s)*.04);flex:none;background:linear-gradient(135deg,#5c3e0e,#f6dc8c 16%,#a8761c 31%,#fff3c4 49%,#8a5c14 66%,#e9c460 83%,#3e2a08);box-shadow:0 0 0 2px #241804,inset 0 0 0 2px rgba(255,255,255,.22),inset 0 0 calc(var(--s)*.03) rgba(60,36,4,.7),0 40px 90px rgba(0,0,0,.85)}
+#co-mat{position:relative;width:100%;height:100%;background:#000;box-shadow:inset 0 0 0 3px #1c1204}
+.co-plq{padding:7px 22px 9px;background:linear-gradient(180deg,#dcb85e,#8a6418 55%,#c69c3c);color:#2a1a04;border-radius:2px;box-shadow:0 2px 0 rgba(255,255,255,.35) inset,0 6px 16px rgba(0,0,0,.6)}.co-plq b{display:block;font:italic 600 21px "Cormorant Garamond",Georgia,serif}.co-plq span{display:block;font:600 10px Georgia,serif;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.co-bar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.co-bar .chip{min-width:38px}
+.pc-st:has(#pc.heir){padding:18px}@media (max-width:760px){.pc-st:has(#pc.heir){width:min(330px,80vw);margin-top:6px}}
 .pc-st{perspective:1200px}
 #pc{position:relative;width:100%;aspect-ratio:3/4;border-radius:6px;box-shadow:0 50px 110px rgba(0,0,0,.8),0 0 70px color-mix(in srgb,var(--c) 30%,transparent);transform:rotateY(-78deg) scale(.78);opacity:0;transition:transform 1.5s cubic-bezier(.2,.9,.2,1) .2s,opacity .7s ease .2s}
 #rev.on #pc{transform:rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg));opacity:1}
@@ -165,10 +173,11 @@ body.cine .bars{transform:none}
 .stat small{font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:rgba(243,220,154,.7)}
 .stat b{font-size:22px;color:#fff4d6;font-variant-numeric:tabular-nums}
 #rv-text{color:rgba(239,230,207,.88);line-height:1.5;font-size:17px;margin-bottom:18px;max-width:52ch}
+#rv-traits{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}#rv-traits .tr{display:flex;flex-direction:column;padding:6px 11px;border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);border-radius:9px;background:rgba(10,14,30,.55)}#rv-traits small{font:600 9px var(--caps);letter-spacing:.22em;text-transform:uppercase;color:rgba(243,220,154,.65)}#rv-traits b{font:500 15px var(--caps);color:var(--tc)}#rv-traits .t4{box-shadow:0 0 14px rgba(191,230,255,.45)}#rv-traits .t3{box-shadow:0 0 10px rgba(255,210,122,.3)}
 #rv-note{margin-top:12px;font-size:14px;color:rgba(239,230,207,.55);max-width:52ch}
 #toast{position:fixed;z-index:9;left:50%;top:max(70px,env(safe-area-inset-top));transform:translateX(-50%);padding:10px 18px;border:1px solid var(--gold3);border-radius:999px;background:rgba(5,7,20,.9);font-family:var(--fell);font-style:italic;font-size:15px;color:var(--ivory);opacity:0;transition:opacity .5s;pointer-events:none;max-width:92vw;text-align:center}
 #toast.on{opacity:1}
-@media (max-width:760px){.rev-in{grid-template-columns:1fr;gap:14px;text-align:center}.pc-st{width:min(230px,56vw);margin:0 auto}.stat{justify-content:center;gap:16px}.stat b{font-size:18px}#rev .row{justify-content:center}#rv-text{font-size:15px;margin-inline:auto}
+@media (max-width:760px){#rv-traits{justify-content:center}.rev-in{grid-template-columns:1fr;gap:14px;text-align:center}.pc-st{width:min(230px,56vw);margin:0 auto}.stat{justify-content:center;gap:16px}.stat b{font-size:18px}#rev .row{justify-content:center}#rv-text{font-size:15px;margin-inline:auto}
   .isl{grid-template-columns:78px 1fr}.isl canvas{width:78px;height:104px}.h-foot .chip,.chip{padding:8px 12px;font-size:10px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -180,10 +189,21 @@ body.cine .bars{transform:none}
       <h2 id="rv-name"></h2>
       <div class="stat"><div><small>Score</small><b id="rv-score">0</b></div><div><small>Finish</small><b id="rv-rank">Frost</b></div><div><small>Best run</small><b id="rv-combo">0</b></div></div>
       <p id="rv-text"></p>
-      <div class="row"><button class="btn-gold" id="rv-mint">Mint with your Ferry Ticket</button><button class="btn-ghost" id="rv-again">Play again</button></div>
+      <div class="row"><button class="btn-gold" id="rv-mint">Mint with your Robin Rabbit</button><button class="btn-ghost" id="rv-again">Play again</button></div>
+      <div class="row" style="margin-top:10px"><button class="chip gold" id="rv-heir">See its heirloom ›</button><button class="chip gold" id="rv-wind" hidden>Wind the music box ♪</button></div>
       <div class="row" style="margin-top:10px"><button class="chip" id="rv-next">Next island ›</button><button class="chip" id="rv-chart">‹ The chart</button></div>
       <p id="rv-note"></p>
     </div>
+  </div>
+</section>
+<section id="coll" class="ov" aria-label="The twelve heirlooms">
+  <div class="co-in">
+    <div class="ch-top"><button class="chip" id="co-back">‹ The chart</button><button class="chip gold" id="co-wind">Wind the music box ♪</button></div>
+    <h1>The Twelve Heirlooms</h1>
+    <p class="lede">One heirloom from each island: the art behind every game. The ones you hold wear the finish you earned. Drag to turn, tap to play.</p>
+    <div class="co-frame"><div id="co-mat"></div></div>
+    <div class="co-plq"><b id="co-nm"></b><span id="co-ln"></span></div>
+    <div class="co-bar" id="co-isl"></div><div class="co-bar" id="co-fin"></div>
   </div>
 </section>
 <div id="toast" role="status"></div>
