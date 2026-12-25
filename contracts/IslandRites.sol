@@ -5,25 +5,32 @@ pragma solidity ^0.8.24;
   Christmas Islands · The Twelve Islands
   One ERC-721 for all twelve island pieces on Robinhood Chain (mainnet 4663, testnet 46630).
 
-  - The whole island opens at once: all twelve islands are open from `opens` until `closes` (0 = no closing time).
-  - Each island starts with 111 editions, numbered from 1 in the order they are minted. The owner can raise an
-    island's cap at any time (setCap / setCapAll); a cap can never go below what is already minted.
-  - Minting needs a Ferry Ticket: the caller must own `ticketId`. Each ticket mints once per island.
-  - Everything lives on chain, no pinning service:
-      * the piece's play record (`data`, compressed by the site) is emitted in PieceData,
-      * tokenURI is a data: JSON built here, with image from the site and animation_url pointing at the
-        living piece, which the site redraws from PieceData.
+  Built to stay open to change without a new collection:
+  - WHO MAY MINT is a separate gate contract (`gate`, see IslandGates.sol) that the owner can swap at any time.
+    The launch gate is RabbitGate: the caller must hold a Robin Rabbit that is not approved for sale.
+    A key (a rabbit number) mints once per island, whoever holds it: no repeats. `walletLimit` caps how many
+    pieces one wallet may mint on one island (1 at launch; 0 = no limit).
+  - HOW MANY: each island starts with 111 pieces. The owner can raise a cap at any time (setCap / setCapAll),
+    never below what is already minted.
+  - WHEN: all twelve islands are open from `opens` until `closes` (0 = no closing time).
+  - DYNAMIC PIECES: a holder can replay an island and `reseal` their piece with the new run (when resealOpen).
+    Every change emits ERC-4906 MetadataUpdate so marketplaces refresh.
+  - OPEN METADATA: tokenURI comes from, in order: `renderer` (a contract the owner can set), a per-token
+    override, `metadataRoot` + id + ".json", or the JSON built on chain here. The play record (`data`,
+    compressed by the site) is emitted in PieceData; the newest one for a token is its current record.
   - Token id = island * 100000 + edition, e.g. 400047 = Island V, No. 047 (room for a raised cap).
 */
 
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
-import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {ERC2981} from "@openzeppelin/contracts/token/common/ERC2981.sol";
-import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {Ownable, Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
+import {IIslandGate} from "./IslandGates.sol";
+
+interface IIslandRenderer { function tokenURI(uint256 tokenId) external view returns (string memory); }
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
 
-contract IslandRites is ERC721, ERC2981, Ownable {
+contract IslandRites is ERC721, ERC2981, Ownable2Step {
     using Strings for uint256;
 
     uint8 public constant ISLANDS = 12;
@@ -31,7 +38,13 @@ contract IslandRites is ERC721, ERC2981, Ownable {
     uint256 public constant MAX_TITLE = 64;
     uint256 public constant MAX_DATA = 12000;
 
-    IERC721 public ferryTicket;
+    IIslandGate public gate;        // who may mint; swappable
+    address public renderer;        // optional IIslandRenderer; 0 = use the rules below
+    string public metadataRoot;     // optional: metadataRoot + tokenId + ".json"
+    mapping(uint256 => string) public tokenOverride; // optional per-token URI
+    string public contractURI;      // collection-level metadata (ERC-7572)
+    bool public resealOpen = true;  // holders may update their piece from a new run
+    uint8 public walletLimit = 1;   // pieces one wallet may mint per island; 0 = no limit
     uint64 public opens;       // the whole island opens (unix seconds)
     uint64 public closes;      // 0 = stays open
     uint16[ISLANDS] public cap; // editions per island; starts at 111 each, the owner can raise it
@@ -42,20 +55,29 @@ contract IslandRites is ERC721, ERC2981, Ownable {
 
     uint256 public totalMinted;
     uint16[ISLANDS] public minted;                              // per-island count
-    mapping(uint8 => mapping(uint256 => bool)) public ticketUsed; // island => ticketId => used
+    mapping(address => mapping(uint8 => mapping(uint256 => bool))) public keyUsed; // gate => island => key => used
+    mapping(uint8 => mapping(address => uint16)) public walletMints;               // island => wallet => count
 
-    struct Piece { uint8 island; uint16 edition; uint8 finish; uint32 score; uint16 ticketId; string title; }
+    struct Piece { uint8 island; uint16 edition; uint8 finish; uint32 score; uint64 keyId; address gate; string title; }
     mapping(uint256 => Piece) private _pieces;
 
-    event RiteMinted(uint256 indexed tokenId, uint8 indexed island, uint16 edition, uint256 indexed ticketId, address maker);
+    event RiteMinted(uint256 indexed tokenId, uint8 indexed island, uint16 edition, uint256 indexed keyId, address maker);
+    event Resealed(uint256 indexed tokenId, uint8 finish, uint32 score);
+    event GateSet(address gate);
+    event MetadataUpdate(uint256 _tokenId);                              // ERC-4906
+    event BatchMetadataUpdate(uint256 _fromTokenId, uint256 _toTokenId);  // ERC-4906
+    event ContractURIUpdated();                                           // ERC-7572
     event PieceData(uint256 indexed tokenId, bytes data);
     event CapSet(uint8 indexed island, uint16 cap);
     event WindowSet(uint64 opens, uint64 closes);
 
     error IslandClosed();
     error IslandFull();
-    error NotTicketHolder();
-    error TicketAlreadyUsed();
+    error NotAllowed();        // the gate refused: not the holder, or the key is approved for sale
+    error KeyAlreadyUsed();    // this key has already minted this island
+    error WalletLimit();
+    error NotPieceOwner();
+    error ResealClosed();
     error WrongPrice();
     error Paused();
     error BadIsland();
@@ -64,11 +86,11 @@ contract IslandRites is ERC721, ERC2981, Ownable {
     error BadFinish();
     error CapBelowMinted();
 
-    constructor(address ticket, uint64 opens_, address royaltyTo, string memory site_)
+    constructor(address gate_, uint64 opens_, address royaltyTo, string memory site_)
         ERC721("Christmas Islands: The Twelve Islands", "ISLE")
         Ownable(msg.sender)
     {
-        ferryTicket = IERC721(ticket);
+        gate = IIslandGate(gate_);
         opens = opens_;
         site = site_;
         art = string.concat(site_, "islands/art/heirloom-");
@@ -86,32 +108,53 @@ contract IslandRites is ERC721, ERC2981, Ownable {
 
     // ---- mint ----
     /// @param island 0..11
-    /// @param ticketId a Ferry Ticket the caller owns, not yet used on this island
+    /// @param keyId the key the gate checks (at launch: a Robin Rabbit the caller holds, not approved for sale)
     /// @param title the piece's generated name (printable text, no quotes or backslashes)
     /// @param finish 0 Frost, 1 Silver, 2 Gilded, 3 Starlit
     /// @param data the compressed play record the site redraws the piece from
-    function mint(uint8 island, uint256 ticketId, string calldata title, uint8 finish, uint32 score, bytes calldata data)
+    /// @param proof whatever the gate needs (empty for most gates)
+    function mint(uint8 island, uint256 keyId, string calldata title, uint8 finish, uint32 score, bytes calldata data, bytes calldata proof)
         external payable returns (uint256 tokenId)
     {
         if (paused) revert Paused();
         if (island >= ISLANDS) revert BadIsland();
         if (!isOpen(island)) revert IslandClosed();
         if (minted[island] >= cap[island]) revert IslandFull();
-        if (ferryTicket.ownerOf(ticketId) != msg.sender) revert NotTicketHolder();
-        if (ticketUsed[island][ticketId]) revert TicketAlreadyUsed();
+        IIslandGate g = gate;
+        if (keyId > type(uint64).max || !g.allowed(msg.sender, island, keyId, proof)) revert NotAllowed();
+        if (keyUsed[address(g)][island][keyId]) revert KeyAlreadyUsed();
+        if (walletLimit != 0 && walletMints[island][msg.sender] >= walletLimit) revert WalletLimit();
         if (msg.value != price) revert WrongPrice();
-        if (finish > 3) revert BadFinish();
-        if (data.length == 0 || data.length > MAX_DATA) revert BadData();
-        _checkTitle(bytes(title));
+        _checkRun(bytes(title), finish, data);
 
-        ticketUsed[island][ticketId] = true;
+        keyUsed[address(g)][island][keyId] = true;
+        walletMints[island][msg.sender]++;
         uint16 edition = ++minted[island];
         tokenId = uint256(island) * 100000 + edition;
-        _pieces[tokenId] = Piece(island, edition, finish, score, uint16(ticketId), title);
+        _pieces[tokenId] = Piece(island, edition, finish, score, uint64(keyId), address(g), title);
         totalMinted++;
-        emit RiteMinted(tokenId, island, edition, ticketId, msg.sender);
+        emit RiteMinted(tokenId, island, edition, keyId, msg.sender);
         emit PieceData(tokenId, data);
         _safeMint(msg.sender, tokenId);
+    }
+
+    /// A holder replays the island and seals the new run into the piece they already own.
+    function reseal(uint256 tokenId, string calldata title, uint8 finish, uint32 score, bytes calldata data) external {
+        if (paused) revert Paused();
+        if (!resealOpen) revert ResealClosed();
+        if (_ownerOf(tokenId) != msg.sender) revert NotPieceOwner();
+        _checkRun(bytes(title), finish, data);
+        Piece storage p = _pieces[tokenId];
+        p.title = title; p.finish = finish; p.score = score;
+        emit PieceData(tokenId, data);
+        emit Resealed(tokenId, finish, score);
+        emit MetadataUpdate(tokenId);
+    }
+
+    function _checkRun(bytes memory title, uint8 finish, bytes calldata data) private pure {
+        if (finish > 3) revert BadFinish();
+        if (data.length == 0 || data.length > MAX_DATA) revert BadData();
+        _checkTitle(title);
     }
 
     // Titles go into JSON as-is, so only allow printable text: no control characters, quotes or backslashes.
@@ -141,27 +184,43 @@ contract IslandRites is ERC721, ERC2981, Ownable {
 
     function tokenURI(uint256 tokenId) public view override returns (string memory) {
         _requireOwned(tokenId);
+        if (renderer != address(0)) return IIslandRenderer(renderer).tokenURI(tokenId);
+        if (bytes(tokenOverride[tokenId]).length != 0) return tokenOverride[tokenId];
+        if (bytes(metadataRoot).length != 0) return string.concat(metadataRoot, tokenId.toString(), ".json");
         Piece storage p = _pieces[tokenId];
+        string memory key = _keyName(p.gate);
         string memory isle = string.concat("Island ", _roman(p.island), unicode" · ", islandName(p.island));
         string memory no = string.concat("No. ", _pad3(p.edition));
         string memory view_ = string.concat(site, "islands/", uint256(p.island + 1).toString(), "/?piece=", tokenId.toString());
         bytes memory json = abi.encodePacked(
             '{"name":"', p.title, unicode" · ", no, '",',
             '"description":"', isle, ". ", no,
-            ". Drawn from one player's run on Christmas Islands and minted with Ferry Ticket #", uint256(p.ticketId).toString(),
-            '. No two are alike. Open it to watch it move.",',
+            ". Drawn from one player's run on Christmas Islands and minted with ", key, " #", uint256(p.keyId).toString(),
+            '. No two are alike, and its holder can replay the island to change it. Open it to watch it move.",',
             '"image":"', art, uint256(p.island + 1).toString(), '.jpg",',
             '"animation_url":"', view_, '","external_url":"', view_, '",',
             '"attributes":[{"trait_type":"Island","value":"', isle, '"},',
             '{"trait_type":"Finish","value":"', _finish(p.finish), '"},',
             '{"trait_type":"Edition","display_type":"number","value":', uint256(p.edition).toString(), ',"max_value":', uint256(cap[p.island]).toString(), "},",
             '{"trait_type":"Score","display_type":"number","value":', uint256(p.score).toString(), "},",
-            '{"trait_type":"Ferry Ticket","value":"#', uint256(p.ticketId).toString(), '"}]}'
+            '{"trait_type":"', key, '","value":"#', uint256(p.keyId).toString(), '"}]}'
         );
         return string.concat("data:application/json;base64,", Base64.encode(json));
     }
 
+    function _keyName(address g) private view returns (string memory) {
+        try IIslandGate(g).keyName() returns (string memory n) { return n; } catch { return "Key"; }
+    }
+
     // ---- owner ----
+    function setGate(address g) external onlyOwner { gate = IIslandGate(g); emit GateSet(g); }
+    function setWalletLimit(uint8 n) external onlyOwner { walletLimit = n; }
+    function setResealOpen(bool on) external onlyOwner { resealOpen = on; }
+    function setRenderer(address r) external onlyOwner { renderer = r; emit BatchMetadataUpdate(0, type(uint256).max); }
+    function setMetadataRoot(string calldata root) external onlyOwner { metadataRoot = root; emit BatchMetadataUpdate(0, type(uint256).max); }
+    function setTokenURI(uint256 tokenId, string calldata uri) external onlyOwner { tokenOverride[tokenId] = uri; emit MetadataUpdate(tokenId); }
+    function setContractURI(string calldata uri) external onlyOwner { contractURI = uri; emit ContractURIUpdated(); }
+    function refreshMetadata(uint256 first, uint256 last) external onlyOwner { emit BatchMetadataUpdate(first, last); }
     function setPrice(uint256 p) external onlyOwner { price = p; }
     function setPaused(bool p) external onlyOwner { paused = p; }
     function setWindow(uint64 opens_, uint64 closes_) external onlyOwner { opens = opens_; closes = closes_; emit WindowSet(opens_, closes_); }
@@ -172,13 +231,12 @@ contract IslandRites is ERC721, ERC2981, Ownable {
         cap[island] = c; emit CapSet(island, c);
     }
     function setCapAll(uint16 c) external onlyOwner { for (uint8 i = 0; i < ISLANDS; i++) setCap(i, c); }
-    function setArt(string calldata a) external onlyOwner { art = a; }
-    function setFerryTicket(address t) external onlyOwner { ferryTicket = IERC721(t); }
-    function setSite(string calldata s) external onlyOwner { site = s; }
+    function setArt(string calldata a) external onlyOwner { art = a; emit BatchMetadataUpdate(0, type(uint256).max); }
+    function setSite(string calldata s) external onlyOwner { site = s; emit BatchMetadataUpdate(0, type(uint256).max); }
     function setRoyalty(address to, uint96 bps) external onlyOwner { _setDefaultRoyalty(to, bps); }
     function withdraw(address payable to) external onlyOwner { (bool ok,) = to.call{value: address(this).balance}(""); require(ok, "withdraw failed"); }
 
     function supportsInterface(bytes4 id) public view override(ERC721, ERC2981) returns (bool) {
-        return super.supportsInterface(id);
+        return id == 0x49064906 || super.supportsInterface(id); // ERC-4906
     }
 }
