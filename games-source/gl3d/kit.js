@@ -112,7 +112,7 @@ function detailTex(R) {
 function dressMaterial(m, DT, Q, list) {
   if (!m || !m.isMeshStandardMaterial || m.userData.aaa || m.userData.noDetail) return; m.userData.aaa = 1;
   const P = m.userData.detail || {}, glass = m.transmission > 0 || (m.transparent && m.opacity < .6), metal = m.metalness > .5, rough = m.roughness == null ? 1 : m.roughness;
-  const u = { aaaD: { value: DT }, aaaS: { value: P.scale || (metal ? 2.4 : 1.15) }, aaaN: { value: P.normal != null ? P.normal : glass ? .03 : metal ? .045 : .1 + .3 * rough }, aaaR: { value: P.rough != null ? P.rough : glass ? .03 : metal ? .14 : .3 }, aaaC: { value: P.cavity != null ? P.cavity : glass ? 0 : .26 * rough } };
+  const u = { aaaD: { value: DT }, aaaS: { value: P.scale || (metal ? 2.4 : 1.15) }, aaaN: { value: P.normal != null ? P.normal : glass ? .03 : metal ? .045 : .02 + .4 * rough * rough }, aaaR: { value: P.rough != null ? P.rough : glass ? .03 : metal ? .14 : .3 * sm(.3, .75, rough) }, aaaC: { value: P.cavity != null ? P.cavity : glass ? 0 : .26 * rough * sm(.2, .6, rough) } }; // smooth surfaces (ice, still water) get almost none, so no repeat shows in their reflections
   const prev = m.onBeforeCompile, ownKey = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null, prevSrc = prev ? prev.toString() : '';
   m.onBeforeCompile = function (sh, r) { if (prev) prev.call(this, sh, r); if (!Q.detail) return; const v = sh.vertexShader, f = sh.fragmentShader;
     if (!v.includes('#include <begin_vertex>') || !f.includes('#include <map_fragment>') || !f.includes('#include <roughnessmap_fragment>') || !f.includes('#include <normal_fragment_maps>')) return;
@@ -207,10 +207,10 @@ export function makeStage(o = {}) {
     const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), sc = new THREE.Scene(), oc = new THREE.Camera(); sc.add(q); const prev = R.getRenderTarget(); R.setRenderTarget(rt); R.render(sc, oc); R.setRenderTarget(prev); m.dispose(); q.geometry.dispose(); return rt.texture; })();
   const skyU = { top: { value: new THREE.Color(o.skyTop || 0x020309) }, mid: { value: new THREE.Color(o.skyMid || 0x0a1236) }, hor: { value: new THREE.Color(o.skyHor || 0x1a2058) }, moon: { value: new THREE.Vector3(-.3, .25, -1).normalize() }, glow: { value: 0 }, mg: { value: o.moonGlow == null ? 1 : o.moonGlow }, glowC: { value: new THREE.Color(0x40ffb0) },
     paint: { value: paint }, time: U.time, night: { value: 1 }, nebA: { value: col(L.neb[0]) }, nebB: { value: col(L.neb[1]) }, nebAmt: { value: L.nebAmt }, cloud: { value: L.cloud }, cloudC: { value: col(L.cloudC) }, cloudL: { value: col(L.cloudL) },
-    ridge: { value: L.ridge }, ridgeC: { value: col(L.ridgeC) }, lights: { value: L.lights }, halo: { value: L.halo }, gain: { value: 1 }, sat: { value: 1 } };
+    ridge: { value: L.ridge }, ridgeC: { value: col(L.ridgeC) }, lights: { value: L.lights }, halo: { value: L.halo }, gain: { value: 1 }, sat: { value: 1 }, fill: { value: new THREE.Color(0, 0, 0) } };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
     vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'uniform sampler2D paint;uniform vec3 top,mid,hor,moon,glowC,nebA,nebB,cloudC,cloudL,ridgeC;uniform float glow,mg,time,night,nebAmt,cloud,ridge,lights,halo,gain,sat;varying vec3 v;' + SKYFN +
+    fragmentShader: 'uniform sampler2D paint;uniform vec3 top,mid,hor,moon,glowC,nebA,nebB,cloudC,cloudL,ridgeC,fill;uniform float glow,mg,time,night,nebAmt,cloud,ridge,lights,halo,gain,sat;varying vec3 v;' + SKYFN +
       'void main(){vec3 d=normalize(v);float h=d.y;vec3 c=mix(hor,mid,smoothstep(-.04,.28,h));c=mix(c,top,smoothstep(.28,.85,h));vec2 uv=eq(d);vec4 P=texture2D(paint,uv);float gr=P.a,up=smoothstep(-.02,.22,h);' +
       'c+=(nebA*P.r*(.55+.9*gr)+nebB*P.g*1.5*(.45+1.1*gr))*nebAmt*night*up;' +
       'float m=max(0.,dot(d,moon));c+=(vec3(.16,.15,.12)*pow(m,24.)+vec3(.05,.06,.1)*pow(m,4.))*mg;c+=vec3(.42,.5,.7)*halo*mg*.05*smoothstep(.011,0.,abs(m-.972))*(.6+.8*gr);' +
@@ -220,7 +220,7 @@ export function makeStage(o = {}) {
       'if(ridge>0.){float u=uv.x,e1=ridge1(u,ridge),e2=ridge2(u,ridge);float m1=smoothstep(e1+.0025,e1-.0025,h);vec3 r1=mix(ridgeC,hor,.5)+cloudL*.11*smoothstep(e1-.05,e1,h)*smoothstep(.04,.12,e1)*(.3+gr)*(.5+mg);c=mix(c,r1,m1);' +
       'float m2=smoothstep(e2+.002,e2-.002,h);c=mix(c,ridgeC*.6+hor*.08,m2);' +
       'float cell=floor(u*520.),lf=fract(u*520.);float on=step(1.-lights*.13,h11(cell*1.7+2.));float ly=e2*(.25+.5*h11(cell+9.));float tw=.65+.35*sin(time*(1.+h11(cell)*3.)+cell);c+=vec3(1.,.72,.36)*on*tw*m2*smoothstep(.5,0.,abs(lf-.5))*smoothstep(.0028,0.,abs(h-ly))*1.6;}' +
-      'c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,sat);gl_FragColor=vec4(c*gain,1.);}' }));
+      'c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,sat);gl_FragColor=vec4(c*gain+fill*(.5+.5*smoothstep(-.25,.35,h)),1.);}' }));
   sky.renderOrder = -10; scene.add(sky);
   /* twinkling stars, in three colours, hidden behind cloud and ridge */
   const stars = (() => { const r = rng(77), n = o.stars || 2400, pos = new Float32Array(n * 3), ph = new Float32Array(n), sz = new Float32Array(n);
@@ -239,9 +239,13 @@ export function makeStage(o = {}) {
      studio room did) plus the moon as a small, very bright disc, baked to a prefiltered HDR environment. Re-baked when the sky changes. */
   const envScene = new THREE.Scene(), envMoon = new THREE.Mesh(new THREE.SphereGeometry(15, 16, 10), new THREE.MeshBasicMaterial({ fog: false })); envMoon.material.toneMapped = false; envScene.add(new THREE.Mesh(sky.geometry, sky.material), envMoon);
   const ENV_LEVEL = o.envLevel || 3, skyKey = () => [skyU.hor.value, skyU.mid.value, skyU.top.value].map(c => (c.r * 40 | 0) + ',' + (c.g * 40 | 0) + ',' + (c.b * 40 | 0)).join('|') + '|' + (skyU.night.value * 10 | 0);
+  /* the sky itself is raised only a little (so a mirror or still water shows the sky it sees, not a floodlit one); the rest of the
+     level comes as an even fill in the sky's own horizon tint, which is what lights rough surfaces */
   const bakeEnv = () => { const mean = lum(skyU.hor.value) * .3 + lum(skyU.mid.value) * .45 + lum(skyU.top.value) * .25 + L.nebAmt * skyU.night.value * (lum(skyU.nebA.value) * .1 + lum(skyU.nebB.value) * .05);
-    skyU.gain.value = Math.min(400, Math.max(1, ENV_LEVEL / Math.max(mean, 1e-4))); envMoon.position.copy(skyU.moon.value).multiplyScalar(380); envMoon.material.color.set(o.moonC || 0xc8d6ff).multiplyScalar(30 * Math.max(.2, skyU.mg.value) * skyU.night.value + .001);
-    skyU.sat.value = .6; const t = pm.fromScene(envScene, 0, 1, 1000).texture; skyU.gain.value = 1; skyU.sat.value = 1; return t; };
+    const g = Math.min(9, Math.max(1, ENV_LEVEL / Math.max(mean, 1e-4))), rest = Math.max(0, ENV_LEVEL - mean * g) / .78, tint = skyU.hor.value.clone().lerp(skyU.mid.value, .4), tl = Math.max(lum(tint), 1e-4);
+    skyU.gain.value = g; skyU.sat.value = .7; skyU.fill.value.copy(tint).multiplyScalar(1 / tl).lerp(new THREE.Color(1, 1, 1), .5).multiplyScalar(rest);
+    envMoon.position.copy(skyU.moon.value).multiplyScalar(380); envMoon.material.color.set(o.moonC || 0xc8d6ff).multiplyScalar(30 * Math.max(.2, skyU.mg.value) * skyU.night.value + .001);
+    const t = pm.fromScene(envScene, 0, 1, 1000).texture; skyU.gain.value = 1; skyU.sat.value = 1; skyU.fill.value.setRGB(0, 0, 0); return t; };
   let envKey = skyKey(), envT = 0; const env = o.envRoom ? pm.fromScene(new RoomEnvironment(R), .04).texture : bakeEnv(); scene.environment = env;
 
   /* sparks: one additive point system for hits, bursts and fireworks */
