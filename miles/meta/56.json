@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Pip · Glassblower’s Cove #056",
+  "description": "The Midnight Ornaments brings together 111 animated keepsakes from Christmas Islands and Miles’s reading of ’Twas the Night Before Christmas. Art, traits, animation and metadata may change over time. The first series contains 111 ornaments. The contract owner can raise the supply limit and mint additional unique IDs. There is no fixed final supply.",
+  "image": "https://christmasislands.co/miles/art/56.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=56",
+  "external_url": "https://christmasislands.co/miles/?id=56",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Classic"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "Glassblower’s Cove"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Pip"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Sun Gold"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Amethyst"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Gold dust"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Firefly Waltz"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 056"
+    }
+  ]
+}

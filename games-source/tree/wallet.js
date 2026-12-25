@@ -65,11 +65,101 @@ export async function tokenInstance(chainId, contract, id) {
   return itemOf(j, chain);
 }
 
+// ---- Robinhood Chain straight from the public node (no explorer needed) ----
+// Finds the pieces an address holds in the given ERC-721 contracts by reading Transfer logs and checking ownerOf.
+const RH_RPC = 'https://rpc.mainnet.chain.robinhood.com';
+const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+let rid = 0, inFlight = 0; const queue = [];
+const slot = () => inFlight < 12 ? (inFlight++, Promise.resolve()) : new Promise(r => queue.push(r));
+const free = () => { const n = queue.shift(); if (n) n(); else inFlight--; };
+async function rpc(method, params, ms = 20000) {
+  for (let tries = 0; ; tries++) {
+    await slot();
+    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms);
+    try {
+      const r = await fetch(RH_RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++rid, method, params }), signal: ac.signal });
+      if (r.status === 429 && tries < 5) throw Object.assign(new Error('busy'), { retry: true });
+      const j = await r.json(); if (j.error) throw new Error(j.error.message || 'rpc'); return j.result;
+    } catch (e) {
+      if (!e.retry || tries >= 5) throw e;
+    } finally { clearTimeout(t); free(); }
+    await new Promise(r => setTimeout(r, 600 * (tries + 1)));
+  }
+}
+const pad32 = a => '0x' + a.toLowerCase().replace(/^0x/, '').padStart(64, '0');
+const word = n => BigInt(n).toString(16).padStart(64, '0');
+function abiString(hex) {
+  const b = (hex || '0x').slice(2); if (b.length < 128) return '';
+  const len = parseInt(b.slice(64, 128), 16); const h = b.slice(128, 128 + len * 2);
+  try { return new TextDecoder().decode(new Uint8Array((h.match(/../g) || []).map(x => parseInt(x, 16)))); } catch (e) { return ''; }
+}
+const call = (to, data) => rpc('eth_call', [{ to, data }, 'latest']);
+const nameCache = {};
+async function collectionName(c) {
+  if (!(c in nameCache)) nameCache[c] = call(c, '0x06fdde03').then(abiString).catch(() => '');
+  return nameCache[c];
+}
+async function metaOf(c, id) {
+  let uri = abiString(await call(c, '0xc87b56dd' + word(id)).catch(() => '0x'));
+  if (!uri) return {};
+  uri = uri.replace('{id}', BigInt(id).toString(16).padStart(64, '0'));
+  if (uri.startsWith('data:application/json')) {
+    const body = uri.slice(uri.indexOf(',') + 1);
+    try { return JSON.parse(uri.includes(';base64,') ? atob(body) : decodeURIComponent(body)); } catch (e) { return {}; }
+  }
+  try { return await getJSON(ipfs(uri), 10000); } catch (e) { return {}; }
+}
+const SPAN = 9_000_000;
+let headCache = null;
+// Fast path: ask each collection how many the wallet holds (one call each), skip the empty ones,
+// then walk Transfer logs newest-first only until every held token is found. Pieces stream to
+// onItem as soon as their art is known, so the grid fills in seconds instead of minutes.
+export async function rhPartnerNfts(addr, contracts, max = 40, onItem = () => {}) {
+  const chain = CHAINS[0], out = [], owner = pad32(addr);
+  const head = await (headCache || (headCache = rpc('eth_blockNumber', []).then(h => parseInt(h, 16))));
+  await Promise.all(contracts.map(async c => {
+    const bal = Number(BigInt((await call(c, '0x70a08231' + owner.slice(2)).catch(() => '0x0')) || '0x0'));
+    if (!bal) return;
+    const want = Math.min(bal, max), held = new Set(), tried = new Set(), jobs = [];
+    const coll = collectionName(c);
+    const take = async id => {
+      const md = await metaOf(c, id), name = await coll;
+      const img = ipfs(md.image || md.image_url || md.imageUrl || '');
+      if (!img) return;
+      const x = { kind: 'nft', chain: chain.id, contract: c.toLowerCase(), id, name: String(md.name || `${name || 'Token'} #${id}`).slice(0, 60), collection: name.slice(0, 60), img };
+      out.push(x); onItem(x);
+    };
+    for (let top = head; top >= 0 && held.size < want; top -= SPAN * 3) {
+      const spans = [0, 1, 2].map(k => [Math.max(0, top - SPAN * (k + 1) + 1), top - SPAN * k]).filter(([a, b]) => b >= 0 && b >= a);
+      const logs = (await Promise.all(spans.map(([a, b]) => rpc('eth_getLogs', [{ fromBlock: '0x' + a.toString(16), toBlock: '0x' + b.toString(16), address: c, topics: [TRANSFER, null, owner] }], 30000).catch(() => [])))).flat();
+      const ids = [...new Set(logs.filter(l => l.topics.length === 4).map(l => BigInt(l.topics[3]).toString()))].filter(id => !tried.has(id));
+      ids.forEach(id => tried.add(id));
+      const mine = (await Promise.all(ids.map(async id => ((await call(c, '0x6352211e' + word(id)).catch(() => '')) || '').toLowerCase() === owner ? id : null))).filter(Boolean);
+      for (const id of mine) { if (held.size >= want) break; held.add(id); jobs.push(take(id).catch(() => {})); }
+    }
+    await Promise.all(jobs);
+  }));
+  return out;
+}
+export async function rhTokenInstance(contract, id) {
+  const [md, coll] = await Promise.all([metaOf(contract, id), collectionName(contract)]);
+  return { kind: 'nft', chain: 'rh', contract: contract.toLowerCase(), id: String(id), name: String(md.name || `${coll || 'Token'} #${id}`).slice(0, 60), collection: coll.slice(0, 60), img: ipfs(md.image || md.image_url || '') };
+}
+
 // Loads an image WebGL may use. Falls back to a CORS image proxy when the host sends no CORS headers.
 export function proxied(u, w = 640) { return `https://images.weserv.nl/?url=${encodeURIComponent(u.replace(/^https?:\/\//, ''))}&w=${w}&h=${Math.round(w * 1.25)}&fit=inside&output=png`; }
 export function loadImage(src) {
   const one = u => new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.onload = () => res(im); im.onerror = rej; im.src = u; });
-  if (src.startsWith('data:') || src.startsWith('blob:')) return one(src);
+  if (src.startsWith('data:') || src.startsWith('blob:')) return one(src).then(shrink);
   if (src.startsWith('data:image/svg')) return one(src);
-  return one(src).catch(() => one(proxied(src)));
+  return one(src).catch(() => one(proxied(src))).then(shrink);
+}
+// Big NFT art (often 2–4k px) is drawn once into a small canvas so two dozen ornaments
+// don't exhaust GPU memory and drop the WebGL context.
+function shrink(im) {
+  const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, k = Math.min(1, 720 / Math.max(w, h));
+  if (!w || !h) return im;
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
+  return c;
 }

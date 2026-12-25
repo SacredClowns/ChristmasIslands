@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Pip · Aurora Point #082",
+  "description": "The Midnight Ornaments brings together 111 animated keepsakes from Christmas Islands and Miles’s reading of ’Twas the Night Before Christmas. Art, traits, animation and metadata may change over time. The first series contains 111 ornaments. The contract owner can raise the supply limit and mint additional unique IDs. There is no fixed final supply.",
+  "image": "https://christmasislands.co/miles/art/82.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=82",
+  "external_url": "https://christmasislands.co/miles/?id=82",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Epic"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "Aurora Point"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Pip"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Moon Silver"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Emerald"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Gold dust"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Polar Crown"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 082"
+    }
+  ]
+}

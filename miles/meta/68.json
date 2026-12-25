@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Carousel · The Evergreen #068",
+  "description": "The Midnight Ornaments brings together 111 animated keepsakes from Christmas Islands and Miles’s reading of ’Twas the Night Before Christmas. Art, traits, animation and metadata may change over time. The first series contains 111 ornaments. The contract owner can raise the supply limit and mint additional unique IDs. There is no fixed final supply.",
+  "image": "https://christmasislands.co/miles/art/68.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=68",
+  "external_url": "https://christmasislands.co/miles/?id=68",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Classic"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "The Evergreen"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Carousel"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Sun Gold"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Sapphire"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Snowfall"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Firefly Waltz"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 068"
+    }
+  ]
+}

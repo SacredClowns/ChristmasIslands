@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Seraph · The Star Mooring #101",
+  "description": "The Midnight Ornaments brings together 111 animated keepsakes from Christmas Islands and Miles’s reading of ’Twas the Night Before Christmas. Art, traits, animation and metadata may change over time. The first series contains 111 ornaments. The contract owner can raise the supply limit and mint additional unique IDs. There is no fixed final supply.",
+  "image": "https://christmasislands.co/miles/art/101.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=101",
+  "external_url": "https://christmasislands.co/miles/?id=101",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Rare"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "The Star Mooring"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Seraph"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Rose Gold"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Sapphire"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Gold dust"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Ribbon of Light"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 101"
+    }
+  ]
+}

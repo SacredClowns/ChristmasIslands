@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Carousel · Lantern Reach #010",
+  "description": "The Midnight Ornaments brings together 111 animated keepsakes from Christmas Islands and Miles’s reading of ’Twas the Night Before Christmas. Art, traits, animation and metadata may change over time. The first series contains 111 ornaments. The contract owner can raise the supply limit and mint additional unique IDs. There is no fixed final supply.",
+  "image": "https://christmasislands.co/miles/art/10.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=10",
+  "external_url": "https://christmasislands.co/miles/?id=10",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Epic"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "Lantern Reach"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Carousel"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Moon Silver"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Ice Diamond"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Snowfall"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Polar Crown"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 010"
+    }
+  ]
+}

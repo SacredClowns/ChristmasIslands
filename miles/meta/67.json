@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Dasher · The Frozen Lake #067",
+  "description": "The Midnight Ornaments brings together 111 animated keepsakes from Christmas Islands and Miles’s reading of ’Twas the Night Before Christmas. Art, traits, animation and metadata may change over time. The first series contains 111 ornaments. The contract owner can raise the supply limit and mint additional unique IDs. There is no fixed final supply.",
+  "image": "https://christmasislands.co/miles/art/67.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=67",
+  "external_url": "https://christmasislands.co/miles/?id=67",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Rare"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "The Frozen Lake"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Dasher"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Rose Gold"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Ice Diamond"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Snowfall"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Ribbon of Light"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 067"
+    }
+  ]
+}

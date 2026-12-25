@@ -1,0 +1,41 @@
+{
+  "name": "Miles | Saint Nicholas · The Isle of First Snow #053",
+  "description": "The Midnight Ornaments brings together 111 animated keepsakes from Christmas Islands and Miles’s reading of ’Twas the Night Before Christmas. Art, traits, animation and metadata may change over time. The first series contains 111 ornaments. The contract owner can raise the supply limit and mint additional unique IDs. There is no fixed final supply.",
+  "image": "https://christmasislands.co/miles/art/53.jpg",
+  "animation_url": "https://christmasislands.co/miles/?id=53",
+  "external_url": "https://christmasislands.co/miles/?id=53",
+  "attributes": [
+    {
+      "trait_type": "Rarity",
+      "value": "Legendary"
+    },
+    {
+      "trait_type": "Setting",
+      "value": "The Isle of First Snow"
+    },
+    {
+      "trait_type": "Guardian",
+      "value": "Saint Nicholas"
+    },
+    {
+      "trait_type": "Filigree",
+      "value": "Aurora"
+    },
+    {
+      "trait_type": "Jewel",
+      "value": "Amethyst"
+    },
+    {
+      "trait_type": "Sky",
+      "value": "Snowfall"
+    },
+    {
+      "trait_type": "Enchantment",
+      "value": "Meteor Shower"
+    },
+    {
+      "trait_type": "Star map",
+      "value": "Meridian 053"
+    }
+  ]
+}

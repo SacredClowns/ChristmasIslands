@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Christmas Islands · Board the Midnight Ferry</title>
-<meta name="description" content="Twelve islands keep Christmas all winter long. Board the Midnight Ferry: 333 lifetime Ferry Tickets unlock every island: all twelve open together on Dec 23. Then New Year's Eve and every island to come.">
+<meta name="description" content="Twelve islands keep Christmas all winter long. Board the Midnight Ferry: 333 lifetime Ferry Tickets unlock every island, Jessica's KiSS Tree, New Year's Eve and every island to come.">
 <meta property="og:title" content="Christmas Islands · Board the Midnight Ferry">
-<meta property="og:description" content="333 lifetime Ferry Tickets. Twelve islands open together on Dec 23. Every island to come.">
+<meta property="og:description" content="333 lifetime Ferry Tickets. Twelve islands, all open now, and Jessica's Island with the KiSS Tree. Every island to come.">
 <meta property="og:image" content="https://christmasislands.co/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#070a1a">
@@ -31,7 +31,13 @@ body.intro-bars .bars.top{transform:none}body.intro-bars .bars.bot{transform:non
 #gate{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 60%,rgba(16,26,63,.55),rgba(4,5,12,.96) 70%);transition:opacity 1.6s ease,visibility 1.6s}
 #gate.gone{opacity:0;visibility:hidden}
 .gate-in{text-align:center;opacity:0;transform:translateY(10px);transition:all 1.4s ease}
-#gate.ready .gate-in{opacity:1;transform:none}
+#gate.ready .gate-in,body.nogl #gate .gate-in{opacity:1;transform:none}
+@keyframes gin{to{opacity:1;transform:none}}
+.gate-in{animation:gin 1.4s ease 4s forwards}
+#nogl-note{display:none;max-width:460px;margin:34px auto 0;font-size:15px;line-height:1.55;color:rgba(239,230,207,.85)}
+#nogl-note b{color:var(--gold2)}
+body.nogl #enter,body.nogl .gate-hint{display:none}
+body.nogl #nogl-note{display:block}
 .kicker{font-family:'IM Fell English',serif;font-style:italic;letter-spacing:.35em;font-size:13px;color:rgba(239,230,207,.6);text-transform:uppercase}
 .gate-title{font-family:'Cinzel Decorative',serif;font-weight:900;font-size:clamp(34px,7vw,84px);letter-spacing:.08em;line-height:1.02;margin:18px 0 8px;
   background:linear-gradient(100deg,#8a6a2a 0%,#f3dc9a 30%,#fff6d8 45%,#d4af5a 60%,#8a6a2a 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 6s ease-in-out infinite;filter:drop-shadow(0 0 24px rgba(212,175,90,.25))}
@@ -374,7 +380,6 @@ body:not(.game) .g-lb{display:none}
 @keyframes gslam{0%{opacity:0;transform:scale(3.2) rotate(-8deg);filter:blur(4px)}100%{opacity:1;transform:rotate(-2deg);filter:none}}
 .g-end.on h2{animation:gtitle 1.6s cubic-bezier(.2,.9,.2,1) .4s both}
 </style>
-<!-- ci-whole-island -->
 </head>
 <body class="intro-bars">
 <canvas id="scene"></canvas>
@@ -388,12 +393,15 @@ body:not(.game) .g-lb{display:none}
     <div class="gate-sub">Twelve islands keep Christmas all winter long.</div>
     <button id="enter" aria-label="Enter Christmas Islands">Enter</button>
     <div class="gate-hint">Sound on · headphones recommended</div>
+    <p id="nogl-note">Christmas Islands is a 3D world, and this browser has 3D graphics switched off right now.<br><br>In Chrome: open <b>Settings → System</b>, turn on <b>Use graphics acceleration when available</b>, then press <b>Relaunch</b>. If Chrome shows "New Chrome available", relaunching to update often fixes it too.</p>
   </div>
 </div>
+<script>(function(){try{var c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))document.body.classList.add('nogl');}catch(e){document.body.classList.add('nogl');}
+window.addEventListener('error',function(e){if(/WebGL/i.test(String(e.message||'')))document.body.classList.add('nogl');});})();</script>
 
 <div id="line"></div>
 <div id="title"><div><div class="t1"><span class="w"><span>C</span><span>h</span><span>r</span><span>i</span><span>s</span><span>t</span><span>m</span><span>a</span><span>s</span></span> <span class="w"><span>I</span><span>s</span><span>l</span><span>a</span><span>n</span><span>d</span><span>s</span></span></div>
-<div class="t2">Twelve islands · One ferry · The whole island opens December 23</div></div></div>
+<div class="t2">Twelve islands · One ferry · Now sailing</div></div></div>
 
 <div class="hud tr"><span class="chip" id="count"></span><button class="chip" id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button></div>
 <button class="chip" id="skip">Skip to the harbor ›</button>
@@ -411,12 +419,12 @@ body:not(.game) .g-lb{display:none}
     <div class="wrap">
       <p class="eyebrow">The best Christmas experience on Robinhood</p>
       <h1 class="h-title">Christmas<br>Islands</h1>
-      <p class="h-lede">Twelve enchanted islands rise from a winter sea, and at midnight on December 23 all twelve open at once. One ferry carries you to every one of them, and it never stops sailing.</p>
+      <p class="h-lede">Twelve enchanted islands rise from a winter sea, every one of them open now. Out past the last lighthouse, Jessica's Island glows with the KiSS Tree. One ferry carries you to all of them, and it never stops sailing.</p>
       <div class="h-cta"><button class="btn-gold" data-play>Play Harbor Day · earn your ticket</button><button class="btn-ghost" data-sail="0">Sail to the first island</button></div>
       <div class="tonight">
         <div><b>Now</b><span>Harbor Day is open. Play it to earn your passage. 333 tickets, ever.</span></div>
-        <div><b>Harbor</b><span id="now-harbor">Harbor Day</span></div>
-        <div><b>Next</b><span id="now-next">The whole island opens soon</span></div>
+        <div><b>New</b><span><a href="tree/?arrive=ferry" data-jessica>Jessica's Island: the KiSS Tree ✦</a></span></div>
+        <div><b>Next</b><span id="now-next">Island I opens soon</span></div>
       </div>
     </div>
     <a class="scroll-cue" href="#ticket" aria-label="Scroll"><span></span></a>
@@ -430,7 +438,7 @@ body:not(.game) .g-lb{display:none}
         <p class="lede">Your passage to every island, for life. The ticket is the first of your thirteen Christmas collectibles, and the key that opens the other twelve.</p>
         <ul class="perks">
           <li><i>✦</i><span><b>Collectible one of thirteen.</b> An engraved, animated ticket with its own number, seal, tide and guiding star. Eleven are Gilded Foil.</span></li>
-          <li><i>❄</i><span><b>Twelve more by Christmas Eve.</b> All twelve open together at midnight ET on December 23. Play any island, then mint the piece you make. 111 per island to start, one per ticket.</span></li>
+          <li><i>❄</i><span><b>Twelve more by Christmas Eve.</b> Each island opens at midnight ET for 24 hours. Play it, then mint the piece you make. 111 per island, one per ticket.</span></li>
           <li><i>✧</i><span><b>New Year's Eve.</b> Three more experiences for passengers as the year turns.</span></li>
           <li><i>∞</i><span><b>It never expires.</b> Every island and experience we ever add, V2 next winter included, is yours.</span></li>
         </ul>
@@ -443,8 +451,8 @@ body:not(.game) .g-lb{display:none}
   <section id="islands">
     <div class="wrap">
       <p class="eyebrow">The voyage</p>
-      <h2>Twelve islands, one opening</h2>
-      <p class="lede narrow">All twelve islands open together at midnight (ET) on December 23. Each is its own playable world with a collectible you make yourself. Go ashore on any of them now to play it in preview.</p>
+      <h2>Twelve islands, all open</h2>
+      <p class="lede narrow">All twelve islands are open. Each is its own playable world with a collectible you make yourself. Go ashore on any of them now to play it in preview.</p>
       <div class="glass vlog-wrap" id="vlog"></div>
       <div id="isl-grid"></div>
       <p style="text-align:center;margin-top:28px"><a class="btn-gold" href="play/">Play all eleven in 3D (preview) &rarr;</a></p>
@@ -457,8 +465,8 @@ body:not(.game) .g-lb{display:none}
       <h2>From the pier to Christmas Eve</h2>
       <ol class="steps">
         <li><span class="n">1</span><h3>Play Harbor Day</h3><p>The first experience. Relight the harbor, load the ferry and find your ticket's twelve stamps at sea, about five minutes. Then claim your Ferry Ticket, paid in ETH on Robinhood Chain. Only 333 will ever exist.</p></li>
-        <li><span class="n">2</span><h3>Harbor Day</h3><p>The ferry leaves the harbor. The whole island opens December 23 at midnight ET. Your ticket is the first of thirteen Christmas collectibles.</p></li>
-        <li><span class="n">3</span><h3>Go ashore · from Dec 23</h3><p>All twelve islands are open at once, in any order. Play one, make your piece, mint it with your ticket. 111 pieces per island to start.</p></li>
+        <li><span class="n">2</span><h3>Harbor Day</h3><p>The ferry leaves the harbor. Your ticket is the first of thirteen Christmas collectibles.</p></li>
+        <li><span class="n">3</span><h3>Sail any night</h3><p>Every island is open. Go ashore on any of them, play it, make your piece, mint it with your ticket. 111 pieces per island.</p></li>
         <li><span class="n">4</span><h3>Ring in the year</h3><p>Three New Year's Eve experiences for passengers, then every island to come. Your ticket never expires.</p></li>
       </ol>
       <div class="need glass">
@@ -495,13 +503,13 @@ body:not(.game) .g-lb{display:none}
       <p class="eyebrow">Questions</p>
       <h2>Before you board</h2>
       <div class="faq">
-        <details open><summary>What is Christmas Islands?</summary><p>A holiday world of twelve playable islands that all open together on December 23, plus New Year's Eve experiences. Each island is a small game. What you make there becomes a collectible you can mint.</p></details>
+        <details open><summary>What is Christmas Islands?</summary><p>A holiday world of twelve playable islands that all open now, plus Jessica's KiSS Tree and New Year's Eve experiences. Each island is a small game. What you make there becomes a collectible you can mint.</p></details>
         <details><summary>What is Harbor Day?</summary><p>The first experience, and the way aboard. A three-act game in the harbor: catch the falling sparks to relight the lamps, swing gift crates onto the ferry, then sweep the searchlight over the sea for your ticket's twelve stamps. Your score sets your harbor rank. Finish it and claim your Ferry Ticket. You can also go straight to the booth.</p></details>
         <details><summary>What does the Ferry Ticket cost, and what do I get?</summary><p>The price is announced when boarding opens, and it is paid in ETH on Robinhood Chain. You get the ticket itself (collectible one of thirteen), the right to mint one piece on each of the twelve islands, access to the New Year's Eve experiences, and every island added later.</p></details>
         <details><summary>How many tickets are there?</summary><p>333, numbered 1 to 333. Eleven are Gilded Foil: № 001, 033, 066 and every 33rd after. Boarding stays open until all 333 are gone.</p></details>
         <details><summary>Which chain is it on?</summary><p>Robinhood Chain, an Ethereum layer 2 (chain ID 4663). Gas is paid in ETH. Tickets and island pieces are standard ERC-721 NFTs, so you can hold, gift or trade them.</p></details>
         <details><summary>Can I visit the islands without a ticket?</summary><p>Yes. Anyone can sail around and preview the islands. Minting an island's collectible needs a Ferry Ticket.</p></details>
-        <details><summary>How long are the islands open, and how many pieces are there?</summary><p>From midnight ET on December 23 all twelve islands are open together, in any order. Each island starts with 111 pieces, one per Ferry Ticket. The captain can raise an island's count later; it can never go below what has been minted.</p></details>
+        <details><summary>What if I miss a night?</summary><p>Each island's mint window is 24 hours, from midnight to midnight ET. The island stays open to visit after that.</p></details>
         <details><summary>Does it work on my phone?</summary><p>Yes. For buying and minting, open christmasislands.co in your wallet app's browser so the site can reach your wallet.</p></details>
       </div>
     </div>
@@ -544,7 +552,7 @@ body:not(.game) .g-lb{display:none}
       <div class="stat"><div><small>Score</small><b id="g-e-score">0</b></div><div><small>Harbor rank</small><b id="g-e-rank">Deckhand</b></div><div><small>Your ticket</small><b id="g-e-no">№ 001</b></div></div>
       <div id="g-e-best"></div>
       <div id="g-e-log"></div>
-      <p>Claim your Ferry Ticket, paid in ETH on Robinhood Chain. It is collectible one of thirteen, and at midnight on December 23 all twelve islands open at once. Play them, make their pieces, fill your log.</p>
+      <p>Claim your Ferry Ticket, paid in ETH on Robinhood Chain. It is collectible one of thirteen, and every island is open to you. Play one, make its piece, fill your log.</p>
       <div class="row"><button class="btn-gold" id="g-e-claim">Board &amp; claim it</button><button class="btn-ghost" id="g-e-again">Play again</button><button class="chip" id="g-e-site">Back to the site</button></div>
     </div>
   </div>
@@ -557,8 +565,8 @@ body:not(.game) .g-lb{display:none}
       <h2>The Ferry Ticket</h2>
       <p class="lede">Lifetime passage to Christmas Islands.</p>
       <ul class="perks">
-        <li><i>✦</i><span><b>Unlocks all twelve islands.</b> All twelve open together on December 23.</span></li>
-        <li><i>❄</i><span><b>Mint a collectible on every island</b> once the island opens. Ticket holders only, 111 per island to start.</span></li>
+        <li><i>✦</i><span><b>Unlocks all twelve islands.</b> All open now, with more to come.</span></li>
+        <li><i>❄</i><span><b>Mint a collectible on every island</b> as it opens. Ticket holders only, 111 per island.</span></li>
         <li><i>✧</i><span><b>New Year's Eve:</b> bonus experiences for passengers.</span></li>
         <li><i>∞</i><span><b>It never expires.</b> Every island we ever add, V2 and beyond, is yours to visit.</span></li>
       </ul>
@@ -587,5 +595,104 @@ function open(n){const s=sb();was=!!s&&!s.classList.contains('off');if(was)s.cli
 function close(){if(!ov.classList.contains('on'))return;ov.classList.remove('on');setTimeout(()=>{fr.onload=null;fr.src='about:blank'},950);const s=sb();if(was&&s&&s.classList.contains('off'))s.click()}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href*="islands/"]');if(!a)return;const m=/islands\/(\d+)\//.exec(a.getAttribute('href'));if(!m||+m[1]<1)return;e.preventDefault();e.stopPropagation();open(+m[1])},true);
 document.getElementById('isle-x').onclick=close;addEventListener('keydown',e=>{if(e.key==='Escape')close()});addEventListener('message',e=>{if(e.data==='ci-close')close()});})();</script>
+<!-- ci-jessica-hook: Jessica's Island (the KiSS Tree) reachable by ferry from everywhere on the home page -->
+<link href="https://fonts.googleapis.com/css2?family=Neonderthaw&display=swap" rel="stylesheet">
+<style>
+#title>div{max-width:94vw}
+#title .t1{font-size:clamp(30px,6.2vw,100px)}
+.jess-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;border:1px solid rgba(255,140,210,.65);background:linear-gradient(120deg,rgba(255,60,172,.28),rgba(120,80,255,.22));color:#fff;font:600 14px/1 'Cinzel',serif;letter-spacing:.08em;cursor:pointer;text-decoration:none;box-shadow:0 0 22px rgba(255,60,172,.35),inset 0 0 12px rgba(255,255,255,.08);transition:transform .25s,box-shadow .25s}
+.jess-btn:hover{transform:translateY(-1px) scale(1.03);box-shadow:0 0 38px rgba(255,60,172,.6),inset 0 0 16px rgba(255,255,255,.12)}
+.jess-btn i{font-style:normal;color:#ff9ad5;text-shadow:0 0 10px #ff3cac}
+#nav .links a.jess{color:#ffb3df;text-shadow:0 0 12px rgba(255,60,172,.7)}
+.tonight a[data-jessica]{color:#ffb3df;text-decoration:none;text-shadow:0 0 10px rgba(255,60,172,.6)}
+#jess-card{position:relative;display:grid;grid-template-columns:1.1fr 1fr;gap:0;margin:34px 0 8px;border-radius:24px;overflow:hidden;border:1px solid rgba(255,140,210,.4);background:#0b0620;box-shadow:0 0 60px rgba(255,60,172,.18)}
+#jess-card .art{position:relative;min-height:300px;background:radial-gradient(ellipse at 50% 120%,rgba(255,60,172,.5),transparent 60%),linear-gradient(180deg,#1a0b3d,#3b1670 55%,#0b0620)}
+#jess-card .art canvas{position:absolute;inset:0;width:100%;height:100%}
+#jess-card .body{padding:34px 34px 30px;display:flex;flex-direction:column;justify-content:center;gap:12px}
+#jess-card .kick{font:italic 13px 'IM Fell English',serif;letter-spacing:.3em;text-transform:uppercase;color:#ff9ad5}
+#jess-card h3{margin:0;font:400 clamp(42px,5vw,64px)/1 'Neonderthaw',cursive;color:#fff;text-shadow:0 0 6px #fff,0 0 22px #ff3cac,0 0 48px #ff3cac}
+#jess-card p{margin:0;color:rgba(245,236,214,.85);line-height:1.6}
+@media (max-width:760px){#jess-card{grid-template-columns:1fr}#jess-card .art{min-height:220px}}
+#sail{position:fixed;inset:0;z-index:60;opacity:0;visibility:hidden;transition:opacity .7s ease,visibility .7s;background:#05030f}
+#sail.on{opacity:1;visibility:visible}
+#sail canvas{position:absolute;inset:0;width:100%;height:100%}
+#sail .cap{position:absolute;left:0;right:0;bottom:7vh;text-align:center;pointer-events:none}
+#sail .cap .k{font:italic 14px 'IM Fell English',serif;letter-spacing:.3em;text-transform:uppercase;color:rgba(255,230,245,.75);padding:0 16px;opacity:0;transition:opacity 1s .3s}
+#sail .cap .t{font:400 clamp(44px,11vw,120px)/1 'Neonderthaw',cursive;color:#fff;text-shadow:0 0 6px #fff,0 0 24px #ff3cac,0 0 60px #ff3cac;opacity:0;transform:translateY(12px);transition:all 1.4s cubic-bezier(.2,.8,.2,1) .8s}
+#sail.on .cap .k{opacity:1}#sail.on .cap .t{opacity:1;transform:none}
+#sail .flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,#fff,#ffd0ec 30%,#ff3cac 70%);opacity:0;transition:opacity .9s ease}
+#sail.out .flash{opacity:1}
+</style>
+<div id="sail" aria-hidden="true"><canvas></canvas><div class="cap"><div class="k">The Midnight Ferry · next stop</div><div class="t">Jessica's Island</div></div><div class="flash"></div></div>
+<script>(()=>{
+const TREE='tree/?arrive=ferry';
+const $=s=>document.querySelector(s);
+// entries: nav, hero, voyage section
+const links=$('#nav .links'); if(links){const a=document.createElement('a');a.href=TREE;a.className='jess';a.dataset.jessica='';a.textContent="Jessica's Island ✦";links.insertBefore(a,links.children[3]||null);}
+const cta=$('#home .h-cta'); if(cta){const b=document.createElement('a');b.href=TREE;b.className='jess-btn';b.dataset.jessica='';b.innerHTML="<i>♥</i> Ferry to Jessica's Island";cta.appendChild(b);}
+const grid=$('#isl-grid'); if(grid){const c=document.createElement('div');c.id='jess-card';
+ c.innerHTML="<div class='art'><canvas></canvas></div><div class='body'><div class='kick'>A new island on the map</div><h3>Jessica's Island</h3><p>Out past the last lighthouse, the northern lights come down to touch the sea, and a giant white tree grows there: the KiSS Tree. Every frame on it holds a partner project. Wake it with a kiss, gather 24 of your own NFTs in its ring of light, make a wish and record your tree.</p><p style='margin-top:6px'><a class='jess-btn' data-jessica href='"+TREE+"'><i>♥</i> Take the ferry there</a></p></div>";
+ grid.parentNode.insertBefore(c,grid); art(c.querySelector('canvas'));}
+// the little living postcard on the card
+function art(cv){const x=cv.getContext('2d');let w,h;const fit=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);w=cv.width=r.width*d;h=cv.height=r.height*d};fit();addEventListener('resize',fit);
+ const st=[...Array(70)].map(()=>[Math.random(),Math.random()*.6,Math.random()]);
+ (function f(t){t/=1000;if(!w){requestAnimationFrame(f);return}x.clearRect(0,0,w,h);
+  for(let i=0;i<3;i++){const g=x.createLinearGradient(0,0,0,h*.7);const c=['80,255,200','255,80,190','150,120,255'][i];g.addColorStop(0,`rgba(${c},0)`);g.addColorStop(.5,`rgba(${c},.22)`);g.addColorStop(1,`rgba(${c},0)`);x.fillStyle=g;x.beginPath();for(let k=0;k<=24;k++){const u=k/24,y=h*(.12+.1*Math.sin(u*6+t*.5+i*2));k?x.lineTo(u*w,y):x.moveTo(u*w,y)}for(let k=24;k>=0;k--){const u=k/24;x.lineTo(u*w,h*(.5+.08*Math.sin(u*5-t*.4+i)))}x.fill()}
+  st.forEach(s=>{x.fillStyle=`rgba(255,255,255,${.3+.5*Math.abs(Math.sin(t*1.3+s[2]*9))})`;x.fillRect(s[0]*w,s[1]*h,1.5,1.5)});
+  const hz=h*.74;x.fillStyle='#0a0520';x.fillRect(0,hz,w,h-hz);
+  const cx=w*.5,base=hz-2,th=h*.42;
+  const gl=x.createRadialGradient(cx,hz,0,cx,hz,w*.4);gl.addColorStop(0,'rgba(255,90,190,.45)');gl.addColorStop(1,'rgba(255,90,190,0)');x.fillStyle=gl;x.fillRect(0,hz-h*.4,w,h*.6);
+  x.save();x.shadowColor='#ffb3e6';x.shadowBlur=22;x.fillStyle='#fdf7ff';x.beginPath();x.moveTo(cx,base-th);
+  for(let k=0;k<7;k++){const y=base-th+th*(k+1)/7,r=th*.36*(k+1)/7;x.lineTo(cx+r,y);x.lineTo(cx+r*.55,y)}for(let k=6;k>=0;k--){const y=base-th+th*(k+1)/7,r=th*.36*(k+1)/7;x.lineTo(cx-r*.55,y);x.lineTo(cx-r,y)}x.closePath();x.fill();
+  for(let k=1;k<7;k++){const y=base-th+th*k/7+th*.03,r=th*.33*k/7;x.strokeStyle=k%2?'#ff5fc0':'#7fe9ff';x.lineWidth=2;x.shadowColor=x.strokeStyle;x.shadowBlur=10;x.beginPath();x.moveTo(cx-r,y+r*.12);x.quadraticCurveTo(cx,y+r*.4,cx+r,y-r*.05);x.stroke()}
+  const hs=th*.12,hy=base-th-hs*.95;x.strokeStyle='#ff6ec7';x.lineWidth=Math.max(2,hs*.2);x.shadowColor='#ff3cac';x.shadowBlur=30;
+  x.beginPath();x.moveTo(cx,hy+hs*.9);x.bezierCurveTo(cx-hs*1.6,hy-hs*.1,cx-hs*.7,hy-hs*1.1,cx,hy-hs*.35);x.bezierCurveTo(cx+hs*.7,hy-hs*1.1,cx+hs*1.6,hy-hs*.1,cx,hy+hs*.9);x.stroke();x.restore();
+  for(let k=0;k<26;k++){const y=hz+(h-hz)*(k/26)**1.5,a=.3*(1-k/26),ww=th*.5*(1+k*.04),o=Math.sin(t*2+k)*ww*.12;x.fillStyle=`rgba(255,140,210,${a})`;x.fillRect(cx-ww/2+o,y,ww,1.5)}
+  requestAnimationFrame(f)})(0)}
+// the voyage: a short ferry crossing, then ashore at the tree
+let going=false;
+function sail(e){if(e){e.preventDefault();e.stopPropagation()}if(going)return;going=true;const el=$('#sail');el.classList.add('on');
+ const s=$('#sound');if(s&&!s.classList.contains('off'))s.click();
+ horn();run(el.querySelector('canvas'));setTimeout(()=>el.classList.add('out'),4300);setTimeout(()=>location.href=TREE,5200)}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-jessica]');if(a)sail(e)},true);
+if(location.hash==='#jessica')addEventListener('load',()=>setTimeout(sail,600));
+function horn(){try{const A=new (window.AudioContext||window.webkitAudioContext)(),t=A.currentTime,m=A.createGain();m.gain.value=.5;m.connect(A.destination);
+ const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;lp.connect(m);
+ [[98,0],[123.5,0],[98,1.3],[146.8,1.3]].forEach(([f,d])=>{const o=A.createOscillator(),g=A.createGain();o.type='sawtooth';o.frequency.value=f;o.connect(g);g.connect(lp);g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.18,t+d+.15);g.gain.setValueAtTime(.18,t+d+.9);g.gain.exponentialRampToValueAtTime(.001,t+d+1.6);o.start(t+d);o.stop(t+d+1.7)});
+ [1046.5,1318.5,1568,2093,2637].forEach((f,i)=>{const o=A.createOscillator(),g=A.createGain();o.type='sine';o.frequency.value=f;o.connect(g);g.connect(m);const d=2.6+i*.18;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.08,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+1.8);o.start(t+d);o.stop(t+d+2)})}catch(e){}}
+function run(cv){const x=cv.getContext('2d'),d=Math.min(2,devicePixelRatio||1);let w=cv.width=innerWidth*d,h=cv.height=innerHeight*d;const t0=performance.now();
+ const st=[...Array(160)].map(()=>[Math.random(),Math.random()*.55,Math.random()]),sn=[...Array(90)].map(()=>[Math.random(),Math.random(),.5+Math.random()]);
+ (function f(now){const t=(now-t0)/1000;if(t>6)return;x.clearRect(0,0,w,h);
+  const sky=x.createLinearGradient(0,0,0,h*.62);sky.addColorStop(0,'#05030f');sky.addColorStop(1,'#1c0d3e');x.fillStyle=sky;x.fillRect(0,0,w,h);
+  st.forEach(s=>{x.fillStyle=`rgba(255,255,255,${.25+.6*Math.abs(Math.sin(t*1.7+s[2]*9))})`;x.fillRect(s[0]*w,s[1]*h,d*1.3,d*1.3)});
+  for(let i=0;i<4;i++){const c=['70,255,190','255,70,180','140,110,255','90,220,255'][i];const g=x.createLinearGradient(0,0,0,h*.6);g.addColorStop(0,`rgba(${c},0)`);g.addColorStop(.55,`rgba(${c},${.18+.06*Math.sin(t+i)})`);g.addColorStop(1,`rgba(${c},0)`);x.fillStyle=g;x.beginPath();
+   for(let k=0;k<=30;k++){const u=k/30,y=h*(.08+.08*Math.sin(u*5+t*.6+i*1.7));k?x.lineTo(u*w,y):x.moveTo(u*w,y)}for(let k=30;k>=0;k--){const u=k/30;x.lineTo(u*w,h*(.5+.06*Math.sin(u*4-t*.5+i)))}x.fill()}
+  const hz=h*.62,app=Math.min(1,t/4.6),e=app*app*(3-2*app);
+  // the island and its tree grow as the ferry nears
+  const cx=w*.5,sc=.25+e*.9,th=h*.3*sc,base=hz;
+  const isl=x.createRadialGradient(cx,hz,0,cx,hz,w*.3*sc);isl.addColorStop(0,'rgba(255,90,190,.55)');isl.addColorStop(1,'rgba(255,90,190,0)');x.fillStyle=isl;x.fillRect(0,hz-h*.3,w,h*.4);
+  x.save();x.shadowColor='#ffb3e6';x.shadowBlur=30*d;x.fillStyle='#fdf7ff';x.beginPath();x.moveTo(cx,base-th);
+  for(let k=0;k<7;k++){const y=base-th+th*(k+1)/7,r=th*.36*(k+1)/7;x.lineTo(cx+r,y);x.lineTo(cx+r*.55,y)}for(let k=6;k>=0;k--){const y=base-th+th*(k+1)/7,r=th*.36*(k+1)/7;x.lineTo(cx-r*.55,y);x.lineTo(cx-r,y)}x.closePath();x.fill();
+  for(let k=1;k<7;k++){const y=base-th+th*k/7+th*.03,r=th*.33*k/7;x.strokeStyle=k%2?'#ff5fc0':'#7fe9ff';x.lineWidth=d*1.6*sc;x.beginPath();x.moveTo(cx-r,y+r*.12);x.quadraticCurveTo(cx,y+r*.4,cx+r,y-r*.05);x.stroke()}
+  const hs=th*.12,hy=base-th-hs*.95,fl=t>2.4?1:(Math.random()<.5?.2:1);x.globalAlpha=fl;x.strokeStyle='#ff6ec7';x.lineWidth=Math.max(2,hs*.2);x.shadowColor='#ff3cac';x.shadowBlur=40*d;
+  x.beginPath();x.moveTo(cx,hy+hs*.9);x.bezierCurveTo(cx-hs*1.6,hy-hs*.1,cx-hs*.7,hy-hs*1.1,cx,hy-hs*.35);x.bezierCurveTo(cx+hs*.7,hy-hs*1.1,cx+hs*1.6,hy-hs*.1,cx,hy+hs*.9);x.stroke();x.restore();x.globalAlpha=1;
+  // sea with reflections
+  const sea=x.createLinearGradient(0,hz,0,h);sea.addColorStop(0,'#160a33');sea.addColorStop(1,'#04020c');x.fillStyle=sea;x.fillRect(0,hz,w,h-hz);
+  for(let k=0;k<40;k++){const y=hz+(h-hz)*(k/40)**1.6,a=.25*(1-k/40);x.fillStyle=`rgba(255,120,200,${a})`;const ww=th*.5*(1+k*.03),o=Math.sin(t*2+k)*ww*.15;x.fillRect(cx-ww/2+o,y,ww,d*1.2)}
+  // the ferry, gliding in from the near left and shrinking toward the island
+  const fx=w*(.16+.3*e),fy=hz+(h-hz)*(.34-.3*e),fs=(1.5-1.2*e)*Math.min(w,h)*.24;
+  x.save();x.translate(fx,fy);x.scale(fs/100,fs/100);x.rotate(Math.sin(t*1.4)*.02);
+  x.fillStyle='#0d0b26';x.beginPath();x.moveTo(-60,0);x.lineTo(62,0);x.lineTo(50,16);x.lineTo(-52,16);x.closePath();x.fill();
+  x.fillStyle='#ece6ff';x.fillRect(-34,-16,52,16);x.fillStyle='#14123a';x.fillRect(8,-34,9,18);
+  for(let k=0;k<6;k++){x.fillStyle='#ffd27a';x.fillRect(-30+k*8,-11,5,5)}
+  x.strokeStyle='rgba(255,255,255,.3)';x.lineWidth=1;x.beginPath();x.moveTo(-58,0);x.quadraticCurveTo(0,-62,60,0);x.stroke();
+  for(let k=0;k<=12;k++){const u=k/12,px=-58+u*118,py=-Math.sin(u*Math.PI)*31;x.fillStyle=['#ff5fc0','#7fe9ff','#ffe27a','#9dff8a'][k%4];x.shadowColor=x.fillStyle;x.shadowBlur=10;x.beginPath();x.arc(px,py,2.2,0,7);x.fill()}
+  x.shadowBlur=0;x.globalAlpha=.35;x.fillStyle='#ffd27a';x.fillRect(-34,20,52,3);x.globalAlpha=1;x.restore();
+  // wake
+  x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=d*1.2;for(let k=1;k<5;k++){x.beginPath();x.moveTo(fx-fs*.6,fy+fs*.12);x.lineTo(fx-fs*(.6+k*.5),fy+fs*(.12+k*.12));x.stroke()}
+  sn.forEach(s=>{const yy=((s[1]+t*.06*s[2])%1)*h,xx=(s[0]*w+Math.sin(t+s[1]*9)*20*d);x.fillStyle='rgba(255,255,255,.7)';x.beginPath();x.arc(xx,yy,d*s[2]*1.3,0,7);x.fill()});
+  requestAnimationFrame(f)})(t0)}
+})();</script>
+
 </body>
 </html>
