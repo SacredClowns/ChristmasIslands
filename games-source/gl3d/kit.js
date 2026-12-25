@@ -238,12 +238,13 @@ export function makeStage(o = {}) {
   /* image-based lighting from this island's own sky: the painted sky (raised to a level that lights the scene the way the old
      studio room did) plus the moon as a small, very bright disc, baked to a prefiltered HDR environment. Re-baked when the sky changes. */
   const envScene = new THREE.Scene(), envMoon = new THREE.Mesh(new THREE.SphereGeometry(15, 16, 10), new THREE.MeshBasicMaterial({ fog: false })); envMoon.material.toneMapped = false; envScene.add(new THREE.Mesh(sky.geometry, sky.material), envMoon);
-  const ENV_LEVEL = o.envLevel || 3, skyKey = () => [skyU.hor.value, skyU.mid.value, skyU.top.value].map(c => (c.r * 40 | 0) + ',' + (c.g * 40 | 0) + ',' + (c.b * 40 | 0)).join('|') + '|' + (skyU.night.value * 10 | 0);
+  const ENV_LEVEL = o.envLevel || 1.35, // measured: this level lights a white surface as brightly as the old studio room did
+    skyKey = () => [skyU.hor.value, skyU.mid.value, skyU.top.value].map(c => (c.r * 40 | 0) + ',' + (c.g * 40 | 0) + ',' + (c.b * 40 | 0)).join('|') + '|' + (skyU.night.value * 10 | 0);
   /* the sky itself is raised only a little (so a mirror or still water shows the sky it sees, not a floodlit one); the rest of the
      level comes as an even fill in the sky's own horizon tint, which is what lights rough surfaces */
   const bakeEnv = () => { const mean = lum(skyU.hor.value) * .3 + lum(skyU.mid.value) * .45 + lum(skyU.top.value) * .25 + L.nebAmt * skyU.night.value * (lum(skyU.nebA.value) * .1 + lum(skyU.nebB.value) * .05);
     const g = Math.min(9, Math.max(1, ENV_LEVEL / Math.max(mean, 1e-4))), rest = Math.max(0, ENV_LEVEL - mean * g) / .78, tint = skyU.hor.value.clone().lerp(skyU.mid.value, .4), tl = Math.max(lum(tint), 1e-4);
-    skyU.gain.value = g; skyU.sat.value = .7; skyU.fill.value.copy(tint).multiplyScalar(1 / tl).lerp(new THREE.Color(1, 1, 1), .5).multiplyScalar(rest);
+    skyU.gain.value = g; skyU.sat.value = .7; skyU.fill.value.copy(tint).multiplyScalar(1 / tl).lerp(new THREE.Color(1, 1, 1), .85).multiplyScalar(rest); // mostly neutral, so the colours each island was tuned with hold
     envMoon.position.copy(skyU.moon.value).multiplyScalar(380); envMoon.material.color.set(o.moonC || 0xc8d6ff).multiplyScalar(30 * Math.max(.2, skyU.mg.value) * skyU.night.value + .001);
     const t = pm.fromScene(envScene, 0, 1, 1000).texture; skyU.gain.value = 1; skyU.sat.value = 1; skyU.fill.value.setRGB(0, 0, 0); return t; };
   let envKey = skyKey(), envT = 0; const env = o.envRoom ? pm.fromScene(new RoomEnvironment(R), .04).texture : bakeEnv(); scene.environment = env;
