@@ -1,4 +1,4 @@
-// Read-only wallet lookups through public Blockscout explorers. Nothing is signed or sent.
+// Read-only wallet lookups: Robinhood Chain straight from its public node, other chains through Blockscout explorers. Nothing is signed or sent.
 export const CHAINS = [
   { id: 'rh', name: 'Robinhood Chain', api: 'https://robinhoodchain.blockscout.com' },
   { id: 'eth', name: 'Ethereum', api: 'https://eth.blockscout.com' },
@@ -8,12 +8,21 @@ export const CHAINS = [
 ];
 export const chainById = id => CHAINS.find(c => c.id === id) || CHAINS[0];
 
-export function ipfs(u) {
+// Public IPFS gateways come and go (ipfs.io began refusing plain requests in late 2026), so the gateway is switchable:
+// the first metadata read that fails on one gateway moves every later read and image to the next.
+const GATEWAYS = ['https://ipfs.io/ipfs/', 'https://gateway.pinata.cloud/ipfs/'];
+let gate = 0;
+export function ipfs(u, g = gate) {
   if (!u || typeof u !== 'string') return '';
   u = u.trim();
-  if (u.startsWith('ipfs://')) return 'https://ipfs.io/ipfs/' + u.slice(7).replace(/^ipfs\//, '');
+  if (u.startsWith('ipfs://')) return GATEWAYS[g] + u.slice(7).replace(/^ipfs\//, '');
   if (u.startsWith('ar://')) return 'https://arweave.net/' + u.slice(5);
   return u;
+}
+// The same file on the next gateway, or '' when the address is not on a gateway we know.
+export function otherGateway(url) {
+  const i = GATEWAYS.findIndex(g => url.startsWith(g));
+  return i < 0 || i + 1 >= GATEWAYS.length ? '' : GATEWAYS[i + 1] + url.slice(GATEWAYS[i].length);
 }
 
 export async function connectWallet() {
@@ -66,28 +75,40 @@ export async function tokenInstance(chainId, contract, id) {
 }
 
 // ---- Robinhood Chain straight from the public node (no explorer needed) ----
-// Finds the pieces an address holds in the given ERC-721 contracts by reading Transfer logs and checking ownerOf.
+// Finds the pieces an address holds in the given ERC-721 contracts from Transfer logs.
+// Every failure is counted and reported: "the node did not answer" must never read as "this wallet holds nothing".
 const RH_RPC = 'https://rpc.mainnet.chain.robinhood.com';
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 let rid = 0, inFlight = 0; const queue = [];
-const slot = () => inFlight < 12 ? (inFlight++, Promise.resolve()) : new Promise(r => queue.push(r));
+const slot = () => inFlight < 6 ? (inFlight++, Promise.resolve()) : new Promise(r => queue.push(r));
 const free = () => { const n = queue.shift(); if (n) n(); else inFlight--; };
-async function rpc(method, params, ms = 20000) {
-  for (let tries = 0; ; tries++) {
+// Up to six tries, waiting longer each time (the public node rate-limits in bursts). A busy node, a dropped
+// connection, a timeout and a node that is a few blocks behind are all retried; only an answer from the contract
+// itself (a revert, a refused query) is final, and is marked so callers can tell the two apart.
+async function rpc(method, params, ms = 25000) {
+  let err;
+  for (let tries = 0; tries < 6; tries++) {
+    if (tries) await new Promise(r => setTimeout(r, [0, 700, 1500, 3000, 5000, 8000][tries] + Math.random() * 500));
     await slot();
     const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms);
     try {
       const r = await fetch(RH_RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++rid, method, params }), signal: ac.signal });
-      if (r.status === 429 && tries < 5) throw Object.assign(new Error('busy'), { retry: true });
-      const j = await r.json(); if (j.error) throw new Error(j.error.message || 'rpc'); return j.result;
-    } catch (e) {
-      if (!e.retry || tries >= 5) throw e;
-    } finally { clearTimeout(t); free(); }
-    await new Promise(r => setTimeout(r, 600 * (tries + 1)));
+      if (r.status === 429 || r.status >= 500) { err = new Error('http ' + r.status); continue; }
+      const j = await r.json();
+      if (j.error) {
+        const e = new Error(j.error.message || 'rpc');
+        if (/rate.?limit|too many requests|busy|timed? ?out|overload|try again|beyond current head/i.test(e.message)) { err = e; continue; }
+        e.final = true; throw e;
+      }
+      return j.result;
+    } catch (e) { if (e.final) throw e; err = e; }
+    finally { clearTimeout(t); free(); }
   }
+  throw err || new Error('rpc');
 }
 const pad32 = a => '0x' + a.toLowerCase().replace(/^0x/, '').padStart(64, '0');
 const word = n => BigInt(n).toString(16).padStart(64, '0');
+const hex = n => '0x' + n.toString(16);
 function abiString(hex) {
   const b = (hex || '0x').slice(2); if (b.length < 128) return '';
   const len = parseInt(b.slice(64, 128), 16); const h = b.slice(128, 128 + len * 2);
@@ -96,8 +117,20 @@ function abiString(hex) {
 const call = (to, data) => rpc('eth_call', [{ to, data }, 'latest']);
 const nameCache = {};
 async function collectionName(c) {
-  if (!(c in nameCache)) nameCache[c] = call(c, '0x06fdde03').then(abiString).catch(() => '');
+  if (!(c in nameCache)) nameCache[c] = call(c, '0x06fdde03').then(abiString).catch(() => { delete nameCache[c]; return ''; });
   return nameCache[c];
+}
+// Token metadata is fetched as a plain file, with no Accept header: asked for "application/json", arweave.net answers
+// with a wrapper describing the upload (app-name, commitments, data…) instead of the file, which has no image in it.
+// That is why no 1KiSS piece could be listed. If a wrapper arrives anyway, the file is inside its "data".
+async function metaJSON(url, ms = 10000) {
+  const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: ac.signal }); if (!r.ok) throw new Error('http ' + r.status);
+    let j = await r.json();
+    if (j && typeof j.data === 'string' && !j.image && !j.name && ('hashpath' in j || 'commitments' in j)) { try { j = JSON.parse(j.data); } catch (e) { } }
+    return j;
+  } finally { clearTimeout(t); }
 }
 async function metaOf(c, id) {
   let uri = abiString(await call(c, '0xc87b56dd' + word(id)).catch(() => '0x'));
@@ -107,36 +140,59 @@ async function metaOf(c, id) {
     const body = uri.slice(uri.indexOf(',') + 1);
     try { return JSON.parse(uri.includes(';base64,') ? atob(body) : decodeURIComponent(body)); } catch (e) { return {}; }
   }
-  try { return await getJSON(ipfs(uri), 10000); } catch (e) { return {}; }
+  if (!uri.startsWith('ipfs://')) {   // two patient tries: a slow phone must not turn a real picture into a stand-in
+    for (let k = 0; k < 2; k++) { try { return await metaJSON(ipfs(uri), 20000); } catch (e) { } }
+    return {};
+  }
+  for (let g = gate; g < GATEWAYS.length; g++) {
+    try { const j = await metaJSON(ipfs(uri, g), g ? 20000 : 10000); if (g > gate) gate = g; return j; } catch (e) { }
+  }
+  return {};
 }
-const SPAN = 9_000_000;
+const SPAN = 9_000_000;   // the node answers at most 10,000,000 blocks per log query
 let headCache = null;
-// Fast path: ask each collection how many the wallet holds (one call each), skip the empty ones,
-// then walk Transfer logs newest-first only until every held token is found. Pieces stream to
-// onItem as soon as their art is known, so the grid fills in seconds instead of minutes.
+// Asks each collection how many the wallet holds (one call each) and skips the empty ones. For the rest it walks
+// the wallet's Transfer logs newest-first, both in and out: the newest event for a token says whether the wallet
+// still has it, so a wallet that minted hundreds and kept a few costs two queries per span instead of hundreds of
+// ownerOf calls. Pieces stream to onItem as they are found.
+// The returned list also carries: failed (collections that could not be read, so the answer is incomplete),
+// down (the node did not answer at all), held (how many the collections say the wallet holds) and
+// unlisted (held pieces no Transfer log was found for).
 export async function rhPartnerNfts(addr, contracts, max = 40, onItem = () => {}) {
-  const chain = CHAINS[0], out = [], owner = pad32(addr);
-  const head = await (headCache || (headCache = rpc('eth_blockNumber', []).then(h => parseInt(h, 16))));
+  const chain = CHAINS[0], out = [], owner = pad32(addr); out.failed = []; out.down = false; out.held = 0; out.unlisted = 0;
+  let head;
+  try { head = await (headCache || (headCache = rpc('eth_blockNumber', []).then(h => parseInt(h, 16)))); }
+  catch (e) { headCache = null; out.down = true; out.failed = contracts.slice(); return out; }
   await Promise.all(contracts.map(async c => {
-    const bal = Number(BigInt((await call(c, '0x70a08231' + owner.slice(2)).catch(() => '0x0')) || '0x0'));
+    let bal;
+    try { bal = Number(BigInt((await call(c, '0x70a08231' + owner.slice(2))) || '0x0')); }
+    catch (e) { if (!e.final) out.failed.push(c); return; }
     if (!bal) return;
-    const want = Math.min(bal, max), held = new Set(), tried = new Set(), jobs = [];
+    out.held += bal;
+    const want = Math.min(bal, max), mine = [], decided = new Set(), jobs = []; let gap = false;
     const coll = collectionName(c);
     const take = async id => {
+      // the logs say it is held; the contract has the last word when it answers
+      const now = await call(c, '0x6352211e' + word(id)).catch(() => '');
+      if (now && now.toLowerCase() !== owner) return;
       const md = await metaOf(c, id), name = await coll;
-      const img = ipfs(md.image || md.image_url || md.imageUrl || '');
-      if (!img) return;
-      const x = { kind: 'nft', chain: chain.id, contract: c.toLowerCase(), id, name: String(md.name || `${name || 'Token'} #${id}`).slice(0, 60), collection: name.slice(0, 60), img };
+      const x = { kind: 'nft', chain: chain.id, contract: c.toLowerCase(), id, name: String(md.name || `${name || 'Token'} #${id}`).slice(0, 60), collection: name.slice(0, 60), img: ipfs(md.image || md.image_url || md.imageUrl || '') };
       out.push(x); onItem(x);
     };
-    for (let top = head; top >= 0 && held.size < want; top -= SPAN * 3) {
-      const spans = [0, 1, 2].map(k => [Math.max(0, top - SPAN * (k + 1) + 1), top - SPAN * k]).filter(([a, b]) => b >= 0 && b >= a);
-      const logs = (await Promise.all(spans.map(([a, b]) => rpc('eth_getLogs', [{ fromBlock: '0x' + a.toString(16), toBlock: '0x' + b.toString(16), address: c, topics: [TRANSFER, null, owner] }], 30000).catch(() => [])))).flat();
-      const ids = [...new Set(logs.filter(l => l.topics.length === 4).map(l => BigInt(l.topics[3]).toString()))].filter(id => !tried.has(id));
-      ids.forEach(id => tried.add(id));
-      const mine = (await Promise.all(ids.map(async id => ((await call(c, '0x6352211e' + word(id)).catch(() => '')) || '').toLowerCase() === owner ? id : null))).filter(Boolean);
-      for (const id of mine) { if (held.size >= want) break; held.add(id); jobs.push(take(id).catch(() => {})); }
+    for (let top = head; top >= 0 && mine.length < want; top -= SPAN) {
+      // the newest span ends at 'latest', not at a number: the node is several machines, and one a few blocks behind refuses a range past its own head
+      const range = { fromBlock: hex(Math.max(0, top - SPAN + 1)), toBlock: top === head ? 'latest' : hex(top), address: c };
+      let ins, outs;
+      try { [ins, outs] = await Promise.all([rpc('eth_getLogs', [{ ...range, topics: [TRANSFER, null, owner] }], 40000), rpc('eth_getLogs', [{ ...range, topics: [TRANSFER, owner] }], 40000)]); }
+      catch (e) { gap = true; continue; }
+      const evs = [...ins.map(l => [l, 1]), ...outs.map(l => [l, 0])].filter(e => e[0].topics.length === 4)
+        .sort((x, y) => (parseInt(y[0].blockNumber, 16) - parseInt(x[0].blockNumber, 16)) || (parseInt(y[0].logIndex, 16) - parseInt(x[0].logIndex, 16)) || (y[1] - x[1]));
+      for (const [l, isIn] of evs) {
+        const id = BigInt(l.topics[3]).toString(); if (decided.has(id)) continue; decided.add(id);
+        if (isIn && mine.length < want) { mine.push(id); jobs.push(take(id).catch(() => {})); }
+      }
     }
+    if (gap) out.failed.push(c); else if (mine.length < want) out.unlisted += want - mine.length;
     await Promise.all(jobs);
   }));
   return out;
@@ -152,7 +208,8 @@ export function loadImage(src) {
   const one = u => new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.onload = () => res(im); im.onerror = rej; im.src = u; });
   if (src.startsWith('data:') || src.startsWith('blob:')) return one(src).then(shrink);
   if (src.startsWith('data:image/svg')) return one(src);
-  return one(src).catch(() => one(proxied(src))).then(shrink);
+  const alt = otherGateway(src);
+  return one(src).catch(() => alt ? one(alt).catch(() => one(proxied(alt))) : one(proxied(src))).then(shrink);
 }
 // Big NFT art (often 2–4k px) is drawn once into a small canvas so two dozen ornaments
 // don't exhaust GPU memory and drop the WebGL context.

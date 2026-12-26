@@ -11,7 +11,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { PROJECTS, HOUSE, partnerOf, partnerContracts } from './projects.js';
 import { drawProject, drawEmptySlot, drawNft, AW, AH } from './art.js';
 import { Score } from './audio.js';
-import { CHAINS, chainById, connectWallet, chainNfts, rhPartnerNfts, rhTokenInstance, tokenInstance, loadImage, proxied } from './wallet.js';
+import { CHAINS, chainById, connectWallet, chainNfts, rhPartnerNfts, rhTokenInstance, tokenInstance, loadImage, proxied, otherGateway } from './wallet.js';
 
 const $ = s => document.querySelector(s);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -834,25 +834,46 @@ $('#dConnect').addEventListener('click', async () => {
 });
 $('#dLook').addEventListener('click', () => lookup($('#dAddr').value.trim()));
 $('#dAddr').addEventListener('keydown', e => { if (e.key === 'Enter') lookup($('#dAddr').value.trim()); });
+// A piece whose own picture cannot be fetched (its host refuses the browser, or its gateway is down) is still the
+// holder's to hang: it gets its collection's card as a stand-in rather than being left out.
+const stand = {};
+function standIn(p) { return p ? stand[p.slug] || (stand[p.slug] = drawProject(document.createElement('canvas'), p).toDataURL('image/jpeg', .82)) : ''; }
+const artOf = x => x.img || standIn(partnerOf(x));
+let lookRun = 0, lookBusy = false, gridT = 0;
 async function lookup(a) {
   if (!/^0x[0-9a-fA-F]{40}$/.test(a)) return msg('That doesn\'t look like a wallet address (0x… with 40 characters).');
+  const run = ++lookRun; lookBusy = true;
   assets = []; picks.clear(); lookups = {}; chainFilter = 'all';
   showStep('pick'); renderGrid(); msg('Looking through your wallet on Robinhood Chain…');
-  const seen = new Set();
+  const seen = new Map();
   const add = items => {
+    if (run !== lookRun) return;
     for (const x of items || []) {
       const p = partnerOf(x), key = `${x.chain}:${x.contract}:${x.id}`;
-      if (!p || seen.has(key)) continue; seen.add(key); assets.push({ ...x, collection: x.collection || p.name, project: p.slug, key });
+      if (!p) continue;
+      const had = seen.get(key);
+      if (had) { if (!had.img && x.img) { had.img = x.img; if (x.name) had.name = x.name; } continue; }
+      const it = { ...x, collection: x.collection || p.name, project: p.slug, key }; seen.set(key, it); assets.push(it);
     }
-    renderGrid();
+    // redraw the grid at most a few times a second while pieces stream in, not once per piece
+    if (!gridT) gridT = setTimeout(() => { gridT = 0; if (run === lookRun) renderGrid(); }, 300);
   };
-  // Read straight from the chain (always works), and from the explorer when it answers; whichever is first fills the grid.
+  // Read straight from the chain, and from the explorer when it answers; whichever is first fills the grid.
+  let chain = null, explorer = false;
   await Promise.all([
-    rhPartnerNfts(a, partnerContracts(), 40, x => { add([x]); msg(`Found ${assets.length} so far… still looking`); }).then(add, () => {}),
-    chainNfts(CHAINS[0], a, 4).then(add, () => {}),
+    rhPartnerNfts(a, partnerContracts(), 40, x => { add([x]); if (run === lookRun) msg(`Found ${assets.length} so far… still looking`); }).then(r => { chain = r; add(r); }, () => {}),
+    chainNfts(CHAINS[0], a, 4).then(r => { explorer = true; add(r); }, () => {}),
   ]);
-  const n = assets.length;
-  msg(n ? `Found ${n} piece${n === 1 ? '' : 's'} from the KiSS Tree collections. Pick up to ${MAX_MINE} to hang on the tree.` : `None of the KiSS Tree collections turned up in this wallet. Pieces from ${PROJECTS.map(p => p.name).join(', ')} can hang on the tree.`);
+  if (run !== lookRun) return; lookBusy = false; clearTimeout(gridT); gridT = 0; renderGrid();
+  const n = assets.length, failed = chain ? chain.failed : partnerContracts(), down = !chain || chain.down;
+  const names = [...new Set(failed.map(c => { const p = PROJECTS.find(q => (q.contracts || []).includes(c.toLowerCase())); return p ? p.name : ''; }).filter(Boolean))];
+  const again = ` <a href="#" id="dRetry">Try again</a>`;
+  if (down && !n) $('#dMsg').innerHTML = (explorer ? 'Robinhood Chain did not answer, so this wallet could not be checked properly.' : 'Could not reach Robinhood Chain from this browser, so this wallet was not checked. A slow connection, a VPN or an ad blocker can cause that.') + again;
+  else if (names.length) $('#dMsg').innerHTML = `${n ? `Found ${n} piece${n === 1 ? '' : 's'} so far. ` : ''}The network dropped out before ${names.length === 1 ? esc(names[0]) + ' was' : names.length + ' collections were'} fully checked${names.length > 1 && names.length <= 4 ? ' (' + esc(names.join(', ')) + ')' : ''}.` + again;
+  else if (n) msg(`Found ${n} piece${n === 1 ? '' : 's'} from the KiSS Tree collections. Pick up to ${MAX_MINE} to hang on the tree.`);
+  else if (chain.held) msg(`This wallet holds ${chain.held} piece${chain.held === 1 ? '' : 's'} from the KiSS Tree collections, but the chain has no transfer record to list ${chain.held === 1 ? 'it' : 'them'} from. Tell us and we will add ${chain.held === 1 ? 'it' : 'them'} by hand.`);
+  else msg(`Robinhood Chain says this wallet holds nothing from the KiSS Tree collections (${a.slice(0, 6)}…${a.slice(-4)}). If your pieces are in another wallet, look that one up. Pieces from ${PROJECTS.map(p => p.name).join(', ')} can hang on the tree.`);
+  const rb = $('#dRetry'); if (rb) rb.onclick = e => { e.preventDefault(); lookup(a); };
 }
 function renderChips() {
   const all = [{ id: 'all', name: 'All' }, ...CHAINS];
@@ -865,8 +886,8 @@ function renderChips() {
 }
 function renderGrid() {
   const g = $('#dGrid'); const list = assets.filter(x => chainFilter === 'all' || x.chain === chainFilter);
-  g.innerHTML = list.map((x, i) => `<button class="nft ${picks.has(x.key) ? 'sel' : ''}" data-k="${esc(x.key)}"><img loading="lazy" alt="" referrerpolicy="no-referrer" src="${esc(x.img)}"><span>${esc(x.name)}</span>${x.collection ? `<em>${esc(x.collection)}</em>` : ''}</button>`).join('');
-  g.querySelectorAll('img').forEach(im => im.onerror = function () { const src = this.getAttribute('src'); if (!src.startsWith('https://images.weserv.nl') && !src.startsWith('data:')) this.src = proxied(src, 240); else this.onerror = null; });
+  g.innerHTML = list.map((x, i) => `<button class="nft ${picks.has(x.key) ? 'sel' : ''}" data-k="${esc(x.key)}"><img loading="lazy" alt="" referrerpolicy="no-referrer" src="${esc(artOf(x))}"><span>${esc(x.name)}</span>${x.collection ? `<em>${esc(x.collection)}</em>` : ''}</button>`).join('');
+  g.querySelectorAll('img').forEach(im => im.onerror = function () { const src = this.getAttribute('src'), alt = otherGateway(src); if (alt) this.src = alt; else if (!src.startsWith('https://images.weserv.nl') && !src.startsWith('data:')) this.src = proxied(src, 240); else this.onerror = null; });
   g.querySelectorAll('.nft').forEach(b => b.onclick = () => {
     const k = b.dataset.k, room = freeSlots().length;
     if (picks.has(k)) picks.delete(k); else if (picks.size < room) picks.add(k); else return toast(room ? `The tree has ${room} free place${room === 1 ? '' : 's'}` : 'The tree is full. Take one down to make room.');
@@ -897,7 +918,7 @@ function nearestFree(x) {
   return freeSlots().sort((a, b) => score(b) - score(a))[0];
 }
 async function hang(x, o, flyEach) {
-  o.res = true; let el; try { el = await loadImage(x.img); } finally { o.res = false; }
+  o.res = true; let el; try { el = await loadImage(artOf(x)).catch(e => { const s = standIn(partnerOf(x)); if (!s || !x.img) throw e; return loadImage(s); }); } finally { o.res = false; }
   o.item = { ...x, el }; paint(o); o.body.visible = true;
   if (phase !== 'explore' && phase !== 'lighting') { o.pop = o.popped ? 1 : 0; return; }
   if (flyEach) await focusOn(o, 1.0);
@@ -1097,8 +1118,13 @@ $('#vidBox').addEventListener('transitionend', () => { if (!$('#vidBox').classLi
 const tmpC = new THREE.Color(), STORY0 = STORY[0];
 let last = performance.now();
 camera.position.copy(STORY0.from); controls.target.copy(STORY0.at); camera.lookAt(STORY0.at);
+let slowMs = 16;
 function frame(now) {
   requestAnimationFrame(frame);
+  // While a wallet lookup is running on a machine that is already struggling to draw the tree, draw it only a few times
+  // a second (once a second on a very slow one) so the answers from the chain are not left waiting behind the picture.
+  if (!lookBusy) slowMs += (Math.min(400, now - last) - slowMs) * .05;
+  else if (D.classList.contains('on') && slowMs > 30 && now - last < (slowMs > 90 ? 1000 : 250)) return;
   const raw = (now - last) / 1000; last = now; let dt = phase === "rec" ? Math.min(.25, raw) : Math.min(.05, raw) * TS(); clock += dt;
   for (const m of [skyMat, snowMat, glintMat, flyMat, hookMat, waterGlow.material]) m.uniforms.uTime.value = clock; grade.uniforms.uTime.value = clock;
   if (phase === 'lighting') stepLighting(dt);
