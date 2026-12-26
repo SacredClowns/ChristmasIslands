@@ -23,7 +23,7 @@ function ribbon(scene, width, core, edge, op) {
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide,
     uniforms: { t: S.U.time, glow: { value: 0 }, ign: { value: -1 }, tot: { value: 1 }, cC: { value: new THREE.Color(...core) }, eC: { value: new THREE.Color(...edge) }, op: { value: op } },
     vertexShader: 'attribute vec3 aD;varying vec3 vD;void main(){vD=aD;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'uniform float t,glow,ign,tot,op;uniform vec3 cC,eC;varying vec3 vD;void main(){float e=1.-abs(vD.x*2.-1.);float core=pow(e,5.),soft=e*e;float fresh=exp(-max(0.,t-vD.y)*.7);float hd=ign*tot;float ig=ign<0.?0.:smoothstep(hd-60.,hd,vD.z)*(1.-smoothstep(hd,hd+3.,vD.z));vec3 c=eC*soft*(.35+glow*.8+ig*1.5)+cC*core*(.36+fresh*.6+glow+ig*3.);gl_FragColor=vec4(c*op,1.);}' });
+    fragmentShader: 'uniform float t,glow,ign,tot,op;uniform vec3 cC,eC;varying vec3 vD;void main(){float e=clamp(1.-abs(vD.x*2.-1.),0.,1.);float core=pow(e,5.),soft=e*e;float fresh=exp(-max(0.,t-vD.y)*.7);float hd=ign*tot;float ig=ign<0.?0.:smoothstep(hd-60.,hd,vD.z)*(1.-smoothstep(hd,hd+3.,vD.z));vec3 c=eC*soft*(.35+glow*.8+ig*1.5)+cC*core*(.36+fresh*.6+glow+ig*3.);gl_FragColor=vec4(c*op,1.);}' });
   const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.renderOrder = 3; scene.add(mesh);
   let n = 0, last = null;
   const R = { mesh, m, get n() { return n; },
@@ -263,14 +263,14 @@ function make(E, X) {
   let cardRec = null;
   G.card = (c, w, h, rec, t) => {
     if (E.mode !== 'reveal' || !S) return false;
-    S.setCard(true, 600, 800); if (cardRec !== rec) { cardRec = rec; W.cardN = setPath(rec); }
+    S.setCard(true); if (cardRec !== rec) { cardRec = rec; W.cardN = setPath(rec); }
     const dt = Math.min(.05, Math.max(.001, (performance.now() - (W.cardLast || performance.now())) / 1000)); W.cardLast = performance.now(); S.tick(dt);
     const ig = (t * .12) % 1.4; [S.cut, S.under].forEach(r => { r.m.uniforms.glow.value = .55 + .15 * Math.sin(t * 1.3); r.m.uniforms.tot.value = W.cardN; r.m.uniforms.ign.value = ig < 1 ? ig : -1; });
     S.lans.forEach(l => l.g.visible = false); S.marks.forEach(m => m.g.visible = false); S.guide.visible = false; S.sky.visible = false; S.glint.visible = false;
     S.sk.position.set(0, 0, RZ * .3); S.body.rotation.set(0, Math.sin(t * .5) * .4, 0); S.skGlow.material.opacity = .5;
     S.crowd.forEach(q => { q.g.position.y = q.y0 + Math.abs(Math.sin(t * 2 + q.ph)) * .05; });
     const cam = S.cam; cam.fov = 52; cam.aspect = .75; cam.up.set(0, 0, -1); cam.position.set(Math.sin(t * .1) * 3, 64, 30); cam.lookAt(0, 0, 1.5); cam.updateProjectionMatrix();
-    S.comp.render(dt); cam.up.set(0, 1, 0); c.drawImage(S.cv, 0, 0, 600, 800, 0, 0, w, w * 800 / 600); return true;
+    S.comp.render(dt); cam.up.set(0, 1, 0); S.cardDraw(c, w); return true;
   };
   G.gl = () => !(E.mode === 'reveal' && S.card);
 

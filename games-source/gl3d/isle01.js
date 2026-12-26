@@ -181,7 +181,7 @@ function build() {
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.9), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
   const aimFrom = (cx, cy) => { ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); ray.setFromCamera(ndc, S.cam); if (ray.ray.intersectPlane(plane, hit)) { const r = Math.hypot(hit.x, hit.z); if (r > 6.2) hit.multiplyScalar(6.2 / r); return hit.clone(); } return null; };
 
-  Object.assign(S, { warm, rim, seaM, isle, terrain, geo, P, base, land, col, gcol, tU, hAt, baseAt, houses, trees, lh, lamps, globe, glassG, rimM, fill, setPlate, gs, gsSeed, GR, GC, aurM, fl, amb, flakeM, cloud, puffs, cglow, aim, tether, wishes, ws, wsD, aimFrom });
+  Object.assign(S, { warm, rim, seaM, isle, terrain, geo, P, base, land, col, gcol, tU, hAt, baseAt, houses, trees, lh, lamps, globe, glassG, rimM, fill, setPlate, plate, gs, gsSeed, GR, GC, aurM, fl, amb, flakeM, cloud, puffs, cglow, aim, tether, wishes, ws, wsD, aimFrom });
   S.depth = new Float32Array(N * N);
   S.onResize = (w, h) => { const a = w / h; S.cam.fov = a < .6 ? 50 : a < .9 ? 46 : 36; S.cam.updateProjectionMatrix(); flakeM.uniforms.pr.value = amb.m.material.uniforms.pr.value = gs.m.material.uniforms.pr.value = S.pr; };
   S.resize(true);
@@ -397,14 +397,14 @@ function make(E, X) {
   /* the living card: the globe on a turntable, rendered in 3D and drawn into the piece */
   G.card = (c, w, h, rec, t, meta) => {
     if (E.mode !== 'reveal' || !S) return false;
-    S.setCard(true, 600, 800); if (rec !== W.live && rec !== W.recApplied) { applyRec(rec); W.recApplied = rec; }
+    S.setCard(true); if (rec !== W.live && rec !== W.recApplied) { applyRec(rec); W.recApplied = rec; }
     if (W.plate !== meta.name) { W.plate = meta.name; S.setPlate(meta.name, 'CHRISTMAS ISLANDS · I'); }
     const dt = Math.min(.05, Math.max(.001, (performance.now() - (W.cardLast || performance.now())) / 1000)); W.cardLast = performance.now(); S.tick(dt);
-    worldTick(dt, 1); S.isle.rotation.y = -.4 + t * .32; S.isle.position.y = 1.5; S.globe.visible = true; S.glassG.scale.setScalar(1); S.rimM.uniforms.a.value = 1; S.seaM.uniforms.fade.value = 0; S.aurM.uniforms.a.value = 1; S.skyU.glow.value = .6;
-    S.cloud.visible = S.aim.visible = false; const cam = S.cam; cam.fov = 40; cam.aspect = 600 / 800; cam.position.set(0, 4.2, 27); cam.lookAt(0, .5, 0); cam.updateProjectionMatrix(); S.U.time.value += 0;
+    worldTick(dt, 1); S.isle.rotation.y = -.4 + t * .32; S.isle.position.y = 1.5; S.globe.visible = true; S.glassG.scale.setScalar(1); S.rimM.uniforms.a.value = 1; S.seaM.uniforms.fade.value = 0; S.aurM.uniforms.a.value = .7; S.skyU.glow.value = .22; S.cardExpo(.56);
+    S.cloud.visible = S.aim.visible = S.plate.visible = false; const cam = S.cam; cam.fov = 40; cam.aspect = 600 / 800; cam.position.set(0, 4.2, 27); cam.lookAt(0, .5, 0); cam.updateProjectionMatrix(); S.U.time.value += 0;
     const L = S.lh.userData; L.beamM.uniforms.a.value = .32; L.piv.rotation.y += dt * 1.1; L.lamp.material.color.setRGB(4, 3.4, 2.2);
-    S.comp.render(dt); c.drawImage(S.cv, 0, 0, 600, 800, 0, 0, w, w * 800 / 600);
-    S.cloud.visible = S.aim.visible = true; return true;
+    S.comp.render(dt); S.cardDraw(c, w);
+    S.cloud.visible = S.aim.visible = S.plate.visible = true; return true;
   };
   G.gl = () => !(E.mode === 'reveal' && S.card);
 

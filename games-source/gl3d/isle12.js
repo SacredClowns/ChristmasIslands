@@ -200,12 +200,12 @@ function make(E, X) {
   let cardRec = null, cardSt = null;
   G.card = (c, w, h, rec, t) => {
     if (E.mode !== 'reveal' || !S) return false;
-    S.setCard(true, 600, 800); if (cardRec !== rec) { cardRec = rec; cardSt = (rec.p || constellation(rec.seed >>> 0).map(p => [p[0] * 1000, p[1] * 1000])).map(p => ({ az: p[0] / 1000, el: p[1] / 1000, fl: 0 })); }
+    S.setCard(true); if (cardRec !== rec) { cardRec = rec; cardSt = (rec.p || constellation(rec.seed >>> 0).map(p => [p[0] * 1000, p[1] * 1000])).map(p => ({ az: p[0] / 1000, el: p[1] / 1000, fl: 0 })); }
     const dt = Math.min(.05, Math.max(.001, (performance.now() - (W.cardLast || performance.now())) / 1000)); W.cardLast = performance.now(); S.tick(dt);
     const cam = S.cam; cam.fov = 58; cam.aspect = .75; cam.position.set(2.2, 3.2, 10); cam.lookAt(0, 14, -40); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     paintSky(cardSt, rec.l || [], rec.h || [], t, 1, true); S.ferry.position.set(0, 0, -24); S.ferry.rotation.set(0, Math.PI, 0); S.ferry.updateMatrixWorld(); const mt = mastTop();
     S.gs.visible = true; S.gs.position.set(mt.x, mt.y + 1.2, mt.z); S.gs.rotation.y = t * .5; S.gs.userData.halo.scale.setScalar(4 + Math.sin(t * 2) * .5); S.rope.visible = false; S.beams.forEach(b => { b.b.visible = b.pool.visible = false; }); S.seaU.glow.value = 1;
-    S.comp.render(dt); c.drawImage(S.cv, 0, 0, 600, 800, 0, 0, w, w * 800 / 600); return true;
+    S.comp.render(dt); S.cardDraw(c, w); return true;
   };
   G.gl = () => !(E.mode === 'reveal' && S.card);
 

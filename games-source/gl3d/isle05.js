@@ -243,13 +243,13 @@ function make(E, X) {
     W.r = save; S.paintT.needsUpdate = S.goldT.needsUpdate = S.tmT.needsUpdate = true; }
   G.card = (c, w, h, rec, t) => {
     if (E.mode !== 'reveal' || !S) return false;
-    S.setCard(true, 600, 800); if (cardRec !== rec) applyRec(rec);
+    S.setCard(true); if (cardRec !== rec) applyRec(rec);
     const dt = Math.min(.05, Math.max(.001, (performance.now() - (W.cardLast || performance.now())) / 1000)); W.cardLast = performance.now(); S.tick(dt);
     S.pipe.visible = false; S.cap.visible = true; S.thread.visible = true; S.cap.position.y = 0; S.thread.position.y = 4.3; const L = (rec.L || 200) / 100;
     S.rig.position.set(.3, .9 + L * .45, -2.6); S.rig.rotation.y = t * .45; S.rig.rotation.z = Math.sin(t * .8) * .04; S.glassM.transmission = 1; S.glassM.emissiveIntensity = .9; S.glassL.intensity = 0; S.furL.intensity = 9;
     S.seaM.uniforms.t.value = S.U.time.value; animOut(dt);
     const cam = S.cam; cam.fov = 34; cam.aspect = .75; cam.position.set(.3 + Math.sin(t * .2) * .3, .95, 3.6); cam.lookAt(.3, .78 - L * .1, -2.6); cam.updateProjectionMatrix();
-    S.comp.render(dt); c.drawImage(S.cv, 0, 0, 600, 800, 0, 0, w, w * 800 / 600); return true;
+    S.comp.render(dt); S.cardDraw(c, w); return true;
   };
   G.gl = () => !(E.mode === 'reveal' && S.card);
   function animOut(dt) { const P = S.snP; for (let i = 0; i < S.SN; i++) { P[i * 3 + 1] -= dt * 1.2; if (P[i * 3 + 1] < -9) P[i * 3 + 1] = 20; } S.snow.geometry.attributes.position.needsUpdate = true; }

@@ -204,12 +204,12 @@ function make(E, X) {
   let cardRec = null;
   G.card = (c, w, h, rec, t) => {
     if (E.mode !== 'reveal' || !S) return false;
-    S.setCard(true, 600, 800); if (cardRec !== rec) { cardRec = rec; const tn = TONES[rec.tone || 0][1]; S.fireU.c1.value.setRGB(...tn); S.seaU.tint.value.setRGB(...tn); S.stack.forEach((m, i) => m.visible = i < Math.max(4, rec.st || 0)); }
+    S.setCard(true); if (cardRec !== rec) { cardRec = rec; const tn = TONES[rec.tone || 0][1]; S.fireU.c1.value.setRGB(...tn); S.seaU.tint.value.setRGB(...tn); S.stack.forEach((m, i) => m.visible = i < Math.max(4, rec.st || 0)); }
     const dt = Math.min(.05, Math.max(.001, (performance.now() - (W.cardLast || performance.now())) / 1000)); W.cardLast = performance.now(); S.tick(dt);
     S.fireU.scale.value = 800 * .9; apply(.9, .5, .15, 0, t, [Math.sin(t * .7) * .15, 0]); S.ferry.visible = true; S.ferry.position.set(-6.5, -.2, -30); S.ferry.rotation.y = -Math.PI / 2 - .5; S.fireU.salt.value = rec.tone === 3 ? 1 : 0;
     S.coals.forEach(m => m.visible = false); S.beach.forEach(m => m.visible = false); S.warn.material.opacity = 0; S.shield.visible = false; S.rain.material.opacity = 0; S.wind.material.opacity = 0;
     const cam = S.cam; cam.fov = 55; cam.aspect = .75; cam.position.set(2.2, 2.1, 6.2); cam.lookAt(-1.6, 1.6, -18); cam.updateProjectionMatrix();
-    S.comp.render(dt); c.drawImage(S.cv, 0, 0, 600, 800, 0, 0, w, w * 800 / 600); return true;
+    S.comp.render(dt); S.cardDraw(c, w); return true;
   };
   G.gl = () => !(E.mode === 'reveal' && S.card);
 

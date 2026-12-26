@@ -198,12 +198,12 @@ function make(E, X) {
   let cardRec = null, cardBs = null;
   G.card = (c, w, h, rec, t) => {
     if (E.mode !== 'reveal' || !S) return false;
-    S.setCard(true, 600, 800); if (cardRec !== rec) { cardRec = rec; cardBs = (rec.b || []).map(q => ({ y: q[0] / 10, az: q[1] / 100, len: q[2] / 10, lit: q[3] || (rec.star ? 1 : 0), cur: 1, droop: .16, load: 0 })); }
+    S.setCard(true); if (cardRec !== rec) { cardRec = rec; cardBs = (rec.b || []).map(q => ({ y: q[0] / 10, az: q[1] / 100, len: q[2] / 10, lit: q[3] || (rec.star ? 1 : 0), cur: 1, droop: .16, load: 0 })); }
     const dt = Math.min(.05, Math.max(.001, (performance.now() - (W.cardLast || performance.now())) / 1000)); W.cardLast = performance.now(); S.tick(dt);
     const Ht = (rec.H || 95) / 10; S.tree.scale.setScalar(1); S.tree.rotation.y = t * .12; poseTree(cardBs, Ht, t, 1, rec.pal || 0); S.star.visible = !!rec.star || true; S.starG.material.opacity = .55; S.starL.intensity = 8;
     S.cloud.visible = false; S.rain.visible = false; S.snow.visible = true; animSnow(dt, .5); S.aurM.uniforms.a.value = .7; S.buds.forEach(b => b.m.material.opacity = 0);
     const cam = S.cam; cam.fov = 40; cam.aspect = .75; cam.position.set(0, Ht * .42, Ht * 1.55 + 4); cam.lookAt(0, Ht * .52, 0); cam.updateProjectionMatrix();
-    S.comp.render(dt); c.drawImage(S.cv, 0, 0, 600, 800, 0, 0, w, w * 800 / 600); return true;
+    S.comp.render(dt); S.cardDraw(c, w); return true;
   };
   G.gl = () => !(E.mode === 'reveal' && S.card);
   function animSnow(dt, sp) { const P = S.snP; for (let i = 0; i < S.SN; i++) { P[i * 3 + 1] -= dt * sp * (1 + (i % 5) * .2); P[i * 3] += (W.act === 2 ? W.wind || 1 : .2) * dt * sp; if (P[i * 3 + 1] < -2) P[i * 3 + 1] = 24; if (P[i * 3] > 14) P[i * 3] -= 28; if (P[i * 3] < -14) P[i * 3] += 28; } S.snow.geometry.attributes.position.needsUpdate = true; }

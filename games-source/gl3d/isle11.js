@@ -191,13 +191,13 @@ function make(E, X) {
   let cardRec = null, cardList = null;
   G.card = (c, w, h, rec, t) => {
     if (E.mode !== 'reveal' || !S) return false;
-    S.setCard(true, 600, 800); if (cardRec !== rec) { cardRec = rec; const s = (rec.st || '').padStart(9, '.').slice(-9); cardList = []; let x = 0; for (let k = 0; k < 9; k++) { const hh = houseAt(rec.seed >>> 0, 900 + k); hh.i = 900 + k; hh.x = x + hh.w / 2; x += hh.w + .3; hh.lit = s[k] !== '.'; hh.goldC = s[k] === 'G'; hh.litT = -9; hh.dl = 1; cardList.push(hh); } S.houses.forEach(o => o.idx = -1); }
+    S.setCard(true); if (cardRec !== rec) { cardRec = rec; const s = (rec.st || '').padStart(9, '.').slice(-9); cardList = []; let x = 0; for (let k = 0; k < 9; k++) { const hh = houseAt(rec.seed >>> 0, 900 + k); hh.i = 900 + k; hh.x = x + hh.w / 2; x += hh.w + .3; hh.lit = s[k] !== '.'; hh.goldC = s[k] === 'G'; hh.litT = -9; hh.dl = 1; cardList.push(hh); } S.houses.forEach(o => o.idx = -1); }
     const dt = Math.min(.05, Math.max(.001, (performance.now() - (W.cardLast || performance.now())) / 1000)); W.cardLast = performance.now(); S.tick(dt);
     paintStreet(cardList, t, true); smokeTick(cardList, dt, t, true); S.parcels.forEach(p => p.g.visible = false); S.dots.visible = false;
     const mid = cardList[4].x; S.sk.position.set(mid + 2.5 + Math.sin(t * .4) * .6, 12.5 + Math.sin(t * 1.2) * .25, 0); S.sk.rotation.z = Math.sin(t * 1.1) * .05; S.lamps.forEach((l, i) => l.position.x = mid - 20 + i * 8);
     snowTick(dt, mid, true);
     const cam = S.cam; cam.fov = 50; cam.aspect = .75; cam.position.set(mid + 1, 6.8, 31); cam.lookAt(mid + 1, 7.4, 0); cam.updateProjectionMatrix(); follow(cam);
-    S.comp.render(dt); c.drawImage(S.cv, 0, 0, 600, 800, 0, 0, w, w * 800 / 600); return true;
+    S.comp.render(dt); S.cardDraw(c, w); return true;
   };
   G.gl = () => !(E.mode === 'reveal' && S.card);
   function follow(cam) { const x = cam.position.x; S.sky.position.set(x, 0, 0); if (S.stars) S.stars.position.set(x, 0, 0); S.moon.position.set(x + 80, 90, -260); const k = Math.floor((x - 60) / S.BL); S.backs[0].position.x = k * S.BL; S.backs[1].position.x = (k + 1) * S.BL; S.hill.position.x = x + 60; }

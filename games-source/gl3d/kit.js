@@ -282,8 +282,38 @@ export function makeStage(o = {}) {
       'c=mix(c,c*c*(3.-2.*c),.3*amt);c+=sh*(1.-smoothstep(0.,.4,l))*amt*.55;c*=mix(vec3(1.),hi,smoothstep(.4,1.,l)*amt);c*=1.-vig*smoothstep(.1,.75,r2*1.7);' +
       'c+=(hh(gl_FragCoord.xy+fract(time)*91.7)-.5)*(grain*(1.-l*.6)+.006);gl_FragColor=vec4(c,1.);}' });
   comp.addPass(grade);
+  /* the printmaker: only for the collectible, in two pulls.
+     First the blocks are cut: each pixel takes the calmest of eight wedges of its neighbourhood, which lays the picture down as flat shapes with clean edges (small lights are kept aside so they stay sharp).
+     Then it is printed: an indigo key line where two shapes meet, inks that keep their colour in the dark, baren streaks through the flats, and paper showing through the lights. */
+  const PVS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    PNZ = 'float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1.,0.)),f.x),mix(hh(i+vec2(0.,1.)),hh(i+vec2(1.,1.)),f.x),f.y);}float fb(vec2 p){return vn(p)*.5+vn(p*2.1+3.7)*.3+vn(p*4.3+9.1)*.2;}';
+  const PAINT_OFF = /[?&]np=1/.test(location.search);
+  const painter = new ShaderPass({ defines: { RS: touch() ? 3 : 4 }, uniforms: { tDiffuse: { value: null }, px: { value: new THREE.Vector2(1 / 960, 1 / 1280) }, rad: { value: 7 } }, vertexShader: PVS,
+    fragmentShader: 'uniform sampler2D tDiffuse;uniform vec2 px;uniform float rad;varying vec2 vUv;' + PNZ +
+      'void main(){vec2 q=vUv/px;vec2 wob=vec2(fb(q*.011),fb(q*.011+31.7))-.5;vec2 uv=vUv+wob*px*4.;vec3 acc=vec3(0.);float wsum=0.;vec3 c0=texture2D(tDiffuse,uv).rgb;' +
+      'for(int k=0;k<8;k++){float a=float(k)*.7853982;vec3 m=c0;vec3 s=c0*c0;' +
+      'for(int i=1;i<=RS;i++){float r=float(i)/float(RS)*rad;for(int j=-1;j<=1;j++){float b=a+float(j)*.3;vec3 c=texture2D(tDiffuse,uv+vec2(cos(b),sin(b))*r*px).rgb;m+=c;s+=c*c;}}' +
+      'float n=float(RS*3+1);m/=n;s=abs(s/n-m*m);float sg=s.r+s.g+s.b;float w=1./(1.+pow(sg*900.,4.));acc+=m*w;wsum+=w;}' +
+      'vec3 c=acc/wsum;float l0=dot(c0,vec3(.299,.587,.114)),lk=dot(c,vec3(.299,.587,.114));gl_FragColor=vec4(c,clamp((l0-lk-.06)*2.2,0.,1.));}' });
+  const printer = new ShaderPass({ uniforms: { tDiffuse: { value: null }, px: { value: new THREE.Vector2(1 / 960, 1 / 1280) }, sh: { value: col(Gd.sh).convertLinearToSRGB() }, line: { value: o.cardLine == null ? .8 : o.cardLine } }, vertexShader: PVS,
+    fragmentShader: 'uniform sampler2D tDiffuse;uniform vec2 px;uniform vec3 sh;uniform float line;varying vec2 vUv;' + PNZ +
+      'void main(){vec2 q=vUv/px;vec4 t0=texture2D(tDiffuse,vUv);vec3 c=t0.rgb;float e=1.3;' +
+      'vec3 cl=texture2D(tDiffuse,vUv-vec2(e,0.)*px).rgb,cr=texture2D(tDiffuse,vUv+vec2(e,0.)*px).rgb,cu=texture2D(tDiffuse,vUv+vec2(0.,e)*px).rgb,cd=texture2D(tDiffuse,vUv-vec2(0.,e)*px).rgb;' +
+      'float g=length(cr-cl)+length(cu-cd);float l=dot(c,vec3(.299,.587,.114));' +
+      /* inks: a little more chroma, and the darks are indigo, never black */
+      'c=mix(vec3(l),c,1.16);vec3 ink=sh*.45+vec3(.016,.022,.07);c=1.-(1.-c)*(1.-ink*1.3*(1.-smoothstep(0.,.4,l)));' +
+      /* baren streaks and the grain of the block through the flat colour */
+      'float bar=fb(vec2(q.x*.004,q.y*.035))-.5,grn=fb(vec2(q.x*.012+bar*2.,q.y*.11))-.5;c*=1.+bar*.09+grn*.03;' +
+      /* the key line, cut by hand: it thins and breaks */
+      'float cut=.55+.9*fb(q*.02);float k=smoothstep(.075,.2,g*cut)*line;c=mix(c,ink*.9,k*(1.-smoothstep(.62,.95,l)));' +
+      /* small lights, kept sharp */
+      'c+=vec3(1.,.95,.82)*t0.a;' +
+      /* paper: warm, fibrous, showing in the lights */
+      'float fib=vn(vec2(q.x*.9,q.y*.05)+7.)*.5+vn(vec2(q.x*.05,q.y*.9)+3.)*.5-.5;vec3 paper=vec3(.965,.94,.875)*(1.+fib*.05);c=min(c,vec3(1.))*mix(vec3(1.),paper,.35+.65*smoothstep(.5,1.,l));' +
+      'c+=(hh(q)-.5)*.014;gl_FragColor=vec4(clamp(c,0.,1.),1.);}' });
+  painter.enabled = printer.enabled = false; comp.addPass(painter); comp.addPass(printer);
 
-  const S = { cv, R, scene, cam, comp, bloom, grade, look: L, fx, scenePass: sp, temporal: tp, fxaa, q: QPIN != null ? QPIN : touch() ? 1 : 2, env, U, glowT, sky, skyU, stars, moon, moonL, hemi, burst, firework, rockets, W: 0, H: 0, pr: 1, slow: 0, ft: [], card: 0, onResize: null,
+  const S = { cv, R, scene, cam, comp, bloom, grade, painter, printer, look: L, fx, scenePass: sp, temporal: tp, fxaa, q: QPIN != null ? QPIN : touch() ? 1 : 2, env, U, glowT, sky, skyU, stars, moon, moonL, hemi, burst, firework, rockets, W: 0, H: 0, pr: 1, slow: 0, ft: [], card: 0, onResize: null,
     sp: { geo: spGeo, P: spP, V: spV, A: spA, L: spL, M: spM, G: spG, S: spS, D: spD, U: spU, N: SPN } };
   /* quality steps: what is switched on at each */
   S.applyQ = () => { const q = S.q, c = !!S.card; rp.enabled = q === 0; sp.enabled = q > 0; fx.taa = q >= 2 && !c; tp.enabled = fx.taa; tp.reset = true; fxaa.enabled = q >= 1 && !fx.taa;
@@ -297,11 +327,21 @@ export function makeStage(o = {}) {
     cam.aspect = W / H; cam.updateProjectionMatrix(); spU.uScale.value = H * S.pr / (2 * Math.tan(cam.fov * Math.PI / 360)); starM.uniforms.pr.value = S.pr; if (S.onResize) S.onResize(W, H);
   };
   /* card mode: the hidden canvas renders the collectible at a fixed size, so the reveal can draw it into the card */
-  S.setCard = (on, w = 540, h = 720) => {
-    if (on === !!S.card) return; S.card = on ? 1 : 0; S.applyQ();
-    if (on) { R.setPixelRatio(1); R.setSize(w, h, false); comp.setPixelRatio(1); comp.setSize(w, h); bloom.resolution.set(w / 2, h / 2); fxaa.material.uniforms.resolution.value.set(1 / w, 1 / h); S.cw = w; S.ch = h; spU.uScale.value = h / (2 * Math.tan(cam.fov * Math.PI / 360)); starM.uniforms.pr.value = 1; }
-    else { S.W = 0; S.resize(true); }
+  /* the collectible is rendered large and painted, whatever size the island asks for: a picture to keep should not be a small soft copy of the game */
+  const CARD_W = o.cardW || (touch() ? 660 : 960), GU = grade.material.uniforms; const EXPO0 = R.toneMappingExposure, BLOOM0 = bloom.strength; S.cardExpo = k => { R.toneMappingExposure = EXPO0 * k; };
+  S.setCard = (on) => {
+    if (on === !!S.card) return; S.card = on ? 1 : 0; S.applyQ(); const w = CARD_W, h = Math.round(w * 4 / 3);
+    painter.enabled = printer.enabled = !!on && S.q > 0 && !PAINT_OFF; GU.grain.value = on ? 0 : Gd.grain; GU.ca.value = on ? 0 : Gd.ca; GU.vig.value = on ? Gd.vig * .35 : Gd.vig;
+    if (on) { R.setPixelRatio(1); R.setSize(w, h, false); comp.setPixelRatio(1); comp.setSize(w, h); bloom.resolution.set(w / 2, h / 2); fxaa.material.uniforms.resolution.value.set(1 / w, 1 / h); S.cw = w; S.ch = h; spU.uScale.value = h / (2 * Math.tan(cam.fov * Math.PI / 360)); starM.uniforms.pr.value = w / 600;
+      painter.material.uniforms.px.value.set(1 / w, 1 / h); printer.material.uniforms.px.value.set(1 / w, 1 / h); painter.material.uniforms.rad.value = w / 150; }
+    else { S.W = 0; S.resize(true); S.setMoon(...moonAt); cardFill.intensity = 0; R.toneMappingExposure = EXPO0; }
+    bloom.strength = BLOOM0 * (on ? .7 : 1);
   };
+  S.cardDraw = (c, w) => c.drawImage(S.cv, 0, 0, S.cw, S.ch, 0, 0, w, w * 4 / 3);
+  /* the picture may put the moon where the composition wants it; leaving card mode puts it back */
+  S.setMoon = (x, y, z) => { moon.position.set(x, y, z); skyU.moon.value.set(x, y, z).normalize(); moonL.position.set(x * .06, Math.abs(y) * .2, z * .06); };
+  const cardFill = new THREE.DirectionalLight(o.cardFillC || 0xffe9d2, 0); scene.add(cardFill); scene.add(cardFill.target); const CFV = new THREE.Vector3();
+  S.cardFill = (k = .5, side = -1) => { cardFill.intensity = k; CFV.set(side * .8, .75, .35).applyQuaternion(cam.quaternion); cardFill.position.copy(CFV); cardFill.target.position.set(0, 0, 0); };
   addEventListener('resize', () => S.resize(true)); S.resize(true);
 
   /* per-frame shared systems */

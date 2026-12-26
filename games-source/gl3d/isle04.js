@@ -288,13 +288,14 @@ function make(E, X) {
   }
   G.card = (c, w, h, rec, t) => {
     if (E.mode !== 'reveal' || !S) return false;
-    S.setCard(true, 600, 800); if (cardRec !== rec) applyRec(rec);
+    S.setCard(true); if (cardRec !== rec) applyRec(rec);
     const dt = Math.min(.05, Math.max(.001, (performance.now() - (W.cardLast || performance.now())) / 1000)); W.cardLast = performance.now(); S.tick(dt);
     W.cardStrokes.forEach((s, i) => { if (s.length > 1) layStrip(S.strips[i], s, .2, i); else S.strips[i].g.setDrawRange(0, 0); });
     const tone = rec.tone || 0; S.bands.forEach(b => b.m.material = S.strips[0].m.material); setWrap(1, tone); setBow(1, tone, t);
-    S.sea.position.y = -.32; S.seaM.uniforms.t.value = S.U.time.value; foamAt(-.32, S.U.time.value); S.aurM.uniforms.a.value = .75; S.tip.visible = false; S.spool.visible = false; S.snowP.visible = false;
-    const cam = S.cam; cam.fov = 40; cam.aspect = .75; const a = Math.sin(t * .2) * .3; cam.position.set(Math.sin(a) * 33, 13, IC + Math.cos(a) * 33); cam.lookAt(0, 3.2, IC - 1); cam.updateProjectionMatrix();
-    S.comp.render(dt); c.drawImage(S.cv, 0, 0, 600, 800, 0, 0, w, w * 800 / 600); return true;
+    S.sea.position.y = -.32; S.seaM.uniforms.t.value = S.U.time.value; foamAt(-.32, S.U.time.value); S.aurM.uniforms.a.value = .16; S.tip.visible = false; S.spool.visible = false; S.snowP.visible = false;
+    /* a nocturne: low on the water, the bow standing against the sky beside the moon, the island across the lower half */
+    const cam = S.cam; cam.fov = 44; cam.aspect = .75; const a = Math.sin(t * .16) * .22; cam.position.set(Math.sin(a) * 25, 5.2, IC + Math.cos(a) * 25); cam.lookAt(0, 4.1, IC); cam.updateProjectionMatrix(); S.setMoon(-58, 78, -330); S.cardFill(.55, 1);
+    S.comp.render(dt); S.cardDraw(c, w); return true;
   };
   G.gl = () => !(E.mode === 'reveal' && S.card);
 

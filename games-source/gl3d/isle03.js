@@ -338,7 +338,7 @@ function make(E, X) {
   }
   G.card = (c, w, h, rec, t, meta) => {
     if (E.mode !== 'reveal' || !S) return false;
-    S.setCard(true, 600, 800); if (!cardSet || cardSet.rec !== rec) { if (cardSet) S.scene.remove(cardSet.grp); buildCard(rec); }
+    S.setCard(true); if (!cardSet || cardSet.rec !== rec) { if (cardSet) S.scene.remove(cardSet.grp); buildCard(rec); }
     const dt = Math.min(.05, Math.max(.001, (performance.now() - (W.cardLast || performance.now())) / 1000)); W.cardLast = performance.now(); S.tick(dt);
     if (!W.cardSegs) { W.cardSegs = 1; for (const sg of S.segs) sg.z0 = 1e9; } ensureSegs(20, true);
     const cam = S.cam; cam.fov = 52; cam.aspect = .75; const sw = Math.sin(t * .25) * 1.6; cam.position.set(sw, 8, 44); cam.lookAt(0, 17, -60); cam.updateProjectionMatrix();
@@ -347,7 +347,7 @@ function make(E, X) {
     if (!W.cardWL) { W.cardWL = 1; S.wlD.forEach((d, i) => { d.z = 1e9; S.wlP.set([rnd(-6.5, 6.5) * (1 + i / S.wlD.length * .3), -1.32, rnd(-170, 22)], i * 3); }); S.wlG.attributes.position.needsUpdate = true; }
     if (cardSet) { const e = cardSet.end; S.whale.visible = true; S.whale.position.set(e.x - 9 + Math.sin(t * .3) * 1.5, e.y + 7 + Math.sin(t * .5), e.z - 12); S.whale.rotation.set(.15 + Math.sin(t * .5) * .08, -1.15, .12); S.whM.uniforms.a.value = .85; S.whGlow.position.copy(S.whale.position); S.whGlow.material.opacity = .2; } S.moon.material.opacity = .35; S.lan.scale.setScalar(2.2); S.sky.position.set(0, 0, 0); S.aur.position.set(0, 86, -230); if (S.stars) S.stars.position.set(0, 0, 0); S.moon.position.set(-150, 120, -340); S.skyL.visible = true; animSky(dt, -175, 24); S.aurM.uniforms.a.value = .3; S.clouds.forEach(m => m.material.opacity = 0);
     S.beacons.forEach(b => { if (b.lit) { b.fire.scale.set(2 + Math.sin(t * 13 + b.g.position.z) * .2, 2.8 + Math.sin(t * 11) * .3, 1); } });
-    S.comp.render(dt); c.drawImage(S.cv, 0, 0, 600, 800, 0, 0, w, w * 800 / 600); return true;
+    S.comp.render(dt); S.cardDraw(c, w); return true;
   };
   G.gl = () => !(E.mode === 'reveal' && S.card);
 

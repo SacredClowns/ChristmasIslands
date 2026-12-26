@@ -157,11 +157,11 @@ function make(E, X) {
   function upload(K, t) { S.curtains.forEach((c, L) => { const d = c.tex.image.data; for (let i = 0; i < NS; i++) { const v = K[L][i] * (.85 + .15 * Math.sin(t * .8 + i * .3 + L)); d[i * 4] = v; } c.tex.needsUpdate = true; }); }
   G.card = (c, w, h, rec, t) => {
     if (E.mode !== 'reveal' || !S) return false;
-    S.setCard(true, 600, 800); if (cardRec !== rec) { cardRec = rec; W.cardK = setK(rec); }
+    S.setCard(true); if (cardRec !== rec) { cardRec = rec; W.cardK = setK(rec); }
     const dt = Math.min(.05, Math.max(.001, (performance.now() - (W.cardLast || performance.now())) / 1000)); W.cardLast = performance.now(); S.tick(dt); upload(W.cardK, t);
     S.curtains.forEach(c => c.m.uniforms.crown.value = .2); S.refl.forEach(c => c.m.uniforms.crown.value = .2); S.star.visible = false; S.trail.visible = false; S.arm.rotation.z = -1.2 + Math.sin(t * 1.2) * .25; S.arm.rotation.x = -.3;
     const cam = S.cam; cam.fov = 64; cam.aspect = .75; cam.position.set(-1.2, 2.2, 5.5); cam.lookAt(0, 14, -60); cam.updateProjectionMatrix();
-    S.comp.render(dt); c.drawImage(S.cv, 0, 0, 600, 800, 0, 0, w, w * 800 / 600); return true;
+    S.comp.render(dt); S.cardDraw(c, w); return true;
   };
   G.gl = () => !(E.mode === 'reveal' && S.card);
 

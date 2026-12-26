@@ -522,18 +522,23 @@ const nowMs=()=>window.CI_NOW||Date.now(),WH=!!CFG.whole,T0=WH&&CFG.opens?Date.p
 /* ---------- what you keep ---------- */
 const ST={get(){try{return JSON.parse(localStorage.getItem('ci_isles_v1')||'{}')||{}}catch(e){return{}}},put(i,o){try{const s=ST.get();s[i]=o;localStorage.setItem('ci_isles_v1',JSON.stringify(s))}catch(e){}}};
 E.held=()=>Object.keys(ST.get()).map(Number).filter(i=>i>=0&&i<12);
-function renderPiece(c,is,rec,t,meta){const w=720,h=960;c.save();c.fillStyle='#04060f';c.fillRect(0,0,w,h);c.save();c.beginPath();c.rect(22,22,w-44,h-44);c.clip();
+function renderPiece(c,is,rec,t,meta){const w=720,h=960,ps=c.canvas.width/w,X=40,Y=40,PW=w-80,PH=772;c.save();c.setTransform(ps,0,0,ps,0,0);c.fillStyle='#060814';c.fillRect(0,0,w,h);
+  /* the picture, in its own window: nothing is laid over it but the faintest falloff at the corners */
+  c.save();c.beginPath();c.rect(X,Y,PW,PH);c.clip();
   try{is.piece(c,w,h,rec,t,meta)}catch(e){if(!renderPiece.err){renderPiece.err=1;console.error('piece',is.n,e)}}
   c.restore();c.globalAlpha=1;c.globalCompositeOperation='source-over';
-  const v=c.createRadialGradient(w/2,h*.45,w*.32,w/2,h*.5,w*.9);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.62)');c.fillStyle=v;c.fillRect(22,22,w-44,h-44);
-  const pg=c.createLinearGradient(0,h-210,0,h-22);pg.addColorStop(0,'rgba(3,4,12,0)');pg.addColorStop(.55,'rgba(3,4,12,.8)');pg.addColorStop(1,'rgba(3,4,12,.96)');c.fillStyle=pg;c.fillRect(22,h-210,w-44,188);
-  c.globalAlpha=.08;c.globalCompositeOperation='overlay';c.drawImage(GRAIN,0,0,w,h);c.globalAlpha=1;c.globalCompositeOperation='source-over';
+  const v=c.createRadialGradient(w/2,Y+PH*.48,w*.38,w/2,Y+PH*.5,w*.86);v.addColorStop(0,'rgba(4,5,14,0)');v.addColorStop(1,'rgba(4,5,14,.3)');c.fillStyle=v;c.fillRect(X,Y,PW,PH);
+  /* the plate under it */
+  const pg=c.createLinearGradient(0,Y+PH,0,h-28);pg.addColorStop(0,'#0b0f20');pg.addColorStop(1,'#05070f');c.fillStyle=pg;c.fillRect(28,Y+PH,w-56,h-28-Y-PH);
   const star=meta.rank==='Starlit',gilt=meta.rank==='Gilded'||star,fg=c.createLinearGradient(0,0,w,h);fg.addColorStop(0,gilt?'#6b5119':'#59606e');fg.addColorStop(.3,gilt?'#f3dc9a':meta.rank==='Silver'?'#e6ecf5':'#bfe6ff');fg.addColorStop(.5,'#fffaf0');fg.addColorStop(.7,gilt?'#d4af5a':meta.rank==='Silver'?'#aeb8c8':'#8fc6e8');fg.addColorStop(1,gilt?'#6b5119':'#59606e');
-  c.strokeStyle=fg;c.lineWidth=10;c.strokeRect(17,17,w-34,h-34);if(star){c.save();const R=RNG((rec.seed||7)>>>0);for(let k=0;k<70;k++){const e=R()*4|0,u=R(),x=e<2?u*w:(e===2?17:w-17),y=e<2?(e?h-17:17):u*h,tw=.55+.45*Math.sin(t*2.2+k*1.7);c.globalAlpha=tw;c.fillStyle=k%5?'#fff6dc':'#bfe6ff';c.beginPath();c.arc(x+(R()-.5)*8,y+(R()-.5)*8,.8+R()*1.8,0,7);c.fill()}for(const[x,y]of[[17,17],[w-17,17],[17,h-17],[w-17,h-17]]){const a=.6+.4*Math.sin(t*1.6+x);c.globalAlpha=a;c.strokeStyle='#fffaf0';c.lineWidth=1.6;c.beginPath();c.moveTo(x-16,y);c.lineTo(x+16,y);c.moveTo(x,y-16);c.lineTo(x,y+16);c.stroke()}c.restore()}c.lineWidth=1.5;c.strokeStyle='rgba(243,220,154,.75)';c.strokeRect(32,32,w-64,h-64);
-  c.textAlign='center';c.fillStyle='#fff3cc';c.font="italic 500 42px 'Cormorant Garamond',Georgia,serif";c.fillText(meta.name,w/2,h-98,w-110);
-  c.font='600 13px Cinzel,Georgia,serif';c.fillStyle='rgba(243,220,154,.92)';try{c.letterSpacing='3px'}catch(e){}
-  c.fillText('CHRISTMAS ISLANDS  ·  '+ROM[is.i]+'  ·  '+is.n.toUpperCase(),w/2,h-66,w-100);c.fillStyle='rgba(239,230,207,.7)';
-  c.fillText(meta.no+'  ·  '+meta.rank.toUpperCase()+'  ·  SEED '+((rec.seed||0)>>>0).toString(16).toUpperCase().padStart(8,'0'),w/2,h-44,w-100);try{c.letterSpacing='0px'}catch(e){}c.restore()}
+  c.strokeStyle=fg;c.lineWidth=10;c.strokeRect(17,17,w-34,h-34);if(star){c.save();const R=RNG((rec.seed||7)>>>0);for(let k=0;k<70;k++){const e=R()*4|0,u=R(),x=e<2?u*w:(e===2?17:w-17),y=e<2?(e?h-17:17):u*h,tw=.55+.45*Math.sin(t*2.2+k*1.7);c.globalAlpha=tw;c.fillStyle=k%5?'#fff6dc':'#bfe6ff';c.beginPath();c.arc(x+(R()-.5)*8,y+(R()-.5)*8,.8+R()*1.8,0,7);c.fill()}for(const[x,y]of[[17,17],[w-17,17],[17,h-17],[w-17,h-17]]){const a=.6+.4*Math.sin(t*1.6+x);c.globalAlpha=a;c.strokeStyle='#fffaf0';c.lineWidth=1.6;c.beginPath();c.moveTo(x-16,y);c.lineTo(x+16,y);c.moveTo(x,y-16);c.lineTo(x,y+16);c.stroke()}c.restore()}
+  /* a bevelled window: dark on the lit side, a gold hairline, then light on the far side, the way a cut mount catches the room */
+  c.lineWidth=1;c.strokeStyle='rgba(0,0,0,.7)';c.strokeRect(X-.5,Y-.5,PW+1,PH+1);c.strokeStyle=gilt?'rgba(243,220,154,.85)':'rgba(214,226,240,.7)';c.strokeRect(X-3.5,Y-3.5,PW+7,PH+7);
+  c.textAlign='center';c.fillStyle='#fff3cc';c.font="italic 500 40px 'Cormorant Garamond',Georgia,serif";c.fillText(meta.name,w/2,Y+PH+52,w-110);
+  c.fillStyle='rgba(243,220,154,.5)';c.fillRect(w/2-36,Y+PH+68,72,1);
+  c.font='600 12.5px Cinzel,Georgia,serif';c.fillStyle='rgba(243,220,154,.92)';try{c.letterSpacing='3px'}catch(e){}
+  c.fillText('CHRISTMAS ISLANDS  ·  '+ROM[is.i]+'  ·  '+is.n.toUpperCase(),w/2,Y+PH+90,w-100);c.fillStyle='rgba(239,230,207,.7)';
+  c.fillText(meta.no+'  ·  '+meta.rank.toUpperCase()+'  ·  SEED '+((rec.seed||0)>>>0).toString(16).toUpperCase().padStart(8,'0'),w/2,Y+PH+111,w-100);try{c.letterSpacing='0px'}catch(e){}c.restore()}
 
 /* ---------- the chart ---------- */
 function buildChart(){const gr=$('#grid'),held=ST.get();gr.innerHTML='';
@@ -626,7 +631,7 @@ const COLL={i:0,fin:'gilded',open(i){COLL.i=i==null?COLL.i:i;if(!HEIR.can()){toa
     [].forEach.call($('#co-isl').children,(b,k)=>{b.className='chip'+(k===i?' on':'')+(ST.get()[k]?' held':'')});[].forEach.call($('#co-fin').children,b=>{b.className='chip'+(b.dataset.f===COLL.fin?' on':'')})}};
 
 /* ---------- frame ---------- */
-let last=0,tiltT=-9;const pcx=$('#piece').getContext('2d');
+let last=0,tiltT=-9;{const pv=$('#piece'),ps=Math.min(2,Math.max(1,Math.round((devicePixelRatio||1)*.75*4)/4));pv.width=720*ps;pv.height=960*ps}const pcx=$('#piece').getContext('2d');
 $('#rev').addEventListener('pointermove',e=>{if(HEIR.on())return;const pc=$('#pc'),r=pc.getBoundingClientRect(),x=cl((e.clientX-r.left)/r.width,-.6,1.6),y=cl((e.clientY-r.top)/r.height,-.4,1.4);tiltT=E.t;pc.style.setProperty('--ry',((x-.5)*22).toFixed(2)+'deg');pc.style.setProperty('--rx',((.5-y)*16).toFixed(2)+'deg');pc.style.setProperty('--hx',(x*100).toFixed(1)+'%');pc.style.setProperty('--hy',(y*100).toFixed(1)+'%');pc.style.setProperty('--gx',(x*100).toFixed(1)+'%');pc.style.setProperty('--gy',(y*100).toFixed(1)+'%')});
 function loop(ts){requestAnimationFrame(loop);const now=ts/1000;E.dt=cl(now-last,.001,.05);last=now;E.t+=E.dt;const dt=E.dt;
   P.vx=P.mx/dt;P.vy=P.my/dt;P.mx=P.my=0;P.sp=Math.hypot(P.vx,P.vy);
@@ -644,7 +649,7 @@ function loop(ts){requestAnimationFrame(loop);const now=ts/1000;E.dt=cl(now-last
   P.hit=P.up=false}
 
 /* ---------- 3D islands: each ships its own bundle next to the pages, fetched only on that island ---------- */
-const I3DV={"1": "58ca0ac4", "3": "f0986d66", "4": "a29b32c4", "5": "0555e470", "6": "805b523f", "7": "b11e5178", "8": "08a81b41", "9": "fde440d6", "10": "9de54fca", "11": "14ca77e8", "12": "d1b8a5c3"};
+const I3DV={"1": "a36026b4", "3": "401a3938", "4": "06f6b3aa", "5": "06f8d486", "6": "eb5ef38c", "7": "73dd6a06", "8": "5c75d23a", "9": "caa82027", "10": "4065da2b", "11": "10db4fe9", "12": "7b8389cc"};
 function i3dSrc(n){const f='i3d-'+String(n).padStart(2,'0')+'.js?v='+(I3DV[n]||0);return /\/islands\/\d+(\/|\/index\.html)?$/.test(location.pathname)?'../'+f:/\/islands\//.test(location.pathname)?f:'islands/'+f}
 const i3dP={};function i3dLoad(n){if(i3dP[n])return i3dP[n];return i3dP[n]=new Promise(res=>{if(window.I3D&&window.I3D[n])return res();const s=document.createElement('script');s.src=i3dSrc(n);s.async=true;s.onload=()=>res();s.onerror=()=>res();document.head.appendChild(s)})}
 /* wraps an island so it plays in 3D when it can and falls back to its 2D game when it cannot */
@@ -659,8 +664,8 @@ function gl3d(is,n){const make2d=is.make.bind(is),piece2d=is.piece.bind(is),titl
     P.draw=g=>{if(P.inner)return P.inner.draw(g);g.font="italic 500 34px 'Cormorant Garamond',Georgia,serif";g.textAlign='center';g.fillStyle='rgba(255,243,200,'+(.5+.4*Math.sin(E.t*3))+')';g.fillText('The island is rising out of the sea…',0,0)};
     P.rec=()=>P.inner?P.inner.rec():is.demo(RNG(E.seed));P.music=(k,dt,spb)=>{if(P.inner&&P.inner.music)P.inner.music(k,dt,spb)};return P};
   const TK='ci_thumb_'+n,thumb={img:null,src:null};
-  is.piece=function(c,w,h,rec,t,meta){const G=E.G&&E.G.inner;if(G&&G.card&&E.isle===is&&G.card(c,w,h,rec,t,meta)){if(t>2&&!thumb.saved){thumb.saved=1;try{const k=document.createElement('canvas');k.width=240;k.height=320;k.getContext('2d').drawImage(c,0,0,240,320);localStorage.setItem(TK,k.toDataURL('image/jpeg',.72));thumb.src=null}catch(e){}}return}
-    if(rec&&rec.v===3){let u=null;try{u=localStorage.getItem(TK)}catch(e){}if(u){if(thumb.src!==u){thumb.src=u;thumb.img=new Image();thumb.img.src=u}if(thumb.img.complete&&thumb.img.naturalWidth){c.drawImage(thumb.img,0,0,w,h);return}}try{return piece2d(c,w,h,is.demo(RNG((rec.seed||7)>>>0)),t,meta)}catch(e){return}}
+  is.piece=function(c,w,h,rec,t,meta){const G=E.G&&E.G.inner;if(G&&G.card&&E.isle===is&&G.card(c,w,h,rec,t,meta)){if(t>2&&!thumb.saved){thumb.saved=1;try{const k=document.createElement('canvas'),ps=c.canvas.width/720;k.width=320;k.height=386;k.getContext('2d').drawImage(c.canvas,40*ps,40*ps,640*ps,772*ps,0,0,320,386);localStorage.setItem(TK,k.toDataURL('image/jpeg',.8));thumb.src=null}catch(e){}}return}
+    if(rec&&rec.v===3){let u=null;try{u=localStorage.getItem(TK)}catch(e){}if(u){if(thumb.src!==u){thumb.src=u;thumb.img=new Image();thumb.img.src=u}if(thumb.img.complete&&thumb.img.naturalWidth){c.drawImage(thumb.img,40,40,640,772);return}}try{return piece2d(c,w,h,is.demo(RNG((rec.seed||7)>>>0)),t,meta)}catch(e){return}}
     piece2d(c,w,h,rec,t,meta)};
   is.title=(rec,r)=>rec&&rec.v===3&&window.I3D&&window.I3D[n]&&window.I3D[n].nameOf?window.I3D[n].nameOf(rec,rec.seed):title2d(rec,r);
   return is}

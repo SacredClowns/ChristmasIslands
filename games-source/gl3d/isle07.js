@@ -215,10 +215,10 @@ function make(E, X) {
     S.candles.forEach((c, i) => { c.lit = i < (rec.c ?? 12) ? 1 : 0; }); }
   G.card = (c, w, h, rec, t) => {
     if (E.mode !== 'reveal' || !S) return false;
-    S.setCard(true, 600, 800); if (cardRec !== rec) applyRec(rec);
+    S.setCard(true); if (cardRec !== rec) applyRec(rec);
     const dt = Math.min(.05, Math.max(.001, (performance.now() - (W.cardLast || performance.now())) / 1000)); W.cardLast = performance.now(); S.tick(dt); poseHall(t, dt, 1);
     const cam = S.cam; cam.fov = 46; cam.aspect = .75; cam.position.set(Math.sin(t * .15) * .4, 2.3, 4.2); cam.lookAt(0, .5, -14); cam.updateProjectionMatrix();
-    S.comp.render(dt); c.drawImage(S.cv, 0, 0, 600, 800, 0, 0, w, w * 800 / 600); return true;
+    S.comp.render(dt); S.cardDraw(c, w); return true;
   };
   G.gl = () => !(E.mode === 'reveal' && S.card);
 
