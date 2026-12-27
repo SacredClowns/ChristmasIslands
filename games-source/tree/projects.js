@@ -19,15 +19,26 @@ export const PROJECTS = [
   { slug: 'robin-rabbits',  name: 'Robin Rabbits',   by: 'Brooke',  motif: 'rabbit',  pal: ['#c5ff3d', '#ff5fd2'], contracts: ['0xb87522e093858d992b7555077ff3541597deb34e'], names: ['robinrabbits', 'robinrabbit'] },
   { slug: 'hooja',          name: 'Hooja',           by: 'Hooja',   motif: 'star',    pal: ['#ffe14f', '#ff4fb8'], contracts: ['0xbb97f3f1547382bdfa97a26767f67ffe81b9336c'], names: ['hooja'] },
   { slug: 'riggles',        name: 'Riggles',         by: 'Riggles', motif: 'squiggle',pal: ['#4ff0ff', '#ff6a3d'], contracts: [], names: ['riggles'] },
+  // Added 2026-12-27 at Brooke's request. An empty `by` prints no byline (VAMPS and Foxes: maker not confirmed yet).
+  // Pixel Hood Minis: opensea.io/collection/pixelhoodminis, "By Pixelord", Robinhood Chain.
+  { slug: 'pixel-hood-minis', name: 'Pixel Hood Minis', by: 'Pixelord', motif: 'mini', pal: ['#ffd23d', '#3d7bff'], contracts: ['0x8215824669c453136cabe59a079c32aca2f87cd5'], names: ['pixelhoodminis'] },
+  { slug: 'vamps',          name: 'VAMPS',           by: '',        motif: 'bat',     pal: ['#ff2e63', '#3a0ca3'], contracts: ['0x93a3ecadfe057b695fe3a98bbd4fd3e4557ca55d'], names: ['vamps'] },
+  // Foxes lives on ETHEREUM, not Robinhood Chain: opensea.io/collection/justfoxes, 2,500 pieces, ids 1 to 2500.
+  // `chain: 'eth'` sends its lookup to Ethereum; `os` is its OpenSea slug (for the relay); `maxId` lets the page ask the
+  // contract who owns every piece in a few bundled calls when OpenSea's list and the contract's count disagree.
+  { slug: 'foxes',          name: 'Foxes',           by: '',        motif: 'fox',     pal: ['#ff8a3d', '#7a2cff'], contracts: ['0xf3735222c5ce5720bf9eba23a8f647b521b698ce'], names: ['foxes'], chain: 'eth', os: 'justfoxes', maxId: 2500 },
 ];
 
 // TO ADD A PARTNER COLLECTION: add a PROJECTS entry above (it gets a frame on the tree) with its contract in `contracts`.
 // The picker only offers collections that have a frame on the tree (PROJECTS above).
-// Not offered (no frame on the tree), kept for reference:
-//   Pixel Hood Minis 0x8215824669c453136cabe59a079c32aca2f87cd5, VAMPS 0x93a3ecadfe057b695fe3a98bbd4fd3e4557ca55d
+// Each new contract also needs its first-mint block in BORN (wallet.js), or its lookup walks the chain's whole history.
+// A collection on another chain needs `chain` (only 'eth' is wired), `os` and `maxId` as on the Foxes entry; it needs no BORN block.
+// Beware lookalikes: "Pixel Hood Minis RH" 0x16cd4de6350187749e7bc274aa9e27cbee93ea41 is a different contract from the one above.
 export const PARTNER_CONTRACTS = [];
 
-export const partnerContracts = () => [...new Set([...PARTNER_CONTRACTS, ...PROJECTS.flatMap(p => p.contracts || [])])];
+// Contracts on one chain ('rh' unless a project says otherwise).
+export const partnerContracts = (chain = 'rh') => [...new Set([...(chain === 'rh' ? PARTNER_CONTRACTS : []), ...PROJECTS.filter(p => (p.chain || 'rh') === chain).flatMap(p => p.contracts || [])])];
+export const chainProjects = chain => PROJECTS.filter(p => (p.chain || 'rh') === chain && (p.contracts || []).length);
 
 const norm = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 // The partner project an NFT belongs to, or null if it isn't from a participating collection.
@@ -36,7 +47,7 @@ export function partnerOf(item) {
   const c = String(item.contract || '').toLowerCase(), n = norm(item.collection);
   // Name matching only for a project whose contract isn't known yet (e.g. Riggles); everything else must match its contract.
   const byName = n ? PROJECTS.find(p => !(p.contracts || []).length && (p.names || []).some(k => n === k || n === 'the' + k || n.startsWith(k))) : null;
-  const byContract = PROJECTS.find(p => (p.contracts || []).includes(c));
+  const byContract = PROJECTS.find(p => (p.contracts || []).includes(c) && (p.chain || 'rh') === (item.chain || 'rh'));
   if (byContract) return byContract;
   return byName || null;
 }

@@ -35,3 +35,50 @@ uploaded image, then share a postcard or a link (`?hang=<contract>-<tokenId>`) t
   **Copy details** link with the same report as text (wallet, browser, requests, 429 count, per-collection result).
 - Typical cost: a wallet with two pieces, 7 requests in under a second; a creator wallet holding in twelve collections,
   about 180 requests in about 30 seconds, pieces appearing from the first second.
+
+### Pictures (2026-12-27, build 13)
+- ipfs.io, dweb.link, w3s.link and nftstorage.link stopped serving plain requests in December 2026, and the block explorer
+  and several collections write those hosts into their metadata. `ipfsPath()` reduces any IPFS address (ipfs://, /ipfs/ path,
+  or cid.ipfs.host) to its content id and path, and `ipfs()` serves it from `GATEWAYS` (ipfs.filebase.io, then
+  gateway.pinata.cloud, then gw.ipfs-lens.dev; all three checked working and CORS-open). Re-check that list if art goes missing.
+- images.weserv.nl cannot fetch arweave.net or IPFS gateways (404), so it is only the last resort for other hosts in `loadImage`.
+- The picker keeps its tiles between redraws (pieces stream in; rebuilding restarted every picture). A picture that fails
+  moves to the next gateway, then to the collection's card. The first 30 tiles load at once, later ones as scrolled to.
+- tokenURI calls go four to a bundle with a 45 s wait and one retry: on-chain pictures make those answers large.
+- Pace is now 2.5 log queries and 2.5 call bundles a second; a 429 slows it by a third and good answers let it recover.
+
+## OpenSea index through a relay (2026-12-27, build 14)
+
+The lookup now asks OpenSea first, then the chain.
+
+- `relay/kiss-tree-nfts.ts` is the source of a Supabase Edge Function deployed on the **Degen Daycare** project
+  (`https://dvuyitufzmleoqnqjasl.supabase.co/functions/v1/kiss-tree-nfts`). It reads the OpenSea key from the
+  secrets already stored on that project and calls OpenSea's "NFTs by account" for `chain/robinhood`.
+  The key never reaches the page or this repo. The function is read-only, answers only for
+  christmasislands.co (and localhost), reuses a wallet's answer for a minute and spends at most 90 OpenSea
+  requests a minute.
+- `indexNfts()` in `wallet.js` calls it once. Its pieces fill the picker straight away.
+- `rhPartnerNfts()` then asks each contract how many the wallet holds (one bundled request). Where the index lists
+  exactly that many, the index is taken and the chain is not walked. Where the two disagree, that collection is
+  walked from Transfer logs as before. If the relay does not answer, everything is walked as before.
+- Pictures from the index come from OpenSea's image host (`i2c.seadn.io`, CORS open, 500px unless `?w=` is given).
+
+Measured 2026-12-27 against the real chain: a 32-piece wallet in 0.5 s (was 17 s), the 99-piece creator wallet in
+7 s (was about a minute; OpenSea was missing six pieces in three collections there, which the chain walk filled in).
+
+To add a collection: add it to `projects.js` and its first-mint block to `BORN` in `wallet.js`. The relay needs no change.
+
+## Foxes, on Ethereum (2026-12-27, build 15)
+
+Foxes (`opensea.io/collection/justfoxes`, contract `0xf3735222c5ce5720bf9eba23a8f647b521b698ce`, 2,500 pieces, ids 1 to 2500)
+is on **Ethereum**, which is why it could not be found among the fox collections on Robinhood Chain.
+
+- `projects.js`: the Foxes entry carries `chain: 'eth'`, `os: 'justfoxes'` and `maxId: 2500`. `partnerContracts()` now
+  takes a chain (default `'rh'`), and `partnerOf()` matches contract and chain.
+- Relay: `&s=justfoxes` asks OpenSea for that collection in the wallet on Ethereum; the answer comes back under `eth`
+  and can fail without spoiling the Robinhood Chain answer.
+- `ethPartnerNfts()` in `wallet.js`: one `balanceOf` on a public Ethereum node (publicnode, then cloudflare-eth; both
+  send CORS headers). If OpenSea lists exactly that many, they are taken. If not, `ownerOf` is asked for every id through
+  Multicall3, 500 to a request (six requests, about a second), and missing pictures are read from `tokenURI`.
+- Shared-tree links (`?t=`) carry Ethereum pieces too and restore them through `ethTokenInstance()`.
+- Pixel Hood Minis is credited to Pixelord (as on its OpenSea page). VAMPS and Foxes have no byline yet.
