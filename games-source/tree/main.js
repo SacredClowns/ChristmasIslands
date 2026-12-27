@@ -8,10 +8,10 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { PROJECTS, HOUSE, partnerOf, partnerContracts } from './projects.js';
+import { PROJECTS, HOUSE, partnerOf, partnerContracts, chainProjects } from './projects.js';
 import { drawProject, drawEmptySlot, drawNft, AW, AH } from './art.js';
 import { Score } from './audio.js';
-import { CHAINS, chainById, connectWallet, chainNfts, indexNfts, rhPartnerNfts, rhTokenInstance, tokenInstance, loadImage, proxied, otherGateway, ipfs } from './wallet.js';
+import { CHAINS, chainById, connectWallet, chainNfts, indexNfts, rhPartnerNfts, rhTokenInstance, ethPartnerNfts, ethTokenInstance, tokenInstance, loadImage, proxied, otherGateway, ipfs } from './wallet.js';
 
 const $ = s => document.querySelector(s);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -840,12 +840,12 @@ const stand = {};
 function standIn(p) { return p ? stand[p.slug] || (stand[p.slug] = drawProject(document.createElement('canvas'), p).toDataURL('image/jpeg', .82)) : ''; }
 const artOf = x => ipfs(x.img) || standIn(partnerOf(x));
 let lookRun = 0, lookBusy = false, gridT = 0;
-const BUILD = 14;   // matches app.js?v= in tree/index.html
+const BUILD = 15;   // matches app.js?v= in tree/index.html
 async function lookup(a) {
   if (!/^0x[0-9a-fA-F]{40}$/.test(a)) return msg('That doesn\'t look like a wallet address (0x… with 40 characters).');
   const run = ++lookRun; lookBusy = true;
   assets = []; picks.clear(); lookups = {}; chainFilter = 'all';
-  showStep('pick'); renderGrid(); msg('Looking through your wallet on Robinhood Chain…');
+  showStep('pick'); renderGrid(); msg('Looking through your wallet…');
   const seen = new Map();
   const add = items => {
     if (run !== lookRun) return;
@@ -862,22 +862,31 @@ async function lookup(a) {
   // First OpenSea's index (one request through the relay, a few seconds), which fills the grid straight away; then the
   // chain itself, which confirms the count for each collection and walks only the ones where the two disagree. The
   // explorer is read alongside when it answers. If the index does not answer, the chain is walked for everything.
-  let chain = null, explorer = false, index = null, indexErr = '';
+  // Collections on Ethereum (Foxes) go the same way: OpenSea's list first, the contract's own count to confirm.
+  let chain = null, explorer = false, index = null, indexErr = '', eth = null;
+  const ethP = chainProjects('eth');
   const ex = chainNfts(CHAINS[0], a, 4).then(r => { explorer = true; add(r); }, () => {});
-  try { index = await indexNfts(a, partnerContracts()); add(Object.values(index.by).flat()); if (run === lookRun && index.count) msg(`Found ${assets.length} so far… checking with the chain`); }
-  catch (e) { indexErr = String(e && e.message || e).slice(0, 60); }
+  try {
+    index = await indexNfts(a, partnerContracts(), ethP.map(p => p.os).filter(Boolean));
+    add(Object.values(index.by).flat()); if (index.eth && index.eth.ok) add(Object.values(index.eth.by).flat());
+    if (run === lookRun && assets.length) msg(`Found ${assets.length} so far… checking with the chain`);
+  } catch (e) { indexErr = String(e && e.message || e).slice(0, 60); }
   if (run !== lookRun) return;
   await Promise.all([
     rhPartnerNfts(a, partnerContracts(), 40, x => { add([x]); if (run === lookRun) msg(`Found ${assets.length} so far… still looking`); }, index).then(r => { chain = r; add(r); }, () => {}),
+    ethP.length ? ethPartnerNfts(a, ethP, 40, index && index.eth).then(r => { eth = r; add(r); }, () => {}) : null,
     ex,
   ]);
   if (run !== lookRun) return; lookBusy = false; clearTimeout(gridT); gridT = 0; renderGrid();
-  const n = assets.length, failed = chain ? chain.failed : partnerContracts(), down = !chain || chain.down, rep = chain && chain.report;
+  const ethC = partnerContracts('eth');
+  const n = assets.length, failed = [...(chain ? chain.failed : partnerContracts()), ...(ethP.length ? (eth ? eth.failed : ethC) : [])], down = !chain || chain.down, rep = chain && chain.report;
   const names = [...new Set(failed.map(c => { const p = PROJECTS.find(q => (q.contracts || []).includes(c.toLowerCase())); return p ? p.name : ''; }).filter(Boolean))];
   // What happened, for whoever is helping: in the console (F12), and as text behind the "Copy details" link.
   const lines = [`KiSS Tree wallet lookup · ${new Date().toISOString()} · build ${BUILD}`, `wallet ${a}`, `browser ${navigator.userAgent}`,
     `shown ${n} · chain says the wallet holds ${rep ? rep.held : '?'} · not fully checked: ${names.join(', ') || 'none'} · chain reachable: ${down ? 'NO' : 'yes'}${chain && chain.error ? ' (' + chain.error + ')' : ''} · explorer answered: ${explorer ? 'yes' : 'no'}`,
-    `OpenSea index: ${index ? `answered in ${index.seconds}s with ${index.count} piece${index.count === 1 ? '' : 's'} (wallet holds ${index.total} NFTs on the chain${index.more ? ', list cut short' : ''})` : 'no answer (' + indexErr + ')'}`];
+    `OpenSea index: ${index ? `answered in ${index.seconds}s with ${index.count} piece${index.count === 1 ? '' : 's'} (wallet holds ${index.total} NFTs on the chain${index.more ? ', list cut short' : ''})${index.eth ? `; Ethereum: ${index.eth.ok ? index.eth.count + ' piece' + (index.eth.count === 1 ? '' : 's') : 'no answer (' + index.eth.error + ')'}` : ''}` : 'no answer (' + indexErr + ')'}`];
+  for (const c of eth ? eth.rows : []) if (c.holds || c.error) lines.push(`  ${c.name}: holds ${c.holds == null ? '?' : c.holds}, listed ${c.listed}, from ${c.from || '?'}${c.error ? ', ERROR ' + c.error : ''}`);
+  if (ethP.length && !eth) lines.push('  Ethereum collections: the reader did not finish');
   if (rep) {
     lines.push(`${rep.seconds}s · ${rep.posts} requests (${rep.calls} calls, ${rep.logs} log queries) · told to slow down ${rep.busy}x · retried ${rep.retried} · gave up ${rep.gaveUp}`);
     for (const c of rep.collections) if (c.holds || c.error) lines.push(`  ${(c.name || c.contract).trim()}: holds ${c.holds == null ? '?' : c.holds}, listed ${c.listed}, from ${c.from || '?'}, ${c.spans} spans${c.error ? ', ERROR ' + c.error : ''}`);
@@ -890,7 +899,7 @@ async function lookup(a) {
   else if (names.length) $('#dMsg').innerHTML = `${n ? `Found ${n} piece${n === 1 ? '' : 's'} so far. ` : ''}The network dropped out before ${names.length === 1 ? esc(names[0]) + ' was' : names.length + ' collections were'} fully checked${names.length > 1 && names.length <= 4 ? ' (' + esc(names.join(', ')) + ')' : ''}.${busy}` + links;
   else if (n) msg(`Found ${n} piece${n === 1 ? '' : 's'} from the KiSS Tree collections. Pick up to ${MAX_MINE} to hang on the tree.`);
   else if (chain.held) $('#dMsg').innerHTML = `This wallet holds ${chain.held} piece${chain.held === 1 ? '' : 's'} from the KiSS Tree collections, but the chain has no transfer record to list ${chain.held === 1 ? 'it' : 'them'} from. Send us the details and we will add ${chain.held === 1 ? 'it' : 'them'} by hand. <a href="#" id="dCopy">Copy details</a>`;
-  else $('#dMsg').innerHTML = `Robinhood Chain says this wallet holds nothing from the KiSS Tree collections (${a.slice(0, 6)}…${a.slice(-4)}). If your pieces are in another wallet, look that one up. <a href="#" id="dCopy">Copy details</a>`;
+  else $('#dMsg').innerHTML = `${ethP.length ? 'Robinhood Chain and Ethereum say' : 'Robinhood Chain says'} this wallet holds nothing from the KiSS Tree collections (${a.slice(0, 6)}…${a.slice(-4)}). If your pieces are in another wallet, look that one up. <a href="#" id="dCopy">Copy details</a>`;
   const rb = $('#dRetry'); if (rb) rb.onclick = e => { e.preventDefault(); lookup(a); };
   const cb = $('#dCopy'); if (cb) cb.onclick = async e => {
     e.preventDefault();
@@ -987,7 +996,7 @@ function saveMine() {
   try { localStorage.setItem(KEY, JSON.stringify({ items })); } catch (e) { try { localStorage.setItem(KEY, JSON.stringify({ items: items.filter(i => i.kind === 'nft') })); } catch (e2) { } }
 }
 function treeCode() {
-  return mineOs.filter(o => o.item && o.item.kind === 'nft' && o.item.chain === 'rh').map(o => `${o.item.contract.replace(/^0x/, '').slice(0, 8).toLowerCase()}.${o.item.id}`).join('_');
+  return mineOs.filter(o => o.item && o.item.kind === 'nft' && (o.item.chain === 'rh' || o.item.chain === 'eth')).map(o => `${o.item.contract.replace(/^0x/, '').slice(0, 8).toLowerCase()}.${o.item.id}`).join('_');
 }
 function treeLink() { const c = treeCode(); return location.origin + location.pathname + (c ? '?t=' + c : ''); }
 function shareTree() { share(`I decorated the KiSS Tree 💋🎄 come hang yours`, treeLink()); }
@@ -997,11 +1006,11 @@ async function restore() {
   const t = params.get('t');
   if (t) {
     guest = true;
-    const all = partnerContracts();
+    const all = [...partnerContracts(), ...partnerContracts('eth')], onEth = new Set(partnerContracts('eth'));
     const parts = t.split('_').slice(0, MAX_MINE).map(s => s.split('.')).filter(p => p.length === 2 && /^[0-9a-f]{8}$/i.test(p[0]) && /^\d+$/.test(p[1]));
     await pool(parts, 4, async ([pre, id]) => {
       const c = all.find(a => a.toLowerCase().startsWith('0x' + pre.toLowerCase())); if (!c) return;
-      try { const it = await rhTokenInstance(c, id); if (!partnerOf(it)) return; const o = nearestFree(it); if (o) await hang({ ...it, key: 'rh' + c + id }, o, false); } catch (e) { }
+      try { const eth = onEth.has(c), it = eth ? await ethTokenInstance(c, id, (PROJECTS.find(q => (q.contracts || []).includes(c)) || {}).name || '') : await rhTokenInstance(c, id); if (!partnerOf(it)) return; const o = nearestFree(it); if (o) await hang({ ...it, key: (eth ? 'eth' : 'rh') + c + id }, o, false); } catch (e) { }
     });
     return;
   }

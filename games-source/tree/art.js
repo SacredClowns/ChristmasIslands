@@ -169,6 +169,16 @@ const M = {
     c.shadowBlur = 0; c.fillStyle = this.ink;
     for (const ex of [-1, 1]) { c.beginPath(); c.ellipse(x + ex * s * .07, y - s * .12, s * .035, s * .05, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(x + ex * s * .02, y + s * .04); c.lineTo(x + ex * s * .1, y + s * .04); c.lineTo(x + ex * s * .06, y + s * .18); c.closePath(); c.fill(); }
   },
+  // a fox's face: pointed ears, pale cheeks, a dark nose
+  fox(c, x, y, s) {
+    c.beginPath(); c.moveTo(x - s * .62, y - s * .56); c.lineTo(x - s * .2, y - s * .26); c.lineTo(x + s * .2, y - s * .26); c.lineTo(x + s * .62, y - s * .56);
+    c.lineTo(x + s * .56, y + s * .08); c.quadraticCurveTo(x + s * .3, y + s * .5, x, y + s * .62); c.quadraticCurveTo(x - s * .3, y + s * .5, x - s * .56, y + s * .08); c.closePath(); c.fill();
+    c.shadowBlur = 0; c.fillStyle = 'rgba(255,255,255,.88)';
+    for (const ex of [-1, 1]) { c.beginPath(); c.moveTo(x + ex * s * .54, y + s * .1); c.quadraticCurveTo(x + ex * s * .2, y + s * .12, x + ex * s * .04, y + s * .34); c.lineTo(x, y + s * .6); c.quadraticCurveTo(x + ex * s * .3, y + s * .48, x + ex * s * .54, y + s * .1); c.closePath(); c.fill(); }
+    c.fillStyle = this.ink;
+    for (const ex of [-1, 1]) { c.beginPath(); c.ellipse(x + ex * s * .24, y - s * .04, s * .06, s * .075, ex * .3, 0, 7); c.fill(); c.beginPath(); c.moveTo(x + ex * s * .52, y - s * .42); c.lineTo(x + ex * s * .3, y - s * .27); c.lineTo(x + ex * s * .48, y - s * .16); c.closePath(); c.fill(); }
+    c.beginPath(); c.ellipse(x, y + s * .5, s * .085, s * .065, 0, 0, 7); c.fill();
+  },
   plus(c, x, y, s) {
     c.lineCap = 'round'; c.lineWidth = s * .12; c.strokeStyle = '#fff';
     c.beginPath(); c.moveTo(x - s * .3, y); c.lineTo(x + s * .3, y); c.moveTo(x, y - s * .3); c.lineTo(x, y + s * .3); c.stroke();

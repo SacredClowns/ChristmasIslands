@@ -67,3 +67,18 @@ Measured 2026-12-27 against the real chain: a 32-piece wallet in 0.5 s (was 17 s
 7 s (was about a minute; OpenSea was missing six pieces in three collections there, which the chain walk filled in).
 
 To add a collection: add it to `projects.js` and its first-mint block to `BORN` in `wallet.js`. The relay needs no change.
+
+## Foxes, on Ethereum (2026-12-27, build 15)
+
+Foxes (`opensea.io/collection/justfoxes`, contract `0xf3735222c5ce5720bf9eba23a8f647b521b698ce`, 2,500 pieces, ids 1 to 2500)
+is on **Ethereum**, which is why it could not be found among the fox collections on Robinhood Chain.
+
+- `projects.js`: the Foxes entry carries `chain: 'eth'`, `os: 'justfoxes'` and `maxId: 2500`. `partnerContracts()` now
+  takes a chain (default `'rh'`), and `partnerOf()` matches contract and chain.
+- Relay: `&s=justfoxes` asks OpenSea for that collection in the wallet on Ethereum; the answer comes back under `eth`
+  and can fail without spoiling the Robinhood Chain answer.
+- `ethPartnerNfts()` in `wallet.js`: one `balanceOf` on a public Ethereum node (publicnode, then cloudflare-eth; both
+  send CORS headers). If OpenSea lists exactly that many, they are taken. If not, `ownerOf` is asked for every id through
+  Multicall3, 500 to a request (six requests, about a second), and missing pictures are read from `tokenURI`.
+- Shared-tree links (`?t=`) carry Ethereum pieces too and restore them through `ethTokenInstance()`.
+- Pixel Hood Minis is credited to Pixelord (as on its OpenSea page). VAMPS and Foxes have no byline yet.

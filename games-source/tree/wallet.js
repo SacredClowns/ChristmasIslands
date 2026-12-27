@@ -94,15 +94,23 @@ export async function tokenInstance(chainId, contract, id) {
 // The chain still has the last word: rhPartnerNfts below uses these only for collections where the count matches what
 // the contract itself says the wallet holds, and walks the chain for the rest.
 const RELAY = 'https://dvuyitufzmleoqnqjasl.supabase.co/functions/v1/kiss-tree-nfts';
-export async function indexNfts(addr, contracts, ms = 20000) {
-  const t0 = Date.now(), j = await getJSON(`${RELAY}?wallet=${addr}&c=${contracts.join(',')}`, ms);
+// `slugs` are OpenSea collection slugs on Ethereum (Foxes); their answer comes back under `eth` and can fail on its own.
+export async function indexNfts(addr, contracts, slugs = [], ms = 20000) {
+  const t0 = Date.now(), j = await getJSON(`${RELAY}?wallet=${addr}&c=${contracts.join(',')}${slugs.length ? '&s=' + slugs.join(',') : ''}`, ms);
   if (!j || !j.ok) throw new Error(j && j.error || 'relay');
-  const by = {};
-  for (const n of j.nfts || []) {
-    const c = String(n.contract || '').toLowerCase(), id = String(n.id ?? ''); if (!c || !id) continue;
-    (by[c] || (by[c] = [])).push({ kind: 'nft', chain: 'rh', contract: c, id, name: String(n.name || '').slice(0, 60), collection: '', img: ipfs(n.img || '') });
-  }
-  return { by, count: (j.nfts || []).length, more: !!j.more, total: j.total || 0, seconds: +((Date.now() - t0) / 1000).toFixed(1) };
+  const group = (list, chain) => {
+    const by = {};
+    for (const n of list || []) {
+      const c = String(n.contract || '').toLowerCase(), id = String(n.id ?? ''); if (!c || !id) continue;
+      (by[c] || (by[c] = [])).push({ kind: 'nft', chain, contract: c, id, name: String(n.name || '').slice(0, 60), collection: '', img: ipfs(n.img || '') });
+    }
+    return by;
+  };
+  const e = j.eth || null;
+  return {
+    by: group(j.nfts, 'rh'), count: (j.nfts || []).length, more: !!j.more, total: j.total || 0, seconds: +((Date.now() - t0) / 1000).toFixed(1),
+    eth: e ? { ok: !!e.ok, by: group(e.nfts, 'eth'), count: (e.nfts || []).length, more: !!e.more, error: e.error || '' } : null,
+  };
 }
 
 // ---- Robinhood Chain straight from the public node (no explorer needed) ----
@@ -228,7 +236,9 @@ async function metaJSON(url, ms = 10000) {
   } finally { clearTimeout(t); }
 }
 async function metaOf(c, id) {
-  let uri = abiString(await callBig(c, '0xc87b56dd' + word(id)).catch(() => callBig(c, '0xc87b56dd' + word(id))).catch(() => '0x'));
+  return metaFromUri(abiString(await callBig(c, '0xc87b56dd' + word(id)).catch(() => callBig(c, '0xc87b56dd' + word(id))).catch(() => '0x')), id);
+}
+async function metaFromUri(uri, id) {
   if (!uri) return {};
   uri = uri.replace('{id}', BigInt(id).toString(16).padStart(64, '0'));
   if (uri.startsWith('data:application/json')) {
@@ -338,6 +348,74 @@ export async function rhPartnerNfts(addr, contracts, max = 40, onItem = () => {}
 export async function rhTokenInstance(contract, id) {
   const [md, coll] = await Promise.all([metaOf(contract, id), collectionName(contract)]);
   return { kind: 'nft', chain: 'rh', contract: contract.toLowerCase(), id: String(id), name: String(md.name || `${coll || 'Token'} #${id}`).slice(0, 60), collection: coll.slice(0, 60), img: ipfs(md.image || md.image_url || '') };
+}
+
+// ---- Ethereum, for partner collections that live there (Foxes) ----
+// Read-only calls to public Ethereum nodes (both send CORS headers; checked 2026-12-27). Far fewer calls than on
+// Robinhood Chain: one count per collection, and only if OpenSea's list disagrees with it, a scan of the collection.
+const ETH_RPCS = ['https://ethereum-rpc.publicnode.com', 'https://cloudflare-eth.com'];
+const MULTICALL3 = '0xca11bde05977b3631167028862be2a173976ca11';   // the standard Multicall3 deployment
+async function ethCall(to, data, ms = 20000) {
+  let err;
+  for (let k = 0; k < ETH_RPCS.length * 2; k++) {
+    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms);
+    try {
+      const r = await fetch(ETH_RPCS[k % ETH_RPCS.length], { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++rid, method: 'eth_call', params: [{ to, data }, 'latest'] }), signal: ac.signal });
+      if (!r.ok) { err = new Error('http ' + r.status); continue; }
+      const j = await r.json();
+      if (j.error) { err = new Error(j.error.message || 'rpc'); if (/revert/i.test(err.message)) { err.final = true; throw err; } continue; }
+      return j.result;
+    } catch (e) { if (e.final) throw e; err = e; }
+    finally { clearTimeout(t); }
+  }
+  throw err || new Error('rpc');
+}
+// Every token id in 0..maxId that `owner` (a 32-byte padded address) holds: ownerOf for each id, 500 to a Multicall3 request.
+async function ethOwned(c, owner, maxId) {
+  const mine = [], target = word(BigInt(c)), each = 32 * 6;   // target, allowFailure, offset, length, 2 words of call data
+  const jobs = [];
+  for (let from = 0; from <= maxId; from += 500) jobs.push((async () => {
+    const ids = []; for (let i = from; i <= Math.min(from + 499, maxId); i++) ids.push(i);
+    let head = '', tail = '';
+    ids.forEach((id, i) => { head += word(32 * ids.length + i * each); tail += target + word(1) + word(96) + word(36) + ('6352211e' + word(id)).padEnd(128, '0'); });
+    const b = (await ethCall(MULTICALL3, '0x82ad56cb' + word(32) + word(ids.length) + head + tail, 30000)).slice(2), W = i => b.slice(i * 64, i * 64 + 64);
+    ids.forEach((id, i) => {
+      const at = parseInt(W(2 + i), 16) / 32 + 2; if (parseInt(W(at), 16) !== 1) return;          // the call failed: no such token
+      const d = parseInt(W(at + 1), 16) / 32 + at; if (parseInt(W(d), 16) < 32) return;
+      if ('0x' + W(d + 1) === owner) mine.push(String(id));
+    });
+  })());
+  await Promise.all(jobs);
+  return mine.sort((a, b) => a - b);
+}
+export async function ethTokenInstance(contract, id, coll = '') {
+  const md = await metaFromUri(abiString(await ethCall(contract, '0xc87b56dd' + word(id)).catch(() => '0x')), id);
+  return { kind: 'nft', chain: 'eth', contract: contract.toLowerCase(), id: String(id), name: String(md.name || `${coll || 'Token'} #${id}`).slice(0, 60), collection: coll.slice(0, 60), img: ipfs(md.image || md.image_url || '') };
+}
+// The pieces `addr` holds in partner collections on Ethereum. `projects` are PROJECTS entries with chain 'eth';
+// `known` is the index's Ethereum answer ({ok, by}) or null. The contract's own count decides, as on Robinhood Chain.
+// Returns the list plus failed (contracts that could not be checked) and rows (for the report).
+export async function ethPartnerNfts(addr, projects, max = 40, known = null) {
+  const out = [], owner = pad32(addr); out.failed = []; out.rows = []; out.held = 0;
+  await Promise.all(projects.flatMap(p => (p.contracts || []).map(async c => {
+    const row = { contract: c, name: p.name + ' (Ethereum)', holds: null, listed: 0, spans: 0, from: '', error: '' }; out.rows.push(row);
+    const idx = known && known.ok ? known.by[c.toLowerCase()] || [] : null;
+    const take = (list, from) => { for (const x of list) out.push(x); row.listed = list.length; row.from = from; };
+    let bal;
+    try { bal = Number(BigInt((await ethCall(c, '0x70a08231' + owner.slice(2))) || '0x0')); }
+    catch (e) { row.error = 'balanceOf: ' + String(e.message).slice(0, 80); if (idx) take(idx, 'index, unchecked'); else out.failed.push(c); return; }
+    row.holds = bal; if (!bal) return;
+    out.held += bal;
+    if (idx && idx.length === bal) return take(idx, 'index');
+    if (!p.maxId) { if (idx) take(idx, 'index, count differs'); out.failed.push(c); return; }
+    let ids;
+    try { ids = await ethOwned(c, owner, p.maxId); }
+    catch (e) { row.error = 'scan: ' + String(e.message).slice(0, 80); if (idx) take(idx, 'index, count differs'); out.failed.push(c); return; }
+    const have = new Map((idx || []).map(x => [x.id, x]));
+    const list = await Promise.all(ids.slice(0, max).map(id => have.get(id) || ethTokenInstance(c, id, p.name).catch(() => ({ kind: 'nft', chain: 'eth', contract: c.toLowerCase(), id, name: `${p.name} #${id}`, collection: p.name, img: '' }))));
+    take(list, idx ? `chain scan (index had ${idx.length})` : 'chain scan');
+  })));
+  return out;
 }
 
 // Loads an image WebGL may use. Falls back to a CORS image proxy when the host sends no CORS headers.
