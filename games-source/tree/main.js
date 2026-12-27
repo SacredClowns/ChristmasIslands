@@ -840,6 +840,7 @@ const stand = {};
 function standIn(p) { return p ? stand[p.slug] || (stand[p.slug] = drawProject(document.createElement('canvas'), p).toDataURL('image/jpeg', .82)) : ''; }
 const artOf = x => x.img || standIn(partnerOf(x));
 let lookRun = 0, lookBusy = false, gridT = 0;
+const BUILD = 12;   // matches app.js?v= in tree/index.html
 async function lookup(a) {
   if (!/^0x[0-9a-fA-F]{40}$/.test(a)) return msg('That doesn\'t look like a wallet address (0x… with 40 characters).');
   const run = ++lookRun; lookBusy = true;
@@ -865,15 +866,29 @@ async function lookup(a) {
     chainNfts(CHAINS[0], a, 4).then(r => { explorer = true; add(r); }, () => {}),
   ]);
   if (run !== lookRun) return; lookBusy = false; clearTimeout(gridT); gridT = 0; renderGrid();
-  const n = assets.length, failed = chain ? chain.failed : partnerContracts(), down = !chain || chain.down;
+  const n = assets.length, failed = chain ? chain.failed : partnerContracts(), down = !chain || chain.down, rep = chain && chain.report;
   const names = [...new Set(failed.map(c => { const p = PROJECTS.find(q => (q.contracts || []).includes(c.toLowerCase())); return p ? p.name : ''; }).filter(Boolean))];
-  const again = ` <a href="#" id="dRetry">Try again</a>`;
-  if (down && !n) $('#dMsg').innerHTML = (explorer ? 'Robinhood Chain did not answer, so this wallet could not be checked properly.' : 'Could not reach Robinhood Chain from this browser, so this wallet was not checked. A slow connection, a VPN or an ad blocker can cause that.') + again;
-  else if (names.length) $('#dMsg').innerHTML = `${n ? `Found ${n} piece${n === 1 ? '' : 's'} so far. ` : ''}The network dropped out before ${names.length === 1 ? esc(names[0]) + ' was' : names.length + ' collections were'} fully checked${names.length > 1 && names.length <= 4 ? ' (' + esc(names.join(', ')) + ')' : ''}.` + again;
+  // What happened, for whoever is helping: in the console (F12), and as text behind the "Copy details" link.
+  const lines = [`KiSS Tree wallet lookup · ${new Date().toISOString()} · build ${BUILD}`, `wallet ${a}`, `browser ${navigator.userAgent}`,
+    `shown ${n} · chain says the wallet holds ${rep ? rep.held : '?'} · not fully checked: ${names.join(', ') || 'none'} · chain reachable: ${down ? 'NO' : 'yes'}${chain && chain.error ? ' (' + chain.error + ')' : ''} · explorer answered: ${explorer ? 'yes' : 'no'}`];
+  if (rep) {
+    lines.push(`${rep.seconds}s · ${rep.posts} requests (${rep.calls} calls, ${rep.logs} log queries) · told to slow down ${rep.busy}x · retried ${rep.retried} · gave up ${rep.gaveUp}`);
+    for (const c of rep.collections) if (c.holds || c.error) lines.push(`  ${(c.name || c.contract).trim()}: holds ${c.holds == null ? '?' : c.holds}, listed ${c.listed}, ${c.spans} spans${c.error ? ', ERROR ' + c.error : ''}`);
+    console.info('[KiSS Tree] wallet lookup', rep); if (console.table) console.table(rep.collections.filter(c => c.holds || c.error));
+  } else console.warn('[KiSS Tree] wallet lookup: the chain reader did not finish');
+  const details = lines.join('\n'), busy = rep && rep.busy ? ` The chain asked us to slow down ${rep.busy} time${rep.busy === 1 ? '' : 's'}.` : '';
+  const links = ` <a href="#" id="dRetry">Try again</a> · <a href="#" id="dCopy">Copy details</a>`;
+  if (down && !n) $('#dMsg').innerHTML = (explorer ? 'Robinhood Chain did not answer, so this wallet could not be checked properly.' : 'Could not reach Robinhood Chain from this browser, so this wallet was not checked. A slow connection, a VPN or an ad blocker can cause that.') + links;
+  else if (names.length) $('#dMsg').innerHTML = `${n ? `Found ${n} piece${n === 1 ? '' : 's'} so far. ` : ''}The network dropped out before ${names.length === 1 ? esc(names[0]) + ' was' : names.length + ' collections were'} fully checked${names.length > 1 && names.length <= 4 ? ' (' + esc(names.join(', ')) + ')' : ''}.${busy}` + links;
   else if (n) msg(`Found ${n} piece${n === 1 ? '' : 's'} from the KiSS Tree collections. Pick up to ${MAX_MINE} to hang on the tree.`);
-  else if (chain.held) msg(`This wallet holds ${chain.held} piece${chain.held === 1 ? '' : 's'} from the KiSS Tree collections, but the chain has no transfer record to list ${chain.held === 1 ? 'it' : 'them'} from. Tell us and we will add ${chain.held === 1 ? 'it' : 'them'} by hand.`);
-  else msg(`Robinhood Chain says this wallet holds nothing from the KiSS Tree collections (${a.slice(0, 6)}…${a.slice(-4)}). If your pieces are in another wallet, look that one up. Pieces from ${PROJECTS.map(p => p.name).join(', ')} can hang on the tree.`);
+  else if (chain.held) $('#dMsg').innerHTML = `This wallet holds ${chain.held} piece${chain.held === 1 ? '' : 's'} from the KiSS Tree collections, but the chain has no transfer record to list ${chain.held === 1 ? 'it' : 'them'} from. Send us the details and we will add ${chain.held === 1 ? 'it' : 'them'} by hand. <a href="#" id="dCopy">Copy details</a>`;
+  else $('#dMsg').innerHTML = `Robinhood Chain says this wallet holds nothing from the KiSS Tree collections (${a.slice(0, 6)}…${a.slice(-4)}). If your pieces are in another wallet, look that one up. <a href="#" id="dCopy">Copy details</a>`;
   const rb = $('#dRetry'); if (rb) rb.onclick = e => { e.preventDefault(); lookup(a); };
+  const cb = $('#dCopy'); if (cb) cb.onclick = async e => {
+    e.preventDefault();
+    try { await navigator.clipboard.writeText(details); cb.textContent = 'Copied'; }
+    catch (err) { const t = document.createElement('textarea'); t.value = details; t.style.cssText = 'position:fixed;left:0;top:0;opacity:0'; document.body.appendChild(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { } t.remove(); if (ok) cb.textContent = 'Copied'; else window.prompt('Copy these details:', details); }
+  };
 }
 function renderChips() {
   const all = [{ id: 'all', name: 'All' }, ...CHAINS];

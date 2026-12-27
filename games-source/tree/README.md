@@ -23,3 +23,15 @@ uploaded image, then share a postcard or a link (`?hang=<contract>-<tokenId>`) t
 - ipfs.io refuses plain requests now; metadata and images fall back to gateway.pinata.cloud.
 - A piece whose picture cannot be fetched from a browser (Hood Survivors' metadata host sends no CORS header) is listed with
   its collection's card as a stand-in.
+
+### Pacing and the lookup report (2026-12-27)
+- Measured on the public node: a steady 4 log queries a second pass; at 8 a second about a quarter are refused with HTTP 429;
+  40 plain calls a second all pass. The limits move around during the day.
+- `wallet.js` therefore paces itself: log queries on their own line (burst of 6, then 3.5 a second), plain calls bundled up to
+  15 per request (4 requests a second). A 429 pauses everything briefly and halves the pace for the rest of the lookup.
+- The history walk stops at each collection's first mint block (`BORN`); add a new collection's block there, or it walks to 0.
+- A log filter with several values in one topic position is limited to 100,000 blocks by the node; keep one value per position.
+- Every lookup prints `[KiSS Tree] wallet lookup` and a per-collection table to the console, and failure messages carry a
+  **Copy details** link with the same report as text (wallet, browser, requests, 429 count, per-collection result).
+- Typical cost: a wallet with two pieces, 7 requests in under a second; a creator wallet holding in twelve collections,
+  about 180 requests in about 30 seconds, pieces appearing from the first second.
