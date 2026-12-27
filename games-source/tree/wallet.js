@@ -87,6 +87,24 @@ export async function tokenInstance(chainId, contract, id) {
   return itemOf(j, chain);
 }
 
+// ---- A fast first answer from OpenSea's index ----
+// A small relay (a Supabase function on the Degen Daycare project) asks OpenSea which pieces of the given collections
+// a wallet holds on Robinhood Chain and answers with names and picture addresses. The OpenSea key lives in the relay
+// and never reaches this page. One request and a few seconds, where walking the chain can take a minute on a busy day.
+// The chain still has the last word: rhPartnerNfts below uses these only for collections where the count matches what
+// the contract itself says the wallet holds, and walks the chain for the rest.
+const RELAY = 'https://dvuyitufzmleoqnqjasl.supabase.co/functions/v1/kiss-tree-nfts';
+export async function indexNfts(addr, contracts, ms = 20000) {
+  const t0 = Date.now(), j = await getJSON(`${RELAY}?wallet=${addr}&c=${contracts.join(',')}`, ms);
+  if (!j || !j.ok) throw new Error(j && j.error || 'relay');
+  const by = {};
+  for (const n of j.nfts || []) {
+    const c = String(n.contract || '').toLowerCase(), id = String(n.id ?? ''); if (!c || !id) continue;
+    (by[c] || (by[c] = [])).push({ kind: 'nft', chain: 'rh', contract: c, id, name: String(n.name || '').slice(0, 60), collection: '', img: ipfs(n.img || '') });
+  }
+  return { by, count: (j.nfts || []).length, more: !!j.more, total: j.total || 0, seconds: +((Date.now() - t0) / 1000).toFixed(1) };
+}
+
 // ---- Robinhood Chain straight from the public node (no explorer needed) ----
 // Finds the pieces an address holds in the given ERC-721 contracts from Transfer logs.
 // Every failure is counted and reported: "the node did not answer" must never read as "this wallet holds nothing".
@@ -248,9 +266,9 @@ let headCache = null;
 // The returned list also carries: failed (collections that could not be read, so the answer is incomplete),
 // down (the node did not answer at all), held (how many the collections say the wallet holds), unlisted (held
 // pieces no Transfer log was found for) and report (what happened, for the console and the "Copy details" link).
-export async function rhPartnerNfts(addr, contracts, max = 40, onItem = () => {}) {
+export async function rhPartnerNfts(addr, contracts, max = 40, onItem = () => {}, known = null) {
   const chain = CHAINS[0], out = [], owner = pad32(addr), t0 = Date.now(), before = { ...stats };
-  out.failed = []; out.down = false; out.held = 0; out.unlisted = 0;
+  out.failed = []; out.down = false; out.held = 0; out.unlisted = 0; out.unchecked = false;
   const rows = [], finish = () => {
     const d = {}; for (const k in stats) d[k] = stats[k] - before[k];
     out.report = { wallet: addr, seconds: +((Date.now() - t0) / 1000).toFixed(1), ...d, down: out.down, held: out.held, listed: out.length, unlisted: out.unlisted, collections: rows };
@@ -258,14 +276,30 @@ export async function rhPartnerNfts(addr, contracts, max = 40, onItem = () => {}
   };
   let head;
   try { head = await (headCache || (headCache = rpc('eth_blockNumber', []).then(h => parseInt(h, 16)))); }
-  catch (e) { headCache = null; out.down = true; out.failed = contracts.slice(); out.error = String(e && e.message || e); return finish(); }
+  catch (e) {
+    headCache = null; out.down = true; out.error = String(e && e.message || e);
+    // the chain did not answer at all: a complete answer from the index still stands, unchecked
+    if (known && !known.more) { for (const c of contracts) for (const x of known.by[c.toLowerCase()] || []) out.push(x); out.unchecked = true; }
+    else out.failed = contracts.slice();
+    return finish();
+  }
   await Promise.all(contracts.map(async c => {
-    const row = { contract: c, name: '', holds: null, listed: 0, spans: 0, error: '' }; rows.push(row);
+    const row = { contract: c, name: '', holds: null, listed: 0, spans: 0, from: '', error: '' }; rows.push(row);
+    const idx = known ? known.by[c.toLowerCase()] || [] : null;
     let bal;
     try { bal = Number(BigInt((await call(c, '0x70a08231' + owner.slice(2))) || '0x0')); }
-    catch (e) { row.error = 'balanceOf: ' + String(e.message).slice(0, 80); if (!e.final) out.failed.push(c); return; }
+    catch (e) {
+      row.error = 'balanceOf: ' + String(e.message).slice(0, 80);
+      if (e.final) return;
+      if (idx && !known.more) { for (const x of idx) out.push(x); row.listed = idx.length; row.from = 'index, unchecked'; out.unchecked = true; }
+      else out.failed.push(c);
+      return;
+    }
     row.holds = bal; if (!bal) return;
     out.held += bal;
+    // the index lists exactly as many as the contract says the wallet holds: take them, no walk needed
+    if (idx && idx.length === bal) { for (const x of idx) out.push(x); row.listed = bal; row.from = 'index'; collectionName(c).then(n => { row.name = n; }); return; }
+    row.from = idx ? `chain (index had ${idx.length})` : 'chain';
     const want = Math.min(bal, max), seen = new Set(), jobs = []; let mine = 0, gap = false;
     const coll = collectionName(c); coll.then(n => { row.name = n; });
     const take = async id => {
@@ -314,6 +348,7 @@ export function loadImage(src) {
   if (src.startsWith('data:image/svg')) return one(src);
   // an IPFS picture walks the gateways; anything else gets one try through the CORS image proxy
   src = ipfs(src);
+  if (/^https:\/\/[a-z0-9]+\.seadn\.io\//.test(src) && !src.includes('?')) src += '?w=750';   // OpenSea's image host serves 500px unless asked
   const walk = u => one(u).catch(e => { const next = otherGateway(u); if (next) return walk(next); if (ipfsPath(u)) throw e; return one(proxied(u)); });
   return walk(src).then(shrink);
 }

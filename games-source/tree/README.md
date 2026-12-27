@@ -46,3 +46,24 @@ uploaded image, then share a postcard or a link (`?hang=<contract>-<tokenId>`) t
   moves to the next gateway, then to the collection's card. The first 30 tiles load at once, later ones as scrolled to.
 - tokenURI calls go four to a bundle with a 45 s wait and one retry: on-chain pictures make those answers large.
 - Pace is now 2.5 log queries and 2.5 call bundles a second; a 429 slows it by a third and good answers let it recover.
+
+## OpenSea index through a relay (2026-12-27, build 14)
+
+The lookup now asks OpenSea first, then the chain.
+
+- `relay/kiss-tree-nfts.ts` is the source of a Supabase Edge Function deployed on the **Degen Daycare** project
+  (`https://dvuyitufzmleoqnqjasl.supabase.co/functions/v1/kiss-tree-nfts`). It reads the OpenSea key from the
+  secrets already stored on that project and calls OpenSea's "NFTs by account" for `chain/robinhood`.
+  The key never reaches the page or this repo. The function is read-only, answers only for
+  christmasislands.co (and localhost), reuses a wallet's answer for a minute and spends at most 90 OpenSea
+  requests a minute.
+- `indexNfts()` in `wallet.js` calls it once. Its pieces fill the picker straight away.
+- `rhPartnerNfts()` then asks each contract how many the wallet holds (one bundled request). Where the index lists
+  exactly that many, the index is taken and the chain is not walked. Where the two disagree, that collection is
+  walked from Transfer logs as before. If the relay does not answer, everything is walked as before.
+- Pictures from the index come from OpenSea's image host (`i2c.seadn.io`, CORS open, 500px unless `?w=` is given).
+
+Measured 2026-12-27 against the real chain: a 32-piece wallet in 0.5 s (was 17 s), the 99-piece creator wallet in
+7 s (was about a minute; OpenSea was missing six pieces in three collections there, which the chain walk filled in).
+
+To add a collection: add it to `projects.js` and its first-mint block to `BORN` in `wallet.js`. The relay needs no change.

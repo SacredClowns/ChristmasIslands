@@ -11,7 +11,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { PROJECTS, HOUSE, partnerOf, partnerContracts } from './projects.js';
 import { drawProject, drawEmptySlot, drawNft, AW, AH } from './art.js';
 import { Score } from './audio.js';
-import { CHAINS, chainById, connectWallet, chainNfts, rhPartnerNfts, rhTokenInstance, tokenInstance, loadImage, proxied, otherGateway, ipfs } from './wallet.js';
+import { CHAINS, chainById, connectWallet, chainNfts, indexNfts, rhPartnerNfts, rhTokenInstance, tokenInstance, loadImage, proxied, otherGateway, ipfs } from './wallet.js';
 
 const $ = s => document.querySelector(s);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -840,7 +840,7 @@ const stand = {};
 function standIn(p) { return p ? stand[p.slug] || (stand[p.slug] = drawProject(document.createElement('canvas'), p).toDataURL('image/jpeg', .82)) : ''; }
 const artOf = x => ipfs(x.img) || standIn(partnerOf(x));
 let lookRun = 0, lookBusy = false, gridT = 0;
-const BUILD = 13;   // matches app.js?v= in tree/index.html
+const BUILD = 14;   // matches app.js?v= in tree/index.html
 async function lookup(a) {
   if (!/^0x[0-9a-fA-F]{40}$/.test(a)) return msg('That doesn\'t look like a wallet address (0x… with 40 characters).');
   const run = ++lookRun; lookBusy = true;
@@ -859,26 +859,34 @@ async function lookup(a) {
     // redraw the grid at most a few times a second while pieces stream in, not once per piece
     if (!gridT) gridT = setTimeout(() => { gridT = 0; if (run === lookRun) renderGrid(); }, 300);
   };
-  // Read straight from the chain, and from the explorer when it answers; whichever is first fills the grid.
-  let chain = null, explorer = false;
+  // First OpenSea's index (one request through the relay, a few seconds), which fills the grid straight away; then the
+  // chain itself, which confirms the count for each collection and walks only the ones where the two disagree. The
+  // explorer is read alongside when it answers. If the index does not answer, the chain is walked for everything.
+  let chain = null, explorer = false, index = null, indexErr = '';
+  const ex = chainNfts(CHAINS[0], a, 4).then(r => { explorer = true; add(r); }, () => {});
+  try { index = await indexNfts(a, partnerContracts()); add(Object.values(index.by).flat()); if (run === lookRun && index.count) msg(`Found ${assets.length} so far… checking with the chain`); }
+  catch (e) { indexErr = String(e && e.message || e).slice(0, 60); }
+  if (run !== lookRun) return;
   await Promise.all([
-    rhPartnerNfts(a, partnerContracts(), 40, x => { add([x]); if (run === lookRun) msg(`Found ${assets.length} so far… still looking`); }).then(r => { chain = r; add(r); }, () => {}),
-    chainNfts(CHAINS[0], a, 4).then(r => { explorer = true; add(r); }, () => {}),
+    rhPartnerNfts(a, partnerContracts(), 40, x => { add([x]); if (run === lookRun) msg(`Found ${assets.length} so far… still looking`); }, index).then(r => { chain = r; add(r); }, () => {}),
+    ex,
   ]);
   if (run !== lookRun) return; lookBusy = false; clearTimeout(gridT); gridT = 0; renderGrid();
   const n = assets.length, failed = chain ? chain.failed : partnerContracts(), down = !chain || chain.down, rep = chain && chain.report;
   const names = [...new Set(failed.map(c => { const p = PROJECTS.find(q => (q.contracts || []).includes(c.toLowerCase())); return p ? p.name : ''; }).filter(Boolean))];
   // What happened, for whoever is helping: in the console (F12), and as text behind the "Copy details" link.
   const lines = [`KiSS Tree wallet lookup · ${new Date().toISOString()} · build ${BUILD}`, `wallet ${a}`, `browser ${navigator.userAgent}`,
-    `shown ${n} · chain says the wallet holds ${rep ? rep.held : '?'} · not fully checked: ${names.join(', ') || 'none'} · chain reachable: ${down ? 'NO' : 'yes'}${chain && chain.error ? ' (' + chain.error + ')' : ''} · explorer answered: ${explorer ? 'yes' : 'no'}`];
+    `shown ${n} · chain says the wallet holds ${rep ? rep.held : '?'} · not fully checked: ${names.join(', ') || 'none'} · chain reachable: ${down ? 'NO' : 'yes'}${chain && chain.error ? ' (' + chain.error + ')' : ''} · explorer answered: ${explorer ? 'yes' : 'no'}`,
+    `OpenSea index: ${index ? `answered in ${index.seconds}s with ${index.count} piece${index.count === 1 ? '' : 's'} (wallet holds ${index.total} NFTs on the chain${index.more ? ', list cut short' : ''})` : 'no answer (' + indexErr + ')'}`];
   if (rep) {
     lines.push(`${rep.seconds}s · ${rep.posts} requests (${rep.calls} calls, ${rep.logs} log queries) · told to slow down ${rep.busy}x · retried ${rep.retried} · gave up ${rep.gaveUp}`);
-    for (const c of rep.collections) if (c.holds || c.error) lines.push(`  ${(c.name || c.contract).trim()}: holds ${c.holds == null ? '?' : c.holds}, listed ${c.listed}, ${c.spans} spans${c.error ? ', ERROR ' + c.error : ''}`);
+    for (const c of rep.collections) if (c.holds || c.error) lines.push(`  ${(c.name || c.contract).trim()}: holds ${c.holds == null ? '?' : c.holds}, listed ${c.listed}, from ${c.from || '?'}, ${c.spans} spans${c.error ? ', ERROR ' + c.error : ''}`);
     console.info('[KiSS Tree] wallet lookup', rep); if (console.table) console.table(rep.collections.filter(c => c.holds || c.error));
   } else console.warn('[KiSS Tree] wallet lookup: the chain reader did not finish');
   const details = lines.join('\n'), busy = rep && rep.busy ? ` The chain asked us to slow down ${rep.busy} time${rep.busy === 1 ? '' : 's'}.` : '';
   const links = ` <a href="#" id="dRetry">Try again</a> · <a href="#" id="dCopy">Copy details</a>`;
-  if (down && !n) $('#dMsg').innerHTML = (explorer ? 'Robinhood Chain did not answer, so this wallet could not be checked properly.' : 'Could not reach Robinhood Chain from this browser, so this wallet was not checked. A slow connection, a VPN or an ad blocker can cause that.') + links;
+  if (down && !n && index && !index.more) $('#dMsg').innerHTML = `OpenSea shows nothing from the KiSS Tree collections in this wallet (${a.slice(0, 6)}…${a.slice(-4)}), and Robinhood Chain did not answer to double-check.` + links;
+  else if (down && !n) $('#dMsg').innerHTML = (explorer ? 'Robinhood Chain did not answer, so this wallet could not be checked properly.' : 'Could not reach Robinhood Chain from this browser, so this wallet was not checked. A slow connection, a VPN or an ad blocker can cause that.') + links;
   else if (names.length) $('#dMsg').innerHTML = `${n ? `Found ${n} piece${n === 1 ? '' : 's'} so far. ` : ''}The network dropped out before ${names.length === 1 ? esc(names[0]) + ' was' : names.length + ' collections were'} fully checked${names.length > 1 && names.length <= 4 ? ' (' + esc(names.join(', ')) + ')' : ''}.${busy}` + links;
   else if (n) msg(`Found ${n} piece${n === 1 ? '' : 's'} from the KiSS Tree collections. Pick up to ${MAX_MINE} to hang on the tree.`);
   else if (chain.held) $('#dMsg').innerHTML = `This wallet holds ${chain.held} piece${chain.held === 1 ? '' : 's'} from the KiSS Tree collections, but the chain has no transfer record to list ${chain.held === 1 ? 'it' : 'them'} from. Send us the details and we will add ${chain.held === 1 ? 'it' : 'them'} by hand. <a href="#" id="dCopy">Copy details</a>`;
