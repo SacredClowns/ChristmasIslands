@@ -11,7 +11,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { PROJECTS, HOUSE, partnerOf, partnerContracts } from './projects.js';
 import { drawProject, drawEmptySlot, drawNft, AW, AH } from './art.js';
 import { Score } from './audio.js';
-import { CHAINS, chainById, connectWallet, chainNfts, rhPartnerNfts, rhTokenInstance, tokenInstance, loadImage, proxied, otherGateway } from './wallet.js';
+import { CHAINS, chainById, connectWallet, chainNfts, rhPartnerNfts, rhTokenInstance, tokenInstance, loadImage, proxied, otherGateway, ipfs } from './wallet.js';
 
 const $ = s => document.querySelector(s);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -496,9 +496,9 @@ function tierCounts(n) {
   while (sum < n) { c[0] += Math.min(2, n - sum); sum = c.reduce((a, b) => a + b, 0); }
   return ys.map((y, i) => ({ y, n: c[i] }));
 }
-// One tree, 24 frames in five calm tiers. The 15 partner and house frames dress it by default.
+// One tree, 24 frames in five calm tiers. The partner and house frames (17 as of 2026-12-27) dress it by default.
 // A player's ornament takes over a frame's place on the tree (its own project's frame first),
-// and the last 9 places stay bare until a player fills them.
+// and the remaining places stay bare until a player fills them.
 function layout() {
   const tiers = [{ y: .12 * H, n: 7 }, { y: .28 * H, n: 6 }, { y: .43 * H, n: 5 }, { y: .57 * H, n: 4 }, { y: .69 * H, n: 2 }], slots = [];
   tiers.forEach((t, ti) => {
@@ -510,7 +510,7 @@ function layout() {
   const take = score => { let best = 0, bv = -1e9; free.forEach((s, i) => { const v = score(s); if (v > bv) { bv = v; best = i; } }); return free.splice(best, 1)[0]; };
   HOUSE.forEach(h => assign.set(h, take(s => (s.ti === 0 ? 10 : 0) - front(s))));
   PROJECTS.forEach(p => assign.set(p, take(s => front(s) * 1.6 - s.ti * .9)));
-  // the player's places: first the 15 dressed frames, then the bare ones
+  // the player's places: first the dressed frames, then the bare ones
   TREE.forEach((t, k) => assign.set(MINE[k], assign.get(t)));
   free.sort((x, y) => x.ti - y.ti || front(y) - front(x)).forEach((sl, j) => assign.set(MINE[TREE.length + j], sl));
   return assign;
@@ -764,7 +764,7 @@ function select(o) {
   $('#pThumb').src = thumb(o); $('#pThumb').parentElement.className = 'ph ' + o.slot.metal;
   $('#pKicker').textContent = p.house ? 'Christmas Islands' : p.mine ? (guest ? 'Hung by a friend' : 'Your ornament') + ` · ${o.slot.metal} frame` : `${o.slot.metal === 'gold' ? 'Gold' : 'Silver'} frame · project ${PROJECTS.indexOf(p) + 1} of ${PROJECTS.length}`;
   $('#pName').textContent = it ? it.name : p.name;
-  $('#pBy').textContent = it ? [it.collection, it.chain ? chainById(it.chain).name : ''].filter(Boolean).join(' · ') || 'Uploaded by you' : (p.house ? p.by : 'by ' + p.by);
+  $('#pBy').textContent = it ? [it.collection, it.chain ? chainById(it.chain).name : ''].filter(Boolean).join(' · ') || 'Uploaded by you' : (p.house ? p.by : p.by ? 'by ' + p.by : '');
   $('#pBlurb').textContent = p.blurb || (it ? (guest ? 'A friend hung this on their KiSS Tree and sent it to you.' : 'Hanging on your KiSS Tree next to the projects that lit it.') : 'One of the projects lighting up the KiSS Tree this Christmas.');
   const cta = $('#pCta');
   cta.hidden = false;
@@ -785,7 +785,7 @@ $('#pClose').addEventListener('click', deselect);
 $('#pShare').addEventListener('click', () => {
   const o = selected; if (!o) return;
   if (o.p.mine) return shareTree();
-  share(o.p.house ? `${o.p.name} hangs on the KiSS Tree 💋🎄` : `${o.p.name} by ${o.p.by} is an ornament on the KiSS Tree 💋🎄`, `${location.origin}${location.pathname}?o=${o.p.slug}`);
+  share(o.p.house ? `${o.p.name} hangs on the KiSS Tree 💋🎄` : `${o.p.name}${o.p.by ? ' by ' + o.p.by : ''} is an ornament on the KiSS Tree 💋🎄`, `${location.origin}${location.pathname}?o=${o.p.slug}`);
 });
 async function share(text, url, file) {
   if (file && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: text + (url ? ' ' + url : '') }); return true; } catch (e) { if (e.name === 'AbortError') return true; } }
@@ -838,9 +838,9 @@ $('#dAddr').addEventListener('keydown', e => { if (e.key === 'Enter') lookup($('
 // holder's to hang: it gets its collection's card as a stand-in rather than being left out.
 const stand = {};
 function standIn(p) { return p ? stand[p.slug] || (stand[p.slug] = drawProject(document.createElement('canvas'), p).toDataURL('image/jpeg', .82)) : ''; }
-const artOf = x => x.img || standIn(partnerOf(x));
+const artOf = x => ipfs(x.img) || standIn(partnerOf(x));
 let lookRun = 0, lookBusy = false, gridT = 0;
-const BUILD = 12;   // matches app.js?v= in tree/index.html
+const BUILD = 13;   // matches app.js?v= in tree/index.html
 async function lookup(a) {
   if (!/^0x[0-9a-fA-F]{40}$/.test(a)) return msg('That doesn\'t look like a wallet address (0x… with 40 characters).');
   const run = ++lookRun; lookBusy = true;
@@ -899,15 +899,39 @@ function renderChips() {
   }).join('');
   $('#dChains').querySelectorAll('button').forEach(b => b.onclick = () => { chainFilter = b.dataset.c; renderChips(); renderGrid(); });
 }
-function renderGrid() {
-  const g = $('#dGrid'); const list = assets.filter(x => chainFilter === 'all' || x.chain === chainFilter);
-  g.innerHTML = list.map((x, i) => `<button class="nft ${picks.has(x.key) ? 'sel' : ''}" data-k="${esc(x.key)}"><img loading="lazy" alt="" referrerpolicy="no-referrer" src="${esc(artOf(x))}"><span>${esc(x.name)}</span>${x.collection ? `<em>${esc(x.collection)}</em>` : ''}</button>`).join('');
-  g.querySelectorAll('img').forEach(im => im.onerror = function () { const src = this.getAttribute('src'), alt = otherGateway(src); if (alt) this.src = alt; else if (!src.startsWith('https://images.weserv.nl') && !src.startsWith('data:')) this.src = proxied(src, 240); else this.onerror = null; });
-  g.querySelectorAll('.nft').forEach(b => b.onclick = () => {
-    const k = b.dataset.k, room = freeSlots().length;
+// The grid keeps its tiles between redraws: pieces stream in over many seconds, and rebuilding the grid for each one
+// would throw away every picture that was still loading and start it again.
+const tiles = new Map();
+function tileFor(x, i = 0) {
+  let b = tiles.get(x.key); if (b) return b;
+  b = document.createElement('button'); b.className = 'nft'; b.dataset.k = x.key;
+  const im = document.createElement('img'); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.decoding = 'async';
+  if (i >= 30) im.loading = 'lazy';   // the first rows load at once; a very full wallet's later rows load as they are scrolled to
+  // a picture that fails moves to the next IPFS gateway, then to the collection's own card: a tile is never left empty
+  im.onerror = () => { const src = im.getAttribute('src') || '', next = otherGateway(src), card = standIn(partnerOf(x)); if (next) im.src = next; else if (card && src !== card) { im.src = card; b.classList.add('noart'); } else im.onerror = null; };
+  im.src = artOf(x); b._src = x.img;
+  const sp = document.createElement('span'); sp.textContent = x.name; b.append(im, sp);
+  if (x.collection) { const em = document.createElement('em'); em.textContent = x.collection; b.append(em); }
+  b.onclick = () => {
+    const k = x.key, room = freeSlots().length;
     if (picks.has(k)) picks.delete(k); else if (picks.size < room) picks.add(k); else return toast(room ? `The tree has ${room} free place${room === 1 ? '' : 's'}` : 'The tree is full. Take one down to make room.');
     b.classList.toggle('sel', picks.has(k)); countUI();
-  });
+  };
+  tiles.set(x.key, b); return b;
+}
+function renderGrid() {
+  const g = $('#dGrid'); const list = assets.filter(x => chainFilter === 'all' || x.chain === chainFilter);
+  const keep = new Set(list.map(x => x.key));
+  for (const [k, b] of tiles) if (!keep.has(k)) { b.remove(); tiles.delete(k); }
+  let at = g.firstElementChild;
+  let i = 0;
+  for (const x of list) {
+    const b = tileFor(x, i++);
+    if (b._src !== x.img) { b._src = x.img; b.classList.remove('noart'); b.querySelector('img').src = artOf(x); b.querySelector('span').textContent = x.name; }   // a better picture arrived for a piece already shown
+    b.classList.toggle('sel', picks.has(x.key));
+    if (b === at) at = at.nextElementSibling; else g.insertBefore(b, at);
+  }
+  while (at) { const n = at.nextElementSibling; at.remove(); at = n; }
   countUI();
 }
 function countUI() {

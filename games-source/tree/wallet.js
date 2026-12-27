@@ -8,21 +8,34 @@ export const CHAINS = [
 ];
 export const chainById = id => CHAINS.find(c => c.id === id) || CHAINS[0];
 
-// Public IPFS gateways come and go (ipfs.io began refusing plain requests in late 2026), so the gateway is switchable:
-// the first metadata read that fails on one gateway moves every later read and image to the next.
-const GATEWAYS = ['https://ipfs.io/ipfs/', 'https://gateway.pinata.cloud/ipfs/'];
+// Public IPFS gateways come and go. In December 2026 ipfs.io, dweb.link, w3s.link and nftstorage.link all stopped
+// serving plain requests ("switching to a service worker gateway only"), which breaks every <img> pointed at them,
+// and many collections (and the block explorer) write those hosts straight into their metadata.
+// So every IPFS address, however it was written, is reduced to its content id and path and served from gateways that
+// were checked to work; a picture that fails on one moves to the next. Checked 2026-12-27: the three below.
+const GATEWAYS = ['https://ipfs.filebase.io/ipfs/', 'https://gateway.pinata.cloud/ipfs/', 'https://gw.ipfs-lens.dev/ipfs/'];
 let gate = 0;
+// 'cid/path' for ipfs://cid/path, https://any-host/ipfs/cid/path and https://cid.ipfs.any-host/path; '' otherwise.
+export function ipfsPath(u) {
+  if (!u || typeof u !== 'string') return '';
+  let m;
+  if ((m = /^ipfs:\/\/(?:ipfs\/)?(.+)$/i.exec(u))) return m[1];
+  if ((m = /^https?:\/\/[^/]+\/ipfs\/(.+)$/i.exec(u))) return m[1];
+  if ((m = /^https?:\/\/([a-z0-9]{46,})\.ipfs\.[^/]+\/?(.*)$/i.exec(u))) return m[1] + (m[2] ? '/' + m[2] : '');
+  return '';
+}
 export function ipfs(u, g = gate) {
   if (!u || typeof u !== 'string') return '';
   u = u.trim();
-  if (u.startsWith('ipfs://')) return GATEWAYS[g] + u.slice(7).replace(/^ipfs\//, '');
+  const p = ipfsPath(u); if (p) return GATEWAYS[g] + p;
   if (u.startsWith('ar://')) return 'https://arweave.net/' + u.slice(5);
   return u;
 }
-// The same file on the next gateway, or '' when the address is not on a gateway we know.
+// The same file on the next gateway, or '' when there is none left (or the address is not IPFS).
 export function otherGateway(url) {
+  const p = ipfsPath(url); if (!p) return '';
   const i = GATEWAYS.findIndex(g => url.startsWith(g));
-  return i < 0 || i + 1 >= GATEWAYS.length ? '' : GATEWAYS[i + 1] + url.slice(GATEWAYS[i].length);
+  return i + 1 < GATEWAYS.length ? GATEWAYS[i + 1] + p : '';
 }
 
 export async function connectWallet() {
@@ -82,10 +95,10 @@ const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523
 // The public node rate-limits, and log queries much harder than plain calls: measured 2026-12-27, a steady 4 log
 // queries a second passed, 8 a second had a quarter refused with HTTP 429, while 40 plain calls a second all passed.
 // So every call waits its turn at a pacer: a small burst, then a steady trickle, log queries on their own slower
-// line. A 429 pauses everything for a moment and halves the pace for the rest of the lookup.
+// line. A 429 pauses everything for a moment and slows the pace by a third; good answers let it recover.
 const stats = { calls: 0, logs: 0, posts: 0, busy: 0, retried: 0, gaveUp: 0, slowed: 0 };
-const lane = (burst, perSec) => ({ tokens: burst, burst, perSec, at: 0 });
-const LANES = { log: lane(6, 3.5), call: lane(4, 4) };   // the call line carries bundles of up to 15 plain calls
+const lane = (burst, perSec, floor) => ({ tokens: burst, burst, perSec, base: perSec, floor, at: 0 });
+const LANES = { log: lane(6, 2.5, 1.5), call: lane(4, 2.5, 1.5) };   // the call line carries bundles of up to 15 plain calls
 let pausedUntil = 0, pauseMs = 1500;
 async function turn(kind) {
   const L = LANES[kind];
@@ -101,8 +114,10 @@ async function turn(kind) {
 function slowDown() {
   stats.busy++;
   pausedUntil = Math.max(pausedUntil, Date.now() + pauseMs); pauseMs = Math.min(8000, pauseMs * 1.6);
-  for (const L of Object.values(LANES)) if (L.perSec > 1) { L.perSec /= 2; L.burst = Math.max(2, L.burst / 2); L.tokens = Math.min(L.tokens, 1); stats.slowed++; }
+  for (const L of Object.values(LANES)) { if (L.perSec > L.floor) stats.slowed++; L.perSec = Math.max(L.floor, L.perSec * .7); L.tokens = Math.min(L.tokens, 1); }
 }
+// each answer that comes back fine lets the pace creep back toward where it started
+function ease() { pauseMs = Math.max(1500, pauseMs * .97); for (const L of Object.values(LANES)) L.perSec = Math.min(L.base, L.perSec * 1.03); }
 let rid = 0;
 // Up to six tries, waiting longer each time. A busy node, a dropped connection, a timeout and a node that is a few
 // blocks behind are all retried; only an answer from the contract itself (a revert, a refused query) is final, and
@@ -125,7 +140,7 @@ async function rpc(method, params, ms = 25000) {
         if (/busy|timed? ?out|overload|try again|beyond current head/i.test(e.message)) { err = e; continue; }
         e.final = true; throw e;
       }
-      return j.result;
+      ease(); return j.result;
     } catch (e) { if (e.final) throw e; err = e; }
     finally { clearTimeout(t); }
   }
@@ -139,18 +154,23 @@ function abiString(hex) {
   const len = parseInt(b.slice(64, 128), 16); const h = b.slice(128, 128 + len * 2);
   try { return new TextDecoder().decode(new Uint8Array((h.match(/../g) || []).map(x => parseInt(x, 16)))); } catch (e) { return ''; }
 }
-// Plain contract calls travel in bundles: calls made within a few milliseconds of each other go to the node as one
+// Plain contract calls travel in bundles: calls made within about a tenth of a second of each other go to the node as one
 // request of up to 15, so a wallet with hundreds of candidate pieces costs tens of requests, not hundreds.
 const BUNDLE = 15, bq = []; let bTimer = 0;
+// tokenURI answers can be tens of kilobytes each (whole pictures stored on chain), so they travel four to a bundle
+// with a longer wait, on their own queue: fifteen of them in one answer was timing out on slow machines.
+const BIG = 4, bigq = []; let bigTimer = 0;
+const callBig = (to, data) => new Promise((res, rej) => { bigq.push({ to, data, res, rej }); if (bigq.length >= BIG) flushBig(); else if (!bigTimer) bigTimer = setTimeout(flushBig, 80); });
+function flushBig() { clearTimeout(bigTimer); bigTimer = 0; while (bigq.length) sendBundle(bigq.splice(0, BIG), 45000); }
 const BUSY = /too many requests|rate.?limit/i, SOFT = /busy|timed? ?out|overload|try again|beyond current head/i;
-const call = (to, data) => new Promise((res, rej) => { bq.push({ to, data, res, rej }); if (bq.length >= BUNDLE) flush(); else if (!bTimer) bTimer = setTimeout(flush, 20); });
+const call = (to, data) => new Promise((res, rej) => { bq.push({ to, data, res, rej }); if (bq.length >= BUNDLE) flush(); else if (!bTimer) bTimer = setTimeout(flush, 120); });
 function flush() { clearTimeout(bTimer); bTimer = 0; while (bq.length) sendBundle(bq.splice(0, BUNDLE)); }
-async function sendBundle(items) {
+async function sendBundle(items, ms = 25000) {
   let err;
   for (let tries = 0; tries < 6 && items.length; tries++) {
     if (tries) { stats.retried++; await new Promise(r => setTimeout(r, [0, 700, 1500, 3000, 5000, 8000][tries] + Math.random() * 500)); }
     await turn('call');
-    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 25000);
+    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms);
     try {
       stats.calls += items.length; stats.posts++;
       const r = await fetch(RH_RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(items.map((it, i) => ({ jsonrpc: '2.0', id: i, method: 'eth_call', params: [{ to: it.to, data: it.data }, 'latest'] }))), signal: ac.signal });
@@ -165,7 +185,7 @@ async function sendBundle(items) {
         else if (x.error) { const e = new Error(x.error.message || 'rpc'); if (x.error.code === 429 || BUSY.test(e.message)) { busy = true; again.push(it); } else if (SOFT.test(e.message)) again.push(it); else { e.final = true; it.rej(e); } }
         else it.res(x.result);
       });
-      if (busy) slowDown();
+      if (busy) slowDown(); else ease();
       items = again; err = new Error(busy ? 'http 429' : 'no answer');
     } catch (e) { err = e; }
     finally { clearTimeout(t); }
@@ -190,19 +210,19 @@ async function metaJSON(url, ms = 10000) {
   } finally { clearTimeout(t); }
 }
 async function metaOf(c, id) {
-  let uri = abiString(await call(c, '0xc87b56dd' + word(id)).catch(() => '0x'));
+  let uri = abiString(await callBig(c, '0xc87b56dd' + word(id)).catch(() => callBig(c, '0xc87b56dd' + word(id))).catch(() => '0x'));
   if (!uri) return {};
   uri = uri.replace('{id}', BigInt(id).toString(16).padStart(64, '0'));
   if (uri.startsWith('data:application/json')) {
     const body = uri.slice(uri.indexOf(',') + 1);
     try { return JSON.parse(uri.includes(';base64,') ? atob(body) : decodeURIComponent(body)); } catch (e) { return {}; }
   }
-  if (!uri.startsWith('ipfs://')) {   // two patient tries: a slow phone must not turn a real picture into a stand-in
+  if (!ipfsPath(uri)) {   // two patient tries: a slow phone must not turn a real picture into a stand-in
     for (let k = 0; k < 2; k++) { try { return await metaJSON(ipfs(uri), 20000); } catch (e) { } }
     return {};
   }
   for (let g = gate; g < GATEWAYS.length; g++) {
-    try { const j = await metaJSON(ipfs(uri, g), g ? 20000 : 10000); if (g > gate) gate = g; return j; } catch (e) { }
+    try { const j = await metaJSON(ipfs(uri, g), 12000); if (g > gate) gate = g; return j; } catch (e) { }
   }
   return {};
 }
@@ -217,6 +237,7 @@ const BORN = {
   '0x310b033ca8ac980d416342c8706ca48bb484789e': 122467411, '0xfd20d91555977170accf541fb2ba95e16629c5e3': 91876277,
   '0xfd00bb04e370dda273c7a3da7f9d465565a4383c': 66396932, '0xb87522e093858d992b7555077ff3541597deb34e': 41827011,
   '0xbb97f3f1547382bdfa97a26767f67ffe81b9336c': 127361665,
+  '0x8215824669c453136cabe59a079c32aca2f87cd5': 35624859, '0x93a3ecadfe057b695fe3a98bbd4fd3e4557ca55d': 74064909,
 };
 let headCache = null;
 // Asks each collection how many the wallet holds (one plain call each) and skips the empty ones. For the rest it
@@ -291,8 +312,10 @@ export function loadImage(src) {
   const one = u => new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.onload = () => res(im); im.onerror = rej; im.src = u; });
   if (src.startsWith('data:') || src.startsWith('blob:')) return one(src).then(shrink);
   if (src.startsWith('data:image/svg')) return one(src);
-  const alt = otherGateway(src);
-  return one(src).catch(() => alt ? one(alt).catch(() => one(proxied(alt))) : one(proxied(src))).then(shrink);
+  // an IPFS picture walks the gateways; anything else gets one try through the CORS image proxy
+  src = ipfs(src);
+  const walk = u => one(u).catch(e => { const next = otherGateway(u); if (next) return walk(next); if (ipfsPath(u)) throw e; return one(proxied(u)); });
+  return walk(src).then(shrink);
 }
 // Big NFT art (often 2–4k px) is drawn once into a small canvas so two dozen ornaments
 // don't exhaust GPU memory and drop the WebGL context.

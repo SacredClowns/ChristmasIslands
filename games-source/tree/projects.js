@@ -19,12 +19,16 @@ export const PROJECTS = [
   { slug: 'robin-rabbits',  name: 'Robin Rabbits',   by: 'Brooke',  motif: 'rabbit',  pal: ['#c5ff3d', '#ff5fd2'], contracts: ['0xb87522e093858d992b7555077ff3541597deb34e'], names: ['robinrabbits', 'robinrabbit'] },
   { slug: 'hooja',          name: 'Hooja',           by: 'Hooja',   motif: 'star',    pal: ['#ffe14f', '#ff4fb8'], contracts: ['0xbb97f3f1547382bdfa97a26767f67ffe81b9336c'], names: ['hooja'] },
   { slug: 'riggles',        name: 'Riggles',         by: 'Riggles', motif: 'squiggle',pal: ['#4ff0ff', '#ff6a3d'], contracts: [], names: ['riggles'] },
+  // Added 2026-12-27 at Brooke's request. `by` is left empty until she names the makers (an empty `by` prints no byline).
+  { slug: 'pixel-hood-minis', name: 'Pixel Hood Minis', by: '',     motif: 'mini',    pal: ['#ffd23d', '#3d7bff'], contracts: ['0x8215824669c453136cabe59a079c32aca2f87cd5'], names: ['pixelhoodminis'] },
+  { slug: 'vamps',          name: 'VAMPS',           by: '',        motif: 'bat',     pal: ['#ff2e63', '#3a0ca3'], contracts: ['0x93a3ecadfe057b695fe3a98bbd4fd3e4557ca55d'], names: ['vamps'] },
 ];
 
 // TO ADD A PARTNER COLLECTION: add a PROJECTS entry above (it gets a frame on the tree) with its contract in `contracts`.
 // The picker only offers collections that have a frame on the tree (PROJECTS above).
-// Not offered (no frame on the tree), kept for reference:
-//   Pixel Hood Minis 0x8215824669c453136cabe59a079c32aca2f87cd5, VAMPS 0x93a3ecadfe057b695fe3a98bbd4fd3e4557ca55d
+// Each new contract also needs its first-mint block in BORN (wallet.js), or its lookup walks the chain's whole history.
+// Waiting on Brooke for the contract: "Foxes" (seven fox collections exist on the chain; none could be tied to a partner).
+// Beware lookalikes: "Pixel Hood Minis RH" 0x16cd4de6350187749e7bc274aa9e27cbee93ea41 is a different contract from the one above.
 export const PARTNER_CONTRACTS = [];
 
 export const partnerContracts = () => [...new Set([...PARTNER_CONTRACTS, ...PROJECTS.flatMap(p => p.contracts || [])])];

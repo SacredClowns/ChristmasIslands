@@ -151,6 +151,24 @@ const M = {
     c.fillStyle = this.ink; for (let i = 0; i < 4; i++) c.fillRect(x - s * .27 + i * s * .13, y - s * .13, s * .07, s * .09);
     c.fillStyle = '#ffe9a8'; for (let i = 0; i < 9; i++) { const t = i / 8; c.beginPath(); c.arc(x - s * .6 + t * s * 1.2, y - s * .05 - Math.sin(t * Math.PI) * s * .5, s * .025, 0, 7); c.fill(); }
   },
+  // a hooded figure built from big square pixels
+  mini(c, x, y, s) {
+    const u = s * .15, rows = ['..XXXX..', '.XXXXXX.', 'XXXXXXXX', 'XXXXXXXX', 'XXXXXXXX', '.XXXXXX.', '.XX..XX.', 'XXX..XXX'], ox = x - u * 4, oy = y - u * 4.1;
+    rows.forEach((r, j) => { for (let i = 0; i < 8; i++) if (r[i] === 'X') c.fillRect(ox + i * u, oy + j * u, u * 1.02, u * 1.02); });
+    c.shadowBlur = 0; c.fillStyle = this.ink; c.fillRect(ox + u * 2, oy + u * 2, u * 4, u * 3);
+    c.fillStyle = '#fff'; c.fillRect(ox + u * 2.5, oy + u * 3, u, u); c.fillRect(ox + u * 4.5, oy + u * 3, u, u);
+  },
+  // a bat with its wings out, and two small fangs
+  bat(c, x, y, s) {
+    c.beginPath(); c.moveTo(x - s * .1, y - s * .3); c.lineTo(x - s * .2, y - s * .52); c.lineTo(x - s * .02, y - s * .36); c.lineTo(x + s * .02, y - s * .36); c.lineTo(x + s * .2, y - s * .52); c.lineTo(x + s * .1, y - s * .3);
+    c.quadraticCurveTo(x + s * .34, y - s * .46, x + s * .72, y - s * .3); c.quadraticCurveTo(x + s * .56, y - s * .12, x + s * .62, y + s * .14);
+    c.quadraticCurveTo(x + s * .46, y - s * .02, x + s * .36, y + s * .22); c.quadraticCurveTo(x + s * .26, y + s * .06, x + s * .14, y + s * .3);
+    c.quadraticCurveTo(x, y + s * .52, x - s * .14, y + s * .3); c.quadraticCurveTo(x - s * .26, y + s * .06, x - s * .36, y + s * .22);
+    c.quadraticCurveTo(x - s * .46, y - s * .02, x - s * .62, y + s * .14); c.quadraticCurveTo(x - s * .56, y - s * .12, x - s * .72, y - s * .3);
+    c.quadraticCurveTo(x - s * .34, y - s * .46, x - s * .1, y - s * .3); c.closePath(); c.fill();
+    c.shadowBlur = 0; c.fillStyle = this.ink;
+    for (const ex of [-1, 1]) { c.beginPath(); c.ellipse(x + ex * s * .07, y - s * .12, s * .035, s * .05, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(x + ex * s * .02, y + s * .04); c.lineTo(x + ex * s * .1, y + s * .04); c.lineTo(x + ex * s * .06, y + s * .18); c.closePath(); c.fill(); }
+  },
   plus(c, x, y, s) {
     c.lineCap = 'round'; c.lineWidth = s * .12; c.strokeStyle = '#fff';
     c.beginPath(); c.moveTo(x - s * .3, y); c.lineTo(x + s * .3, y); c.moveTo(x, y - s * .3); c.lineTo(x, y + s * .3); c.stroke();
@@ -176,7 +194,7 @@ export function drawProject(cv, p) {
   c.shadowColor = ink; c.shadowBlur = 18; c.fillStyle = '#fff'; c.fillText(p.name, AW / 2, AH * .8);
   c.shadowBlur = 0; c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.35)'; c.strokeText(p.name, AW / 2, AH * .8);
   c.font = `600 26px Fredoka, sans-serif`; c.fillStyle = 'rgba(255,255,255,.88)'; c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 8;
-  c.fillText(p.house ? p.by : 'by ' + p.by, AW / 2, AH * .8 + fs * .2 + 30);
+  if (p.by) c.fillText(p.house ? p.by : 'by ' + p.by, AW / 2, AH * .8 + fs * .2 + 30);
   return cv;
 }
 

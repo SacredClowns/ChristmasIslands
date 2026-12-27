@@ -35,3 +35,14 @@ uploaded image, then share a postcard or a link (`?hang=<contract>-<tokenId>`) t
   **Copy details** link with the same report as text (wallet, browser, requests, 429 count, per-collection result).
 - Typical cost: a wallet with two pieces, 7 requests in under a second; a creator wallet holding in twelve collections,
   about 180 requests in about 30 seconds, pieces appearing from the first second.
+
+### Pictures (2026-12-27, build 13)
+- ipfs.io, dweb.link, w3s.link and nftstorage.link stopped serving plain requests in December 2026, and the block explorer
+  and several collections write those hosts into their metadata. `ipfsPath()` reduces any IPFS address (ipfs://, /ipfs/ path,
+  or cid.ipfs.host) to its content id and path, and `ipfs()` serves it from `GATEWAYS` (ipfs.filebase.io, then
+  gateway.pinata.cloud, then gw.ipfs-lens.dev; all three checked working and CORS-open). Re-check that list if art goes missing.
+- images.weserv.nl cannot fetch arweave.net or IPFS gateways (404), so it is only the last resort for other hosts in `loadImage`.
+- The picker keeps its tiles between redraws (pieces stream in; rebuilding restarted every picture). A picture that fails
+  moves to the next gateway, then to the collection's card. The first 30 tiles load at once, later ones as scrolled to.
+- tokenURI calls go four to a bundle with a 45 s wait and one retry: on-chain pictures make those answers large.
+- Pace is now 2.5 log queries and 2.5 call bundles a second; a 429 slows it by a third and good answers let it recover.
