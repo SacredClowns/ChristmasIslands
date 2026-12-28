@@ -40,6 +40,34 @@ async function getJSON(url, ms = 12000) {
   finally { clearTimeout(t); }
 }
 
+// Metadata can live anywhere: on-chain data: URIs, plain https APIs (often without CORS),
+// IPFS (where one gateway is often slow or rate-limited) or Arweave. Try a few routes, staggered.
+const GATEWAYS = ['https://ipfs.io/ipfs/', 'https://w3s.link/ipfs/', 'https://gateway.pinata.cloud/ipfs/', 'https://dweb.link/ipfs/', 'https://nftstorage.link/ipfs/'];
+const ipfsPath = u => u.startsWith('ipfs://') ? u.slice(7).replace(/^ipfs\//, '') : ((u.match(/^https?:\/\/[^/]+\/ipfs\/(.+)$/) || [])[1] || null);
+const CORS = [u => 'https://corsproxy.io/?url=' + encodeURIComponent(u), u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Start with the first route; open the next one when the current fails or after `gap` ms, first success wins.
+function stagger(urls, load, gap = 1800) {
+  return new Promise((res, rej) => {
+    let i = 0, left = urls.length, done = false, timer = null;
+    const next = () => {
+      clearTimeout(timer); if (done || i >= urls.length) return;
+      const u = urls[i++];
+      load(u).then(v => { if (!done) { done = true; clearTimeout(timer); res(v); } },
+        () => { if (--left === 0 && !done) rej(new Error('all routes failed')); else next(); });
+      timer = setTimeout(next, gap);
+    };
+    if (!left) return rej(new Error('no routes'));
+    next();
+  });
+}
+export async function fetchMeta(uri) {
+  const p = ipfsPath(uri), direct = p ? GATEWAYS.map(g => g + p) : [ipfs(uri)];
+  try { return await stagger(direct, u => getJSON(u, 15000)); } catch (e) { }
+  try { return await stagger(CORS.map(f => f(direct[0])), u => getJSON(u, 15000), 2500); } catch (e) { }
+  return {};
+}
+
 // All NFTs (with images) an address holds on one chain, following up to `pages` pages.
 export async function chainNfts(chain, addr, pages = 3) {
   const out = []; let params = null;
@@ -107,7 +135,7 @@ async function metaOf(c, id) {
     const body = uri.slice(uri.indexOf(',') + 1);
     try { return JSON.parse(uri.includes(';base64,') ? atob(body) : decodeURIComponent(body)); } catch (e) { return {}; }
   }
-  try { return await getJSON(ipfs(uri), 10000); } catch (e) { return {}; }
+  return fetchMeta(uri);
 }
 const SPAN = 9_000_000;
 let headCache = null;
@@ -152,7 +180,9 @@ export function loadImage(src) {
   const one = u => new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.onload = () => res(im); im.onerror = rej; im.src = u; });
   if (src.startsWith('data:') || src.startsWith('blob:')) return one(src).then(shrink);
   if (src.startsWith('data:image/svg')) return one(src);
-  return one(src).catch(() => one(proxied(src))).then(shrink);
+  const p = ipfsPath(src);
+  const routes = p ? [...GATEWAYS.map(g => g + p), proxied(GATEWAYS[0] + p)] : [src, proxied(src)];
+  return stagger(routes, one, 2500).then(shrink);
 }
 // Big NFT art (often 2–4k px) is drawn once into a small canvas so two dozen ornaments
 // don't exhaust GPU memory and drop the WebGL context.

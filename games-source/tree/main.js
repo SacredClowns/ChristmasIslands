@@ -11,7 +11,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { PROJECTS, HOUSE, partnerOf, partnerContracts } from './projects.js';
 import { drawProject, drawEmptySlot, drawNft, AW, AH } from './art.js';
 import { Score } from './audio.js';
-import { CHAINS, chainById, connectWallet, chainNfts, rhPartnerNfts, rhTokenInstance, tokenInstance, loadImage, proxied } from './wallet.js';
+import { CHAINS, chainById, connectWallet, chainNfts, rhPartnerNfts, rhTokenInstance, tokenInstance, loadImage, proxied, fetchMeta } from './wallet.js';
 
 const $ = s => document.querySelector(s);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -1167,4 +1167,5 @@ fontsReady.then(async () => {
   if (params.get('o') || params.get('d') || params.get('t') || params.get('skip')) lightUp(true);
 });
 { const c = $('#count'); if (c) c.textContent = PROJECTS.length; }
+window.__fetchMeta = fetchMeta; window.__loadImage = loadImage;
 window.__tree = { bloom, renderer, scene, skyMat, lightUp, readyToLight, select: i => select(ornaments[i]), ornaments, mineOs, hang, deselect, postcard, record, wish, get phase() { return phase; }, camera, controls, assets, renderGrid, renderChips, showStep, lookup };
