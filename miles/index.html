@@ -40,12 +40,12 @@ h1{font-size:clamp(38px,4.6vw,72px);margin:8px 0;text-shadow:0 3px 18px #020410}
 #grid small{margin-bottom:3px}#grid span{font-size:15px}
 @media(max-width:760px){header{font-size:9px;letter-spacing:.85px}#stage{margin:8px auto 34px;width:94%}#tiers{grid-template-columns:1fr 1fr}#tiers button:last-child{grid-column:span 2}#motion{padding:10px}#play{padding:12px 15px}main{padding-top:24px}#traits small{font-size:9px}}
 </style>
-<header><span>Christmas Islands &nbsp; ✦ &nbsp; Miles</span><a href="#browse">All 111 ornaments ↓</a></header>
+<header><span>Christmas Islands &nbsp; ✦ &nbsp; Miles</span><a href="meta/">Open metadata</a><a href="#browse">First series ↓</a></header>
 <main><div id="stage"><img class="inner" id="scene" alt=""><img class="inner" id="figure" alt=""><canvas width="900" height="900"></canvas><img id="rim" alt=""><canvas id="halo" width="900" height="900"></canvas></div>
 <section><span class="tag" id="edition"></span><div id="seal"></div><h1 id="name"></h1><p id="location"></p><div id="traits"></div>
 <button id="play">▶ &nbsp; Watch Miles’s film</button> <button id="motion">Pause motion</button>
 <nav><button id="prev" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button><a id="art">Full art</a><a id="json">Metadata</a></nav></section></main>
-<section id="browse"><small>The Midnight Ornaments</small><div class="bar"><h2>All 111 pieces</h2><select aria-label="Filter rarity" id="filter"><option>All rarities</option></select><a href="rarity.csv">Trait counts ↓</a></div><div id="tiers"></div><div id="grid"></div></section>
+<section id="browse"><small>The Midnight Ornaments</small><div class="bar"><h2>First series · 111</h2><select aria-label="Filter rarity" id="filter"><option>All rarities</option></select><a href="rarity.csv">Trait counts ↓</a></div><p style="font-size:16px">Trait counts cover the first 111 pieces. The owner may update metadata and add future editions.</p><div id="tiers"></div><div id="grid"></div></section>
 <dialog><div class="bar"><span>’Twas the Night Before Christmas · Read by Miles</span><button id="close">Close ×</button></div><video controls playsinline preload="none" src="film.mp4?v=33"></video></dialog>
 <script src="catalog.js"></script><script>
 const $=s=>document.querySelector(s),stage=$('#stage'),ctx=$('canvas').getContext('2d'),video=$('video')
@@ -92,7 +92,7 @@ function show(n,save=false){
  if(save)history.pushState(null,'','?id='+n)
  $('#scene').src='layers/b'+item.b+'.webp';$('#figure').src='layers/f'+item.f+'.webp';$('#rim').src='layers/r'+item.r+'.webp';$('#rim').alt=item.title
  $('#name').textContent=item.traits.Guardian;$('#location').textContent=item.traits.Setting
- $('#edition').textContent='The Midnight Ornaments  /  '+String(n).padStart(3,'0')+' of 111'
+ $('#edition').textContent='First series  /  '+String(n).padStart(3,'0')+' of 111'
  $('#traits').innerHTML=Object.entries(item.traits).map(([k,v])=>'<div><small>'+k+' · '+count(k,v)+' / 111</small>'+v+'</div>').join('')
  $('#art').href='art/'+n+'.jpg';$('#json').href='meta/'+n+'.json';window.scrollTo(0,0)
 }

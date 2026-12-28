@@ -9,3 +9,29 @@ uploaded image, then share a postcard or a link (`?hang=<contract>-<tokenId>`) t
   `url` to add a "Visit" button. The tree lays out any number of ornaments automatically.
 - Deep links: `?o=<slug>` opens a project's ornament, `?skip=1` skips the light-up.
 - Build: `sh games-source/tree/build.sh` writes `tree/app.js` (three r160 + esbuild).
+
+## Wallet lookup (rewritten 2026-12-26)
+`wallet.js` reads Robinhood Chain straight from its public node; the Blockscout explorer is a second source when it answers.
+- Token metadata is fetched as a plain file with **no `Accept` header**. Asked for `application/json`, arweave.net returns a
+  wrapper about the upload instead of the file, with no image in it; that is why no 1KiSS piece could be listed.
+- The node answers at most 10,000,000 blocks per log query, rate-limits in bursts (HTTP 429) and is several machines, some a
+  few blocks behind. Calls retry up to six times, the newest log span ends at `latest`, and at most six calls run at once.
+- A wallet's pieces come from its Transfer logs in and out, newest first, so a creator wallet that minted hundreds and kept
+  a few costs two queries per span, not hundreds of `ownerOf` calls.
+- `rhPartnerNfts` returns its list with `failed`, `down`, `held` and `unlisted`, and the drawer says which of those happened.
+  "The node did not answer" is never shown as "this wallet holds nothing"; there is a Try again link.
+- ipfs.io refuses plain requests now; metadata and images fall back to gateway.pinata.cloud.
+- A piece whose picture cannot be fetched from a browser (Hood Survivors' metadata host sends no CORS header) is listed with
+  its collection's card as a stand-in.
+
+### Pacing and the lookup report (2026-12-27)
+- Measured on the public node: a steady 4 log queries a second pass; at 8 a second about a quarter are refused with HTTP 429;
+  40 plain calls a second all pass. The limits move around during the day.
+- `wallet.js` therefore paces itself: log queries on their own line (burst of 6, then 3.5 a second), plain calls bundled up to
+  15 per request (4 requests a second). A 429 pauses everything briefly and halves the pace for the rest of the lookup.
+- The history walk stops at each collection's first mint block (`BORN`); add a new collection's block there, or it walks to 0.
+- A log filter with several values in one topic position is limited to 100,000 blocks by the node; keep one value per position.
+- Every lookup prints `[KiSS Tree] wallet lookup` and a per-collection table to the console, and failure messages carry a
+  **Copy details** link with the same report as text (wallet, browser, requests, 429 count, per-collection result).
+- Typical cost: a wallet with two pieces, 7 requests in under a second; a creator wallet holding in twelve collections,
+  about 180 requests in about 30 seconds, pieces appearing from the first second.
