@@ -10,7 +10,7 @@ export const chainById = id => CHAINS.find(c => c.id === id) || CHAINS[0];
 
 // Public IPFS gateways come and go (ipfs.io began refusing plain requests in late 2026), so the gateway is switchable:
 // the first metadata read that fails on one gateway moves every later read and image to the next.
-const GATEWAYS = ['https://ipfs.io/ipfs/', 'https://gateway.pinata.cloud/ipfs/'];
+const GATEWAYS = ['https://ipfs.io/ipfs/', 'https://gateway.pinata.cloud/ipfs/', 'https://w3s.link/ipfs/', 'https://dweb.link/ipfs/'];
 let gate = 0;
 export function ipfs(u, g = gate) {
   if (!u || typeof u !== 'string') return '';
@@ -199,6 +199,8 @@ async function metaOf(c, id) {
   }
   if (!uri.startsWith('ipfs://')) {   // two patient tries: a slow phone must not turn a real picture into a stand-in
     for (let k = 0; k < 2; k++) { try { return await metaJSON(ipfs(uri), 20000); } catch (e) { } }
+    // a metadata server that blocks cross-site reads (no CORS header) still answers through a CORS relay
+    for (const relay of ['https://corsproxy.io/?url=', 'https://api.allorigins.win/raw?url=']) { try { return await metaJSON(relay + encodeURIComponent(ipfs(uri)), 15000); } catch (e) { } }
     return {};
   }
   for (let g = gate; g < GATEWAYS.length; g++) {
